@@ -329,6 +329,17 @@
     box-shadow: 0 3px 0 var(--brand-deep);
   }
   .modal-actions button.primary:hover { color: #fff; background: linear-gradient(180deg, var(--brand), var(--brand-deep)); }
+  .modal-actions button.danger { border-color: var(--danger); color: #fff; background: var(--danger); }
+  .modal-actions button.danger:hover { background: #d9482f; border-color: #d9482f; color: #fff; }
+  /* 数据概览 + 重置 */
+  .reset-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 10px 0 4px; }
+  .reset-stat {
+    display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border-radius: 10px;
+    background: var(--surface-2); border: 1px solid var(--line);
+  }
+  .reset-stat span { font-size: 11px; font-weight: 700; color: var(--ink-2); }
+  .reset-stat b { font-size: 16px; font-weight: 800; color: var(--ink); }
+  #rstMsg { min-height: 18px; }
   .shop-bal { font-size: 12px; font-weight: 600; color: var(--ink-2); margin: -4px 2px 12px; }
   .rewards { display: grid; grid-template-columns: repeat(auto-fill, minmax(215px, 1fr)); gap: 10px; }
   .reward {
@@ -613,6 +624,12 @@
     font-size: 12px; font-weight: 800; padding: 3px 10px; border-radius: 999px;
   }
   .rd-count { font-size: 12px; font-weight: 700; color: var(--ink-3); }
+  .rd-pick {
+    max-width: 44%; min-height: 34px; border: 1px solid var(--line); border-radius: 9px;
+    padding: 4px 8px; background: var(--surface-2); color: var(--ink);
+    font-family: var(--font); font-size: 12px; font-weight: 700;
+  }
+  .rd-pick:focus { outline: none; border-color: var(--brand-deep); }
   .rd-title { margin: 4px 0 2px; font-size: 22px; font-weight: 800; }
   .rd-title-zh { font-size: 13px; font-weight: 700; color: var(--ink-3); margin-bottom: 12px; }
   .rd-paper {
@@ -733,6 +750,7 @@
       <div class="rd-top">
         <span class="rd-level" id="rdLevel">基础篇</span>
         <span class="rd-count" id="rdCount">第 1 / 10 篇</span>
+        <select class="rd-pick" id="rdPick" aria-label="选择篇目"></select>
       </div>
       <h2 class="rd-title" id="rdTitle">About me</h2>
       <div class="rd-title-zh" id="rdTitleZh">关于我</div>
@@ -1013,6 +1031,33 @@
         <div class="modal-actions">
           <button id="changePwdBtn">修改密码</button>
         </div>
+      </div>
+
+      <div class="parent-section" id="resetSection">
+        <h3>🧹 数据与重置</h3>
+        <p class="modal-tip">这里是孩子这台设备上的全部学习数据。想重新开始（比如换学期、或者奖励已经兑现完）时，勾选要清的项目，再输入「重置」两个字确认。</p>
+        <div class="reset-stats">
+          <div class="reset-stat"><span>当前积分</span><b id="rstStatStars">0</b></div>
+          <div class="reset-stat"><span>累计获得</span><b id="rstStatTotal">0</b></div>
+          <div class="reset-stat"><span>收服精灵</span><b id="rstStatAlbum">0</b></div>
+          <div class="reset-stat"><span>今日完成</span><b id="rstStatDaily">0</b></div>
+          <div class="reset-stat"><span>已读篇数</span><b id="rstStatRead">0</b></div>
+          <div class="reset-stat"><span>兑换记录</span><b id="rstStatRedeem">0</b></div>
+        </div>
+        <label class="check-row"><input id="rstChkStars" type="checkbox"> 积分：当前积分 + 累计获得一起清零</label>
+        <label class="check-row"><input id="rstChkAlbum" type="checkbox"> 精灵图鉴：收集记录与熟练度（本册）</label>
+        <label class="check-row"><input id="rstChkDaily" type="checkbox"> 今日进度：今日完成数、连击、每日任务的打勾（清单本身保留）</label>
+        <label class="check-row"><input id="rstChkRead" type="checkbox"> 阅读记录：已读完的篇目（可以重新从第 1 篇读）</label>
+        <label class="check-row"><input id="rstChkRedeem" type="checkbox"> 兑换记录：待兑现 / 已兑现的奖品</label>
+        <div class="gate-field">
+          <label for="rstWord">确认：输入「重置」两个字</label>
+          <input id="rstWord" type="text" autocomplete="off" spellcheck="false" placeholder="重置">
+        </div>
+        <div class="gate-msg" id="rstMsg"></div>
+        <div class="modal-actions">
+          <button class="danger" id="rstBtn">执行重置</button>
+        </div>
+        <p class="modal-note">重置不影响家长密码、找回码、积分配置、奖品配置和今日任务清单。</p>
       </div>
     </div>
   </div>
@@ -6000,6 +6045,8 @@ var state = {
   hintUsed: false,
   hintCount: 0,
   wrongOnce: false,
+  // 同一题错到第 3 次就直接给答案，别让孩子在一个词上耗到烦
+  wrongCount: 0,
   warmupOrder: [],
   badPos: -1,
   hintMsg: "",
@@ -6434,6 +6481,7 @@ function newRound() {
   state.hintUsed = false;
   state.hintCount = 0;
   state.wrongOnce = false;
+  state.wrongCount = 0;
   state.badPos = -1;
   state.hintMsg = "";
   state.locked = false;
@@ -6771,6 +6819,30 @@ function undoLast() {
   if (state.locked || !state.picked.length) return;
   undoAt(state.picked.length - 1);
 }
+// 同一题错满 3 次直接给答案：既不让"答错就有答案"变成习惯，也不让孩子卡死
+var ANSWER_AFTER_WRONG = 3;
+function revealSpelling(task) {
+  var ans = answerLetters(task.en);
+  // 已经放对的字母保留，剩下的一次补齐，让孩子看到完整的词
+  for (var i = state.picked.length; i < ans.length; i += 1) {
+    var ch = ans.charAt(i);
+    var t = state.tiles.find(function (x) {
+      return !x.used && x.ch === ch;
+    });
+    if (!t) continue;
+    t.used = true;
+    state.picked.push(t.id);
+  }
+  state.locked = true;
+  state.hintMsg = "答案是 " + task.en + (task.zh ? "（" + task.zh + "）" : "") + "。跟我读一遍，下一题再来认它。";
+  save();
+  render();
+  speak(task.en);
+  toast("这题看了答案：" + task.en + "，不计星星", "oops");
+  setTimeout(function () {
+    newRound();
+  }, 2600);
+}
 function check() {
   var task = currentTask();
   var typed = state.picked.map(function (id) {
@@ -6874,7 +6946,13 @@ function check() {
         state.stars -= lost;
       }
     }
-    state.hintMsg = "第 " + (pos + 1) + " 个字母不太对，从这一位重新选。";
+    // 先给"再想想"：只退回错的那一位，答案不揭晓；错到第 3 次才给答案
+    state.wrongCount = (state.wrongCount || 0) + 1;
+    if (state.wrongCount >= ANSWER_AFTER_WRONG) {
+      revealSpelling(task);
+      return;
+    }
+    state.hintMsg = "第 " + (pos + 1) + " 个字母不太对，再想想——从这一位重新选。";
     save();
     render();
     var card = document.getElementById("gameCard");
@@ -7482,6 +7560,1175 @@ var READING = [{
     options: ["tall and fat", "tall and thin"],
     answer: 1
   }]
+}, {
+  id: 12,
+  level: "基础",
+  title: "At the zoo",
+  titleZh: "在动物园",
+  text: "Amy, Sam and Adam are having a good time at the zoo. They see many animals there. There are eleven giraffes. They are so tall. And their necks are very long. There are some elephants, too. They are very big and strong. They're eating bananas. They like bananas. Among them, there are two baby elephants. They have short tails but big ears. They are playing with water happily. They are so cute. Oh, look! There is a little monkey! Haha! It is dancing. It's so funny.",
+  words: [{
+    en: "neck",
+    ipa: "/nek/",
+    pos: "n.",
+    zh: "颈，脖子"
+  }, {
+    en: "among",
+    ipa: "/əˈmʌŋ/",
+    pos: "prep.",
+    zh: "在……之中"
+  }],
+  qtype: "choice",
+  questions: [{
+    stem: "How many giraffes are there at the zoo?",
+    options: ["Seven.", "Eleven.", "Twelve."],
+    answer: 1
+  }, {
+    stem: "The giraffes have long ____.",
+    options: ["necks", "tails", "ears"],
+    answer: 0
+  }, {
+    stem: "The elephants are eating ____.",
+    options: ["apples", "leaves", "bananas"],
+    answer: 2
+  }, {
+    stem: "The two baby elephants have ____.",
+    options: ["long tails but small ears", "short tails but big ears", "big tails and big ears"],
+    answer: 1
+  }, {
+    stem: "What is the little monkey doing?",
+    options: ["Sleeping.", "Eating.", "Dancing."],
+    answer: 2
+  }]
+}, {
+  id: 13,
+  level: "基础",
+  title: "Where's the hat?",
+  titleZh: "帽子在哪里？",
+  text: "Panpan is a cute panda. He has a lovely hat. He likes wearing it very much.\nAfter breakfast, Panpan takes his hat off and begins to play a game with it. But ten minutes later, he can't find the hat. Where is it? Panpan thinks hard. He looks up and down, and walks here and there. But he can't find his hat, either.\nJust at this moment, Panpan's mother comes in. When she sees Panpan, she cries, \"Oh, the hat is on your head.\"",
+  words: [{
+    en: "take... off",
+    ipa: "",
+    pos: "",
+    zh: "摘下（帽子等）"
+  }, {
+    en: "cry",
+    ipa: "/kraɪ/",
+    pos: "v.",
+    zh: "喊叫"
+  }, {
+    en: "either",
+    ipa: "/ˈaɪðə(r)/",
+    pos: "ad.",
+    zh: "也"
+  }],
+  qtype: "tf",
+  questions: [{
+    stem: "Panpan is a panda.",
+    answer: true
+  }, {
+    stem: "Panpan has a lovely hat.",
+    answer: true
+  }, {
+    stem: "Panpan plays a game before breakfast.",
+    answer: false
+  }, {
+    stem: "Panpan's father helps find the hat.",
+    answer: false
+  }, {
+    stem: "The hat is on Panpan's head.",
+    answer: true
+  }]
+}, {
+  id: 14,
+  level: "基础",
+  title: "I can't cook it",
+  titleZh: "我煮不了它",
+  text: "It is a sunny day in spring. Mr Cat fishes by the lake. Suddenly, the fishing rod (钓鱼竿) moves. \"Great! Oh, it is so heavy!\" Mr Cat says happily. After about ten seconds, he pulls the fish out of the water. \"Oh, what a big fish!\" he cheers (欢呼). But he throws the fish into the lake and then goes on fishing.\nMiss Rabbit passes by. \"Why do you throw the fish back into the lake?\" she asks.\n\"Because my pan (平底锅) is too small. I can't cook it,\" Mr Cat answers.",
+  words: [{
+    en: "spring",
+    ipa: "/sprɪŋ/",
+    pos: "n.",
+    zh: "春天"
+  }, {
+    en: "second",
+    ipa: "/ˈsekənd/",
+    pos: "n.",
+    zh: "秒"
+  }, {
+    en: "fish",
+    ipa: "/fɪʃ/",
+    pos: "v.",
+    zh: "钓鱼"
+  }, {
+    en: "pull",
+    ipa: "/pʊl/",
+    pos: "v.",
+    zh: "拉；拽"
+  }],
+  qtype: "choice",
+  questions: [{
+    stem: "Where does Mr Cat fish?",
+    options: ["By the river.", "By the lake.", "By the sea."],
+    answer: 1
+  }, {
+    stem: "Mr Cat is ____ when he pulls the big fish out of the water.",
+    options: ["happy", "hungry", "unhappy"],
+    answer: 0
+  }, {
+    stem: "Why CAN'T Mr Cat cook the big fish?",
+    options: ["Because he doesn't like the fish.", "Because the fish is heavy.", "Because his pan is too small."],
+    answer: 2
+  }]
+}, {
+  id: 15,
+  level: "基础",
+  title: "Two dogs",
+  titleZh: "两只狗",
+  text: "I have a good friend. His name is Cookie. He is a toy dog. He looks very funny. He has a black nose and two small eyes. His ears are orange. I like him very much. I play with him every day.\nOne day, Mum brings a real dog Duke back home. As soon as Duke sees Cookie, he runs towards Cookie and then sniffs him. But Cookie just sits there. Then Duke begins to bark. Haha! He must think Cookie is a real dog, too. How interesting!",
+  words: [{
+    en: "towards",
+    ipa: "/təˈwɔːdz/",
+    pos: "prep.",
+    zh: "朝；向"
+  }, {
+    en: "bark",
+    ipa: "/bɑːk/",
+    pos: "v.",
+    zh: "（狗）吠叫"
+  }, {
+    en: "sniff",
+    ipa: "/snɪf/",
+    pos: "v.",
+    zh: "嗅，闻"
+  }],
+  qtype: "tf",
+  questions: [{
+    stem: "Cookie is a toy dog.",
+    answer: true
+  }, {
+    stem: "Cookie has a brown nose.",
+    answer: false
+  }, {
+    stem: "I like Cookie very much.",
+    answer: true
+  }, {
+    stem: "Dad brings a real dog Duke back home one day.",
+    answer: false
+  }, {
+    stem: "Cookie barks when Duke sniffs him.",
+    answer: false
+  }]
+}, {
+  id: 16,
+  level: "基础",
+  title: "My birthday",
+  titleZh: "我的生日",
+  text: "Hello, everyone! I'm Alice. Today is July 12th. It's my birthday. And the weather is sunny. I'm so happy.\nI get many beautiful birthday gifts. They are all from my good friends. The doll is from Ann. The lovely teddy bear is from Peter. It is a big surprise. Oh, there's a schoolbag! It's from Amy. It has a panda on it. How cute!\nI wear my new red dress. It's pretty. Who gives it to me for my birthday? My mum! Mum also takes me to the zoo today. How happy I am!",
+  words: [{
+    en: "July",
+    ipa: "/dʒuˈlaɪ/",
+    pos: "n.",
+    zh: "七月"
+  }, {
+    en: "surprise",
+    ipa: "/səˈpraɪz/",
+    pos: "n.",
+    zh: "惊喜"
+  }],
+  qtype: "tf",
+  questions: [{
+    stem: "Alice's birthday is on July 12th.",
+    answer: true
+  }, {
+    stem: "It is cloudy today.",
+    answer: false
+  }, {
+    stem: "The lovely teddy bear is from Amy.",
+    answer: false
+  }, {
+    stem: "The schoolbag has a cute panda on it.",
+    answer: true
+  }, {
+    stem: "Alice goes to the zoo with her dad.",
+    answer: false
+  }]
+}, {
+  id: 17,
+  level: "基础",
+  title: "What's in my schoolbag?",
+  titleZh: "我的书包里有什么？",
+  text: "Hello, I'm Liu Wei. I have a schoolbag. What's in it? Well, there is an English newspaper and an English dictionary. I like English and I do well in it. I have two pens in the schoolbag. I have a photo of my family. I have a notebook for vocabulary. I can write new words on it every day. I have some keys, and I have a letter from Jim. Jim is an American boy. He is my best friend. He gives the schoolbag to me as a gift. I love the schoolbag very much.",
+  words: [{
+    en: "dictionary",
+    ipa: "/ˈdɪkʃənri/",
+    pos: "n.",
+    zh: "字典；词典"
+  }, {
+    en: "vocabulary",
+    ipa: "/vəˈkæbjələri/",
+    pos: "n.",
+    zh: "词汇"
+  }],
+  qtype: "choice",
+  questions: [{
+    stem: "Liu Wei has an ____ dictionary in his schoolbag.",
+    options: ["Chinese", "English", "Japanese"],
+    answer: 1
+  }, {
+    stem: "Liu Wei does well in ____.",
+    options: ["English", "maths", "science"],
+    answer: 0
+  }, {
+    stem: "Liu Wei has a photo of his ____ in his schoolbag.",
+    options: ["class", "family", "friends"],
+    answer: 1
+  }, {
+    stem: "Liu Wei has a letter from an ____ boy Jim.",
+    options: ["Chinese", "English", "American"],
+    answer: 2
+  }, {
+    stem: "Jim gives the schoolbag to Liu Wei as a ____.",
+    options: ["gift", "pen", "book"],
+    answer: 0
+  }]
+}, {
+  id: 18,
+  level: "基础",
+  title: "We like spring",
+  titleZh: "我们喜欢春天",
+  text: "Amy: What a sunny and warm day!\nMike: Yes, it is!\nAmy: Spring is green with flowers and songs. I like it. What about you, Mike?\nMike: I like spring, too. It is warm. And I like to fly kites in this season.\nAmy: Flying kites is good exercise. But I like to plant trees in spring. Every spring, especially on Tree Planting Day, I plant many trees with my family.\nMike: When is Tree Planting Day, Amy?\nAmy: It's on March 12th. Would you like to plant trees together with me then?\nMike: Sure.",
+  words: [{
+    en: "season",
+    ipa: "/ˈsiːzn/",
+    pos: "n.",
+    zh: "季节"
+  }],
+  qtype: "tf",
+  questions: [{
+    stem: "It is sunny and warm today.",
+    answer: true
+  }, {
+    stem: "Both Amy and Mike like spring.",
+    answer: true
+  }, {
+    stem: "Mike likes to plant trees in spring.",
+    answer: false
+  }, {
+    stem: "Amy likes to fly kites in spring.",
+    answer: false
+  }, {
+    stem: "Mike wants to plant trees with Amy on Tree Planting Day.",
+    answer: true
+  }]
+}, {
+  id: 19,
+  level: "基础",
+  title: "My English teacher",
+  titleZh: "我的英语老师",
+  text: "My English teacher is Miss White. She is twenty-two years old. She is tall and thin. She has long blonde hair. She is funny. To make her class more interesting, she often tells stories to us, sings English songs to us and plays games with us. Sometimes she is very strict. We must listen to her carefully and finish our homework on time. But after class, she is a good friend of us. She often skips with girls and plays basketball with boys. We really like her very much.",
+  words: [{
+    en: "blonde",
+    ipa: "/blɒnd/",
+    pos: "a.",
+    zh: "（头发）金色的"
+  }, {
+    en: "skip",
+    ipa: "/skɪp/",
+    pos: "v.",
+    zh: "跳绳"
+  }, {
+    en: "strict",
+    ipa: "/strɪkt/",
+    pos: "a.",
+    zh: "严厉的"
+  }],
+  qtype: "choice",
+  questions: [{
+    stem: "Miss White has long ____ hair.",
+    options: ["black", "blonde"],
+    answer: 1
+  }, {
+    stem: "Miss White often sings ____ songs in her class.",
+    options: ["English", "Chinese"],
+    answer: 0
+  }, {
+    stem: "Miss White ____ sometimes very strict.",
+    options: ["is", "isn't"],
+    answer: 0
+  }, {
+    stem: "Miss White often ____ with girls.",
+    options: ["dances", "skips"],
+    answer: 1
+  }, {
+    stem: "Miss White often plays ____ with boys.",
+    options: ["basketball", "football"],
+    answer: 0
+  }]
+}, {
+  id: 20,
+  level: "基础",
+  title: "The way to cross the river",
+  titleZh: "过河的办法",
+  text: "Miss Bird and Mr Duck want to visit their friend, Mr Dog. On the way to Mr Dog's home, they must cross a river.\nThen they get to the river. Miss Bird says to Mr Duck, \"We must fly across the river.\"\n\"No! We must swim across the river,\" says Mr Duck.\nThey can't agree with each other. An old cow walks by. He says, \"You are both right. Birds are good at flying. Ducks are good at swimming. You can cross the river in your own way.\"",
+  words: [{
+    en: "cross",
+    ipa: "/krɒs/",
+    pos: "v.",
+    zh: "横渡，穿过"
+  }, {
+    en: "agree",
+    ipa: "/əˈɡriː/",
+    pos: "v.",
+    zh: "同意"
+  }, {
+    en: "walk by",
+    ipa: "",
+    pos: "",
+    zh: "走过"
+  }],
+  qtype: "choice",
+  questions: [{
+    stem: "Miss Bird and Mr Duck want to visit their friend, Mr ____.",
+    options: ["Cow", "Dog", "Cat"],
+    answer: 1
+  }, {
+    stem: "They must ____ a river on the way.",
+    options: ["cross", "find", "clean"],
+    answer: 0
+  }, {
+    stem: "Miss Bird wants to ____ across the river.",
+    options: ["swim", "fly", "walk"],
+    answer: 1
+  }, {
+    stem: "Mr Duck wants to ____ across the river.",
+    options: ["swim", "fly", "walk"],
+    answer: 0
+  }, {
+    stem: "Who tells them they can cross the river in their own way?",
+    options: ["An old cow.", "Mr Dog.", "Miss Bird."],
+    answer: 0
+  }]
+}, {
+  id: 21,
+  level: "基础",
+  title: "Welcome to my school!",
+  titleZh: "欢迎来我的学校！",
+  text: "Hello! I'm Nancy. My school is very beautiful. I like my school very much.\nThere is a big playground in my school. We have PE classes on the playground and we often play sports on it, too. Our teaching building has many floors. My classroom is on the fifth floor. It is big and clean. The computer rooms are on the third floor. There is a music room and an art room in the teaching building, too. There is a library next to the teaching building. There are many books in the library. I often read books there.\nWould you like to visit my school? Welcome to my school!",
+  words: [{
+    en: "building",
+    ipa: "/ˈbɪldɪŋ/",
+    pos: "n.",
+    zh: "楼房"
+  }, {
+    en: "third",
+    ipa: "/θɜːd/",
+    pos: "num.",
+    zh: "第三"
+  }, {
+    en: "fifth",
+    ipa: "/fɪfθ/",
+    pos: "num.",
+    zh: "第五"
+  }],
+  qtype: "tf",
+  questions: [{
+    stem: "There is a big playground in Nancy's school.",
+    answer: true
+  }, {
+    stem: "Nancy's classroom is on the fourth floor.",
+    answer: false
+  }, {
+    stem: "The computer rooms are on the fifth floor.",
+    answer: false
+  }, {
+    stem: "There is an art room in the teaching building.",
+    answer: true
+  }, {
+    stem: "The library is next to the teaching building.",
+    answer: true
+  }]
+}, {
+  id: 22,
+  level: "基础",
+  title: "Chameleons",
+  titleZh: "变色龙",
+  text: "Chameleons are a kind of lizard. Some of them live in the rain forests, and some live in the deserts. A chameleon has very useful eyes. Its eyes can rotate (旋转) 360 degrees, so they allow the chameleon to see things behind its back! Its tail is very useful, too. It is flexible and strong, so the chameleon can grasp things with its tail. The most interesting thing about a chameleon is that it can change its skin colour. Can every chameleon change its skin colour? No, some chameleons can't.",
+  words: [{
+    en: "chameleon",
+    ipa: "/kəˈmiːliən/",
+    pos: "n.",
+    zh: "变色龙"
+  }, {
+    en: "flexible",
+    ipa: "/ˈfleksəbl/",
+    pos: "a.",
+    zh: "灵活的"
+  }, {
+    en: "lizard",
+    ipa: "/ˈlɪzəd/",
+    pos: "n.",
+    zh: "蜥蜴"
+  }, {
+    en: "grasp",
+    ipa: "/ɡrɑːsp/",
+    pos: "v.",
+    zh: "抓紧"
+  }],
+  qtype: "tf",
+  questions: [{
+    stem: "All the chameleons live in the rain forests.",
+    answer: false
+  }, {
+    stem: "The chameleon can see things behind its back.",
+    answer: true
+  }, {
+    stem: "The tail of the chameleon is flexible and strong.",
+    answer: true
+  }, {
+    stem: "The chameleon grasps things with its feet.",
+    answer: false
+  }, {
+    stem: "Every chameleon can change its skin colour.",
+    answer: false
+  }]
+}, {
+  id: 23,
+  level: "基础",
+  title: "Two goats",
+  titleZh: "两只山羊",
+  text: "Two goats both want to cross a narrow bridge. They start from the opposite (对面的) ends of the bridge, but it is not wide enough for them to cross at the same time.\nMeeting in the middle of the bridge, neither of them would give way to the other. They knock horns, and fight for the way. At last, both of them fall into the river below.",
+  words: [{
+    en: "goat",
+    ipa: "/ɡəʊt/",
+    pos: "n.",
+    zh: "山羊"
+  }, {
+    en: "neither",
+    ipa: "/ˈnaɪðə(r)/",
+    pos: "det.",
+    zh: "两者都不"
+  }, {
+    en: "narrow",
+    ipa: "/ˈnærəʊ/",
+    pos: "a.",
+    zh: "狭窄的"
+  }, {
+    en: "horn",
+    ipa: "/hɔːn/",
+    pos: "n.",
+    zh: "（牛、羊等动物的）角"
+  }],
+  qtype: "choice",
+  questions: [{
+    stem: "Two goats both want to cross a narrow ____.",
+    options: ["bridge", "road"],
+    answer: 0
+  }, {
+    stem: "It ____ wide enough for two goats to cross at the same time.",
+    options: ["is", "is not"],
+    answer: 1
+  }, {
+    stem: "____ of them would give way to the other.",
+    options: ["Both", "Neither"],
+    answer: 1
+  }, {
+    stem: "Two goats knock horns, and fight for the ____.",
+    options: ["way", "food"],
+    answer: 0
+  }, {
+    stem: "At last, both of the goats fall into the ____ below.",
+    options: ["river", "lake"],
+    answer: 0
+  }]
+}, {
+  id: 24,
+  level: "基础",
+  title: "Having a picnic",
+  titleZh: "去野餐",
+  text: "Mike is going to have a picnic with his best friends this Sunday. He is going to invite Sally, Yongxian, Jiamin, Ben and Jane. He is getting ready for it. He is going to buy some sandwiches, hamburgers, Coke and orange juice. Mike and his friends will have the picnic in a nature park. They can get there by bus. Mike is going to meet his friends at the bus station at eight thirty.",
+  words: [{
+    en: "invite",
+    ipa: "/ɪnˈvaɪt/",
+    pos: "v.",
+    zh: "邀请"
+  }, {
+    en: "get ready for",
+    ipa: "",
+    pos: "",
+    zh: "为……做准备"
+  }],
+  qtype: "tf",
+  questions: [{
+    stem: "Mike is going to have a picnic this Saturday.",
+    answer: false
+  }, {
+    stem: "Mike will invite his friends to have the picnic.",
+    answer: true
+  }, {
+    stem: "Mike is getting ready for the picnic.",
+    answer: true
+  }, {
+    stem: "Mike is going to buy some salad for the picnic.",
+    answer: false
+  }, {
+    stem: "Mike is going to meet his friends at half past nine.",
+    answer: false
+  }]
+}, {
+  id: 25,
+  level: "基础",
+  title: "A clever panda",
+  titleZh: "聪明的熊猫",
+  text: "A little panda finds a pumpkin. The pumpkin is too big. He can't take it home. What can he do? At this time he sees a bear riding a bike towards him. At once he has a good idea.\nThe pumpkin looks like a big wheel. Why not roll the pumpkin home? So he begins to roll it. When his mother sees the big pumpkin, she is surprised, \"Oh, dear! How did you bring it home?\"\nThe little panda answers proudly, \"I can't lift it, but I can roll it.\"",
+  words: [{
+    en: "pumpkin",
+    ipa: "/ˈpʌmpkɪn/",
+    pos: "n.",
+    zh: "南瓜"
+  }, {
+    en: "wheel",
+    ipa: "/wiːl/",
+    pos: "n.",
+    zh: "轮子"
+  }, {
+    en: "idea",
+    ipa: "/aɪˈdɪə/",
+    pos: "n.",
+    zh: "想法"
+  }, {
+    en: "roll",
+    ipa: "/rəʊl/",
+    pos: "v.",
+    zh: "滚动"
+  }, {
+    en: "lift",
+    ipa: "/lɪft/",
+    pos: "v.",
+    zh: "举起"
+  }],
+  qtype: "choice",
+  questions: [{
+    stem: "A little panda finds a ____ pumpkin.",
+    options: ["small", "big", "round"],
+    answer: 1
+  }, {
+    stem: "The little panda sees a ____ riding a bike towards him.",
+    options: ["bear", "dog", "monkey"],
+    answer: 0
+  }, {
+    stem: "The pumpkin looks like a big ____.",
+    options: ["ball", "wheel", "basket"],
+    answer: 1
+  }, {
+    stem: "The panda's mother is ____ when she sees the big pumpkin.",
+    options: ["angry", "surprised", "sad"],
+    answer: 1
+  }, {
+    stem: "The little panda can't lift the pumpkin but he can ____ it.",
+    options: ["roll", "eat", "sell"],
+    answer: 0
+  }]
+}, {
+  id: 26,
+  level: "基础",
+  title: "My favourite sport",
+  titleZh: "我最喜欢的运动",
+  text: "Hello, I'm Mingming. My favourite sport is table tennis. I often play it after class.\nTable tennis is one of the most popular sports in China. It's a good way of doing exercise, and it's easy to play. You don't need many skills. But if you want to play it well, it's not so easy. Your eyes, your hands and your steps are all important. I want to play it well. So I have my own teacher to teach me. I work hard on it.",
+  words: [{
+    en: "popular",
+    ipa: "/ˈpɒpjələ(r)/",
+    pos: "a.",
+    zh: "受欢迎的"
+  }, {
+    en: "step",
+    ipa: "/step/",
+    pos: "n.",
+    zh: "步伐"
+  }, {
+    en: "skill",
+    ipa: "/skɪl/",
+    pos: "n.",
+    zh: "技巧"
+  }, {
+    en: "important",
+    ipa: "/ɪmˈpɔːtnt/",
+    pos: "a.",
+    zh: "重要的"
+  }],
+  qtype: "tf",
+  questions: [{
+    stem: "Mingming's favourite sport is basketball.",
+    answer: false
+  }, {
+    stem: "Table tennis is not very popular in China.",
+    answer: false
+  }, {
+    stem: "People don't need many skills to play table tennis.",
+    answer: true
+  }, {
+    stem: "It's not easy to play table tennis well.",
+    answer: true
+  }, {
+    stem: "Eyes aren't important when people play table tennis.",
+    answer: false
+  }]
+}, {
+  id: 27,
+  level: "基础",
+  title: "A bad day",
+  titleZh: "糟糕的一天",
+  text: "Today is a bad day for Mike. He gets up late in the morning. On the way to his school, he runs into a tree. He hurts his right foot, and drops his schoolbag on the ground. He picks up his schoolbag and runs to the school quickly.\nHe says sorry to his teacher. Then he can't find his pencil box and English book. They're still on the ground near the tree. Poor Mike!",
+  words: [{
+    en: "run into",
+    ipa: "",
+    pos: "",
+    zh: "撞上"
+  }, {
+    en: "drop",
+    ipa: "/drɒp/",
+    pos: "v.",
+    zh: "落下，掉下"
+  }, {
+    en: "poor",
+    ipa: "/pɔː(r)/",
+    pos: "a.",
+    zh: "可怜的"
+  }],
+  qtype: "choice",
+  questions: [{
+    stem: "Mike gets up ____ in the morning.",
+    options: ["late", "early"],
+    answer: 0
+  }, {
+    stem: "On the way to school, Mike runs into a ____.",
+    options: ["tree", "car"],
+    answer: 0
+  }, {
+    stem: "Mike hurts his ____ foot.",
+    options: ["left", "right"],
+    answer: 1
+  }, {
+    stem: "What does Mike drop on the ground?",
+    options: ["His schoolbag.", "His pencil box."],
+    answer: 0
+  }, {
+    stem: "Where are Mike's pencil box and English book?",
+    options: ["In his schoolbag.", "On the ground near the tree."],
+    answer: 1
+  }]
+}, {
+  id: 28,
+  level: "基础",
+  title: "A letter to Grandma",
+  titleZh: "给祖母的一封信",
+  text: "Dear Grandma,\nHow are you? Thank you for the new shirt. It's so cool. I like it very much. Now I am writing at my new school. This is a nice school. The trees are green, and the flowers are red and yellow. We have a music room, an art room, a computer room, a canteen and a library. The playground is so big. We can have PE classes and play football there. Oh, it's time to go home now. Let me stop here. Welcome to my school and welcome to my home.\nLove,\nJohn",
+  words: [{
+    en: "cool",
+    ipa: "/kuːl/",
+    pos: "a.",
+    zh: "酷的"
+  }, {
+    en: "canteen",
+    ipa: "/kænˈtiːn/",
+    pos: "n.",
+    zh: "餐厅"
+  }],
+  qtype: "tf",
+  questions: [{
+    stem: "John is writing to his mother.",
+    answer: false
+  }, {
+    stem: "John has a new jacket.",
+    answer: false
+  }, {
+    stem: "John's new school is nice.",
+    answer: true
+  }, {
+    stem: "The playground in John's new school is big.",
+    answer: true
+  }, {
+    stem: "John can play table tennis on the playground.",
+    answer: false
+  }]
+}, {
+  id: 29,
+  level: "基础",
+  title: "Folk music",
+  titleZh: "民间音乐",
+  text: "Each country has its own folk music. Folk music becomes popular by word of mouth. Folk songs are based on national culture.\nFolk songs can tell historical events. There are many kinds of folk instruments, such as bagpipes (风笛), accordions (手风琴), musical saws (锯琴) and so on.",
+  words: [{
+    en: "folk music",
+    ipa: "",
+    pos: "",
+    zh: "民间音乐"
+  }, {
+    en: "culture",
+    ipa: "/ˈkʌltʃə(r)/",
+    pos: "n.",
+    zh: "文化"
+  }, {
+    en: "historical",
+    ipa: "/hɪˈstɒrɪkl/",
+    pos: "a.",
+    zh: "（有关）历史的"
+  }],
+  qtype: "choice",
+  questions: [{
+    stem: "Each country has its own ____.",
+    options: ["folk music", "pop music", "classical music"],
+    answer: 0
+  }, {
+    stem: "Folk music becomes popular by ____.",
+    options: ["using the Internet", "watching TV", "word of mouth"],
+    answer: 2
+  }, {
+    stem: "Folk songs are based on national ____.",
+    options: ["food", "culture", "drink"],
+    answer: 1
+  }, {
+    stem: "Bagpipes, ____ and musical saws are folk instruments.",
+    options: ["accordions", "violins", "pianos"],
+    answer: 0
+  }]
+}, {
+  id: 30,
+  level: "基础",
+  title: "A thank-you letter",
+  titleZh: "一封感谢信",
+  text: "Dear Sally,\nI'm so busy with my job that I have no time for my son, Jim. Thank you for taking care of him. Jim likes to eat fried chicken wings. He doesn't like peas or onions. Oh, hamburgers are his favourite food. He eats one every day. Fruits are good for his health. He likes apples very much. Jim eats two apples a day. Please don't give any alcoholic drinks to Jim. A soft drink is just OK.\nLove,\nPat",
+  words: [{
+    en: "fried",
+    ipa: "/fraɪd/",
+    pos: "a.",
+    zh: "油炸的"
+  }, {
+    en: "alcoholic",
+    ipa: "/ˌælkəˈhɒlɪk/",
+    pos: "a.",
+    zh: "含酒精的"
+  }, {
+    en: "onion",
+    ipa: "/ˈʌnjən/",
+    pos: "n.",
+    zh: "洋葱"
+  }, {
+    en: "soft drink",
+    ipa: "",
+    pos: "",
+    zh: "（不含酒精的）软饮料"
+  }],
+  qtype: "choice",
+  questions: [{
+    stem: "Pat is very ____ with his job.",
+    options: ["busy", "lazy", "angry"],
+    answer: 0
+  }, {
+    stem: "Jim likes to eat fried ____.",
+    options: ["potatoes", "chicken wings", "eggs"],
+    answer: 1
+  }, {
+    stem: "Jim eats a hamburger ____.",
+    options: ["every week", "every day", "once a month"],
+    answer: 1
+  }, {
+    stem: "____ are good for Jim's health.",
+    options: ["Candies", "Cakes", "Fruits"],
+    answer: 2
+  }, {
+    stem: "Don't give any alcoholic ____ to Jim.",
+    options: ["drinks", "food", "fruits"],
+    answer: 0
+  }]
+}, {
+  id: 31,
+  level: "基础",
+  title: "Sarah's family",
+  titleZh: "萨拉一家",
+  text: "Sarah is eight years old. She has a sister and her name is Amy. Amy is ten years old. Sarah and Amy are in the same school. Sarah is good at English and Amy is good at Maths. Their father and mother are teachers. Father is an English teacher and Mother is a Chinese teacher. They have got many books at home. Some are English books and some are Chinese books. Sarah and Amy often borrow books from the school library. They all like reading very much.",
+  words: [{
+    en: "have got",
+    ipa: "",
+    pos: "",
+    zh: "有（= have）"
+  }, {
+    en: "borrow",
+    ipa: "/ˈbɒrəʊ/",
+    pos: "v.",
+    zh: "借"
+  }],
+  qtype: "tf",
+  questions: [{
+    stem: "Sarah is fifteen years old.",
+    answer: false
+  }, {
+    stem: "Sarah and Amy are in the same school.",
+    answer: true
+  }, {
+    stem: "Mother is a Chinese teacher.",
+    answer: true
+  }, {
+    stem: "Sarah and Amy never borrow books from the school library.",
+    answer: false
+  }, {
+    stem: "Sarah and Amy don't like reading books.",
+    answer: false
+  }]
+}, {
+  id: 32,
+  level: "基础",
+  title: "An old English saying",
+  titleZh: "一句古老的英语谚语",
+  text: "\"Early to bed and early to rise makes a man healthy, wealthy and wise.\" This is an old English saying.\nChildren should have ten hours' sleep every night, or they couldn't do their work very well. They might not be wise. The body needs exercise. Walking, running, swimming and playing ball games are all exercise. Taking exercise is good for our health. Exercise keeps the body strong. Do you like taking exercise? Come to join us!",
+  words: [{
+    en: "wealthy",
+    ipa: "/ˈwelθi/",
+    pos: "a.",
+    zh: "富有的"
+  }, {
+    en: "saying",
+    ipa: "/ˈseɪɪŋ/",
+    pos: "n.",
+    zh: "谚语"
+  }, {
+    en: "wise",
+    ipa: "/waɪz/",
+    pos: "a.",
+    zh: "有智慧的"
+  }, {
+    en: "might",
+    ipa: "/maɪt/",
+    pos: "modal v.",
+    zh: "可能"
+  }],
+  qtype: "tf",
+  questions: [{
+    stem: "Early to bed and early to rise makes people healthy.",
+    answer: true
+  }, {
+    stem: "Children should have nine hours' sleep every night.",
+    answer: false
+  }, {
+    stem: "Our body needs exercise.",
+    answer: true
+  }, {
+    stem: "Walking is not exercise.",
+    answer: false
+  }, {
+    stem: "Exercise keeps the body strong.",
+    answer: true
+  }]
+}, {
+  id: 33,
+  level: "基础",
+  title: "Flying kites",
+  titleZh: "放风筝",
+  text: "Mr Read is a teacher. His only son Bob is a pupil. Bob is seven years old. He likes to fly kites.\nOne Sunday afternoon, Bob flies kites with his friends. Bob's kite flies higher and higher and drops in the tree. Bob and his friends are worried very much. Then Bob asks his father for help. Mr Read wants to get the kite down from the tree, but he can't. So Bob asks him to make a new one for him. Mr Read agrees. When Bob gets the new kite, he is very glad. He thanks his father for the kite and then goes out to play with his friends.",
+  words: [{
+    en: "worried",
+    ipa: "/ˈwʌrid/",
+    pos: "a.",
+    zh: "担心的"
+  }],
+  qtype: "choice",
+  questions: [{
+    stem: "Mr Read is a ____.",
+    options: ["doctor", "worker", "teacher"],
+    answer: 2
+  }, {
+    stem: "Bob is ____ years old.",
+    options: ["seven", "ten", "twelve"],
+    answer: 0
+  }, {
+    stem: "Bob flies kites with his ____.",
+    options: ["brother", "sister", "friends"],
+    answer: 2
+  }, {
+    stem: "Bob asks Mr Read to ____ for him.",
+    options: ["make a new kite", "buy a new kite", "buy a present"],
+    answer: 0
+  }, {
+    stem: "Bob thanks his father because his father ____.",
+    options: ["gives him money", "makes a new kite for him", "gets the kite down from the tree"],
+    answer: 1
+  }]
+}, {
+  id: 34,
+  level: "基础",
+  title: "The sports meet in the forest",
+  titleZh: "森林里的运动会",
+  text: "Today is a nice day. Animals in the forest are having a sports meet.\nRabbit, Dog and Cat are running. Look! Rabbit is the first. Cat is the second and Dog is the third. Monkey and Duck are yelling for them. And look there! Pig, Bear and Goose (鹅) are doing the high jump (跳高). But Pig and Bear can't jump very high because they are both very fat. So Goose is the winner. Here! Tiger and Lion are climbing trees. How fast they are!\nThe sports meet is great. All the animals are very happy.",
+  words: [{
+    en: "yell for",
+    ipa: "",
+    pos: "",
+    zh: "为……呐喊助威"
+  }, {
+    en: "winner",
+    ipa: "/ˈwɪnə(r)/",
+    pos: "n.",
+    zh: "获胜者"
+  }],
+  qtype: "tf",
+  questions: [{
+    stem: "It is a nice day today.",
+    answer: true
+  }, {
+    stem: "Rabbit runs faster than Cat.",
+    answer: true
+  }, {
+    stem: "Dog runs faster than Cat.",
+    answer: false
+  }, {
+    stem: "Both Pig and Bear can't jump very high.",
+    answer: true
+  }, {
+    stem: "Tiger and Lion are doing the high jump.",
+    answer: false
+  }]
+}, {
+  id: 35,
+  level: "基础",
+  title: "My week",
+  titleZh: "我的一周",
+  text: "Hello, I'm Tim. I usually have busy weeks.\nSunday is the first day of a week. On Sunday, I stay at home with my parents. I always help my mother do housework. Monday is the second. I start school and have many classes. Tuesday is the third. I often play football with my classmates after school. Wednesday is the fourth. I sometimes fly kites with my friends in the park. Thursday is the fifth. I usually have PE in the afternoon. Friday is the sixth. I often read storybooks at school. Saturday is the seventh. I usually watch TV after dinner.",
+  words: [{
+    en: "start",
+    ipa: "/stɑːt/",
+    pos: "v.",
+    zh: "开始"
+  }],
+  qtype: "choice",
+  questions: [{
+    stem: "Tim stays at home with his parents on ____.",
+    options: ["Sunday", "Monday", "Friday"],
+    answer: 0
+  }, {
+    stem: "Tim plays ____ on Tuesday.",
+    options: ["ping-pong", "basketball", "football"],
+    answer: 2
+  }, {
+    stem: "Tim sometimes ____ on the fourth day of the week.",
+    options: ["flies kites", "plays football", "reads storybooks"],
+    answer: 0
+  }, {
+    stem: "Tim usually has PE on ____ afternoon.",
+    options: ["Friday", "Thursday", "Wednesday"],
+    answer: 1
+  }, {
+    stem: "On Saturday, Tim usually ____ after dinner.",
+    options: ["does housework", "draws pictures", "watches TV"],
+    answer: 2
+  }]
+}, {
+  id: 36,
+  level: "基础",
+  title: "Fast food",
+  titleZh: "快餐",
+  text: "Hello! My name is Lily. Let's talk something about fast food.\nFast food becomes very popular now. There are many fast food restaurants in my city. I like fast food. I like to eat hamburgers. And I also like to drink colas. I often go to have fast food with my friends on weekends. I think fast food is delicious. But my parents don't like it. They don't think fast food is healthy. I know I need to eat more fruit and vegetables. I want to keep healthy, too.",
+  words: [{
+    en: "fast food",
+    ipa: "",
+    pos: "",
+    zh: "快餐"
+  }, {
+    en: "delicious",
+    ipa: "/dɪˈlɪʃəs/",
+    pos: "a.",
+    zh: "美味的"
+  }],
+  qtype: "choice",
+  questions: [{
+    stem: "Fast food becomes very ____ now.",
+    options: ["cold", "hot", "popular"],
+    answer: 2
+  }, {
+    stem: "Lily likes to eat ____.",
+    options: ["pizza", "cakes", "hamburgers"],
+    answer: 2
+  }, {
+    stem: "On Sunday, Lily often goes to have fast food with her ____.",
+    options: ["parents", "friends", "classmates"],
+    answer: 1
+  }, {
+    stem: "Lily thinks fast food is ____.",
+    options: ["delicious", "healthy", "cheap"],
+    answer: 0
+  }, {
+    stem: "Lily's parents think fast food is ____.",
+    options: ["good", "expensive", "unhealthy（不健康的）"],
+    answer: 2
+  }]
+}, {
+  id: 37,
+  level: "基础",
+  title: "They are classmates",
+  titleZh: "他们是同班同学",
+  text: "Li Yang, Hayato, John and Alice are classmates. They come from different countries. Li Yang is from China. Hayato is from Japan. John is from Britain and Alice is from France. Now they are all studying in Beijing. Li Yang likes reading. On Saturdays and Sundays, he usually stays in the library and reads books. Hayato likes taking photos. He often goes sightseeing in the holidays. John likes sports. He often plays basketball with his friends. Alice likes seeing films and watching TV. She wants to be a film star.",
+  words: [{
+    en: "sightseeing",
+    ipa: "/ˈsaɪtsiːɪŋ/",
+    pos: "n.",
+    zh: "观光，游览"
+  }],
+  qtype: "tf",
+  questions: [{
+    stem: "John comes from France.",
+    answer: false
+  }, {
+    stem: "Li Yang usually reads books in the library on weekdays.",
+    answer: false
+  }, {
+    stem: "Hayato's hobby is taking photos.",
+    answer: true
+  }, {
+    stem: "John doesn't like taking exercise.",
+    answer: false
+  }, {
+    stem: "Alice likes seeing films and watching TV.",
+    answer: true
+  }]
+}, {
+  id: 38,
+  level: "基础",
+  title: "Tips",
+  titleZh: "小费",
+  text: "Canadians and Americans usually give tips in places like restaurants and hotels, because people who work in these places usually get low salaries. A tip shows that the customer is pleased with the service. Tips are usually given to people such as taxi drivers, hairdressers, waiters and waitresses. But in China, people do not often give tips.",
+  words: [{
+    en: "tip",
+    ipa: "/tɪp/",
+    pos: "n.",
+    zh: "小费"
+  }, {
+    en: "customer",
+    ipa: "/ˈkʌstəmə(r)/",
+    pos: "n.",
+    zh: "顾客"
+  }, {
+    en: "salary",
+    ipa: "/ˈsæləri/",
+    pos: "n.",
+    zh: "薪金，工资"
+  }, {
+    en: "hairdresser",
+    ipa: "/ˈheədresə(r)/",
+    pos: "n.",
+    zh: "理发师"
+  }],
+  qtype: "choice",
+  questions: [{
+    stem: "____ usually give tips.",
+    options: ["Canadians and Japanese", "Americans and Japanese", "Canadians and Americans"],
+    answer: 2
+  }, {
+    stem: "Tips are usually given in places like ____.",
+    options: ["schools", "hotels", "hospitals"],
+    answer: 1
+  }, {
+    stem: "A tip shows that the customer is ____ with the service.",
+    options: ["pleased", "angry", "upset"],
+    answer: 0
+  }, {
+    stem: "____ can get tips when they are working.",
+    options: ["Doctors", "Teachers", "Taxi drivers"],
+    answer: 2
+  }, {
+    stem: "Do people in China often give tips?",
+    options: ["Yes, they do.", "No, they don't.", "We don't know."],
+    answer: 1
+  }]
+}, {
+  id: 39,
+  level: "基础",
+  title: "I like doing housework",
+  titleZh: "我喜欢做家务",
+  text: "Hello, I'm Daming. I like doing housework. I often help my parents do housework, such as washing clothes and watering flowers. I can learn to look after myself by doing housework. Cleaning rooms and windows can make our house clean and tidy. Doing housework is also a kind of exercise. The summer holiday is coming. I'm going to learn how to cook some dishes. My parents will be happy to enjoy them.",
+  words: [{
+    en: "tidy",
+    ipa: "/ˈtaɪdi/",
+    pos: "a.",
+    zh: "整洁的"
+  }, {
+    en: "dish",
+    ipa: "/dɪʃ/",
+    pos: "n.",
+    zh: "菜肴；一道菜"
+  }],
+  qtype: "choice",
+  questions: [{
+    stem: "Daming can learn to ____ himself by doing housework.",
+    options: ["look at", "look after", "look for"],
+    answer: 1
+  }, {
+    stem: "The ____ holiday is coming.",
+    options: ["spring", "summer", "winter"],
+    answer: 1
+  }, {
+    stem: "Daming's parents will be happy to enjoy the ____.",
+    options: ["dishes", "books", "flowers"],
+    answer: 0
+  }, {
+    stem: "Daming often does housework, such as ____.",
+    options: ["watering trees", "mopping the floor", "washing clothes"],
+    answer: 2
+  }, {
+    stem: "Daming is going to learn how to ____.",
+    options: ["cook", "clean", "wash"],
+    answer: 0
+  }]
+}, {
+  id: 40,
+  level: "基础",
+  title: "The wolf is coming",
+  titleZh: "狼来了",
+  text: "A naughty boy looks after a flock of sheep near a village. He lies to the villagers in the far distance three or four times by crying, \"The wolf is coming! The wolf is coming!\" But when the villagers come to help him, he just laughs at them.\nOne day, a wolf comes. The naughty boy is so afraid that he shouts, \"The wolf is coming! The wolf is coming!\" But no one believes him, and no one comes to help him. Many sheep die at last. And the boy will not lie again.",
+  words: [{
+    en: "naughty",
+    ipa: "/ˈnɔːti/",
+    pos: "a.",
+    zh: "调皮的"
+  }, {
+    en: "village",
+    ipa: "/ˈvɪlɪdʒ/",
+    pos: "n.",
+    zh: "村庄"
+  }, {
+    en: "flock",
+    ipa: "/flɒk/",
+    pos: "n.",
+    zh: "（羊或鸟）群"
+  }, {
+    en: "lie",
+    ipa: "/laɪ/",
+    pos: "v.",
+    zh: "说谎"
+  }, {
+    en: "believe",
+    ipa: "/bɪˈliːv/",
+    pos: "v.",
+    zh: "相信"
+  }],
+  qtype: "choice",
+  questions: [{
+    stem: "The boy is very ____.",
+    options: ["shy", "cute", "naughty"],
+    answer: 2
+  }, {
+    stem: "The boy looks after ____ near a village.",
+    options: ["sheep", "wolves", "villagers"],
+    answer: 0
+  }, {
+    stem: "The boy ____ at the villagers when they come to help him.",
+    options: ["looks", "laughs", "shouts"],
+    answer: 1
+  }, {
+    stem: "____ helps the boy when the wolf comes.",
+    options: ["No one", "A villager", "A sheep"],
+    answer: 0
+  }, {
+    stem: "Many ____ die at last.",
+    options: ["wolves", "villagers", "sheep"],
+    answer: 2
+  }]
 }];
 var RD_LEVEL_LABEL = {
   "基础": "基础篇",
@@ -7489,14 +8736,25 @@ var RD_LEVEL_LABEL = {
   "实战": "实战篇"
 };
 
-// 当前这一篇的作答进度（不进存档，刷新就从头读，反正只有 5 题）
+// 当前这一篇的作答进度（不进存档，刷新就从头读，反正只有几题）
+// tries 记这一题已经错了几个选项：第 1 次错给"再想想"，第 2 次错才揭晓答案
+var RD_MAX_TRIES = 2;
 var rd = {
   idx: -1,
   qi: 0,
   picked: -1,
+  tries: 0,
+  wrongPicks: [],
+  locked: false,
   correct: 0,
   finished: false
 };
+function resetRdQuestion() {
+  rd.picked = -1;
+  rd.tries = 0;
+  rd.wrongPicks = [];
+  rd.locked = false;
+}
 function readingDone() {
   return state.readDone && typeof state.readDone === "object" ? state.readDone : {};
 }
@@ -7519,7 +8777,29 @@ function nextPassageIndex() {
 function newPassage() {
   rd.idx = nextPassageIndex();
   rd.qi = 0;
-  rd.picked = -1;
+  resetRdQuestion();
+  rd.correct = 0;
+  rd.finished = false;
+  renderReading();
+}
+// 篇目多了以后光靠"下一篇"翻不过来，给一个下拉直接挑
+function renderRdPick() {
+  var sel = document.getElementById("rdPick");
+  if (!sel) return;
+  var done = readingDone();
+  var html = "";
+  for (var i = 0; i < READING.length; i += 1) {
+    var p = READING[i];
+    html += "<option value=\"" + i + "\">" + (done[p.id] ? "✓ " : "") + p.id + ". " + esc(p.title) + "</option>";
+  }
+  sel.innerHTML = html;
+  sel.value = String(rd.idx);
+}
+function jumpPassage(i) {
+  if (isNaN(i) || i < 0 || i >= READING.length) return;
+  rd.idx = i;
+  rd.qi = 0;
+  resetRdQuestion();
   rd.correct = 0;
   rd.finished = false;
   renderReading();
@@ -7548,9 +8828,10 @@ function renderReading() {
   body.hidden = false;
   document.getElementById("rdLevel").textContent = RD_LEVEL_LABEL[p.level] || p.level;
   document.getElementById("rdCount").textContent = "第 " + readingDoneCount() + " / " + READING.length + " 篇已读";
+  renderRdPick();
   document.getElementById("rdTitle").textContent = p.title;
   document.getElementById("rdTitleZh").textContent = p.titleZh;
-  document.getElementById("prompt").textContent = "📖 阅读闯关 · 答对 5 道题就通关";
+  document.getElementById("prompt").textContent = "📖 阅读闯关 · 答对 " + p.questions.length + " 道题就通关";
   // 短文
   var paper = document.getElementById("rdPaper");
   paper.innerHTML = "";
@@ -7633,19 +8914,25 @@ function renderReadingQuiz() {
     }
   }
   // 已作答时把状态标回去（防止渲染被别处触发后丢失）
-  if (rd.picked >= 0) markReadingAnswer();
+  markReadingAnswer();
 }
 function markReadingAnswer() {
   var p = READING[rd.idx];
   var q = rdQuestion(p);
-  var right = rdIsRight(rd.picked);
   var rightIdx = p.qtype === "tf" ? (q.answer ? 0 : 1) : q.answer;
   var opts = document.getElementById("rdOpts").querySelectorAll(".rd-opt");
   for (var i = 0; i < opts.length; i += 1) {
     var idx = parseInt(opts[i].getAttribute("data-i"), 10);
-    opts[i].disabled = true;
-    if (idx === rightIdx) opts[i].classList.add("right");
-    if (idx === rd.picked && !right) opts[i].classList.add("wrong");
+    // 选错过的选项划掉并锁住，防止反复点同一个错项
+    if (rd.wrongPicks.indexOf(idx) >= 0) {
+      opts[i].classList.add("wrong");
+      opts[i].disabled = true;
+    }
+    // 只有彻底结算（答对 / 用掉"再想想"）才揭晓正确答案
+    if (rd.locked) {
+      opts[i].disabled = true;
+      if (idx === rightIdx) opts[i].classList.add("right");
+    }
   }
 }
 function rdIsRight(pick) {
@@ -7658,43 +8945,63 @@ function rdIsRight(pick) {
   return pick === q.answer;
 }
 function answerReading(pick) {
-  if (rd.finished || rd.picked >= 0) return;
+  if (rd.finished || rd.locked) return;
   var p = READING[rd.idx];
   var q = rdQuestion(p);
   var right = rdIsRight(pick);
-  rd.picked = pick;
   var fb = document.getElementById("rdFb");
   if (right) {
+    rd.picked = pick;
+    rd.locked = true;
     rd.correct += 1;
     state.combo += 1;
     if (state.combo > state.bestCombo) state.bestCombo = state.combo;
-    var gain = SCORE.base || 1;
-    if (SCORE.comboBonus && state.combo >= 3) gain += 1;
+    var base = SCORE.base || 1;
+    // 第一次就选对：正常给星（连击不断）；用到"再想想"：只给 1 星
+    var retry = rd.tries > 0;
+    var gain = retry ? 1 : base + (SCORE.comboBonus && state.combo >= 3 ? 1 : 0);
     state.stars += gain;
     state.totalEarned += gain;
-    fb.textContent = "✅ 答对了！+" + gain + " ⭐" + (state.combo >= 3 ? "　连击 " + state.combo : "");
+    if (retry) {
+      fb.textContent = "✅ 第二次选对了！＋" + gain + " ⭐　一次答对能拿 " + base + " ⭐，下次先圈出题干里的关键词。";
+    } else {
+      fb.textContent = "✅ 答对了！+" + gain + " ⭐" + (state.combo >= 3 ? "　连击 " + state.combo : "");
+    }
     fb.className = "rd-fb ok";
   } else {
+    rd.tries += 1;
+    rd.wrongPicks.push(pick);
     state.combo = 0;
-    var truth = p.qtype === "tf" ? (q.answer ? "对（T）" : "错（F）") : String.fromCharCode(65 + q.answer) + ".";
-    fb.textContent = "❌ 再读一遍短文，正确答案是 " + truth;
-    fb.className = "rd-fb no";
+    if (rd.tries < RD_MAX_TRIES) {
+      // 第一次错：不揭答案，只把这个错项划掉，让孩子回短文里再找一次
+      rd.picked = -1;
+      fb.textContent = "🤔 再想想，这个不对。回到短文里找一找题干的关键词，再选一次。";
+      fb.className = "rd-fb no";
+    } else {
+      rd.locked = true;
+      rd.picked = pick;
+      var truth = p.qtype === "tf" ? (q.answer ? "对（T）" : "错（F）") : String.fromCharCode(65 + q.answer) + ".";
+      fb.textContent = "❌ 这次还是不对，正确答案是 " + truth + "。把这篇再读一遍，答案就在里面。";
+      fb.className = "rd-fb no";
+    }
   }
   markReadingAnswer();
   document.getElementById("starCount").textContent = state.stars;
   document.getElementById("comboCount").textContent = state.combo;
   document.getElementById("comboPill").classList.toggle("hot", state.combo >= 3);
   save();
+  // 还在"再想想"阶段：停在同一题，等孩子重新选
+  if (!rd.locked) return;
   setTimeout(function () {
     if (rd.finished) return;
     if (rd.qi < p.questions.length - 1) {
       rd.qi += 1;
-      rd.picked = -1;
+      resetRdQuestion();
       renderReadingQuiz();
     } else {
       finishPassage();
     }
-  }, right ? 700 : 1500);
+  }, right ? 900 : 2200);
 }
 function finishPassage() {
   var p = READING[rd.idx];
@@ -7750,7 +9057,7 @@ function renderReadingResult() {
   b2.textContent = "🔄 再读这一篇";
   b2.addEventListener("click", function () {
     rd.qi = 0;
-    rd.picked = -1;
+    resetRdQuestion();
     rd.correct = 0;
     rd.finished = false;
     renderReadingQuiz();
@@ -7759,6 +9066,9 @@ function renderReadingResult() {
   box.appendChild(actions);
 }
 
+document.getElementById("rdPick").addEventListener("change", function (e) {
+  jumpPassage(parseInt(e.target.value, 10));
+});
 // 选项点击：事件委托，题目换掉也不用重新绑定
 document.getElementById("rdOpts").addEventListener("click", function (e) {
   var btn = e.target;
@@ -8055,6 +9365,109 @@ function doResetParentMode() {
   refreshParentGate();
   toast("家长模式已重置，请重新设置密码", "good");
 }
+// 数据概览：家长一眼看到孩子攒了多少
+function caughtCount() {
+  var n = 0;
+  for (var k in state.caught) {
+    if (state.caught[k] && state.caught[k].times > 0) n += 1;
+  }
+  return n;
+}
+function fillResetStats() {
+  var set = function (id, text) {
+    var el = document.getElementById(id);
+    if (el) el.textContent = text;
+  };
+  set("rstStatStars", String(state.stars));
+  set("rstStatTotal", String(state.totalEarned));
+  set("rstStatAlbum", caughtCount() + " / " + WORDS.length);
+  if (taskActive()) {
+    var total = taskItems().length;
+    var done = state.taskDone.length;
+    set("rstStatDaily", done + " / " + total + " 题");
+  } else {
+    var goal = SCORE.dailyGoal > 0 ? SCORE.dailyGoal : "-";
+    set("rstStatDaily", state.dailyCount + " / " + goal);
+  }
+  set("rstStatRead", readingDoneCount() + " / " + READING.length);
+  set("rstStatRedeem", String(state.redeems.length));
+}
+// 重置学习数据：保留家长密码、找回码、积分配置、奖品配置和今日任务清单
+function doResetProgress() {
+  var msg = document.getElementById("rstMsg");
+  var word = document.getElementById("rstWord");
+  var boxes = [{
+    id: "rstChkStars",
+    label: "积分"
+  }, {
+    id: "rstChkAlbum",
+    label: "精灵图鉴"
+  }, {
+    id: "rstChkDaily",
+    label: "今日进度"
+  }, {
+    id: "rstChkRead",
+    label: "阅读记录"
+  }, {
+    id: "rstChkRedeem",
+    label: "兑换记录"
+  }];
+  if (String(word.value || "").trim() !== "重置") {
+    msg.textContent = "请在下面输入「重置」两个字再执行。";
+    word.focus();
+    return;
+  }
+  var picked = [];
+  for (var i = 0; i < boxes.length; i += 1) {
+    if (document.getElementById(boxes[i].id).checked) picked.push(i);
+  }
+  if (!picked.length) {
+    msg.textContent = "先勾选要重置的项目（至少一项）。";
+    return;
+  }
+  if (picked.indexOf(0) >= 0) {
+    state.stars = 0;
+    state.totalEarned = 0;
+  }
+  if (picked.indexOf(1) >= 0) {
+    state.caught = {};
+    state.caughtByBook[state.book] = {};
+    state.combo = 0;
+    state.bestCombo = 0;
+    state.round = 0;
+  }
+  if (picked.indexOf(2) >= 0) {
+    state.dailyCount = 0;
+    state.dailyWords = 0;
+    state.dailySentences = 0;
+    state.dailyStars = 0;
+    state.dailyNew = 0;
+    state.dailyBest = 0;
+    state.dailyPushed = "";
+    state.dailyDone = false;
+    state.dailyDate = todayKey();
+    state.taskDone = [];
+    state.taskQueue = [];
+    state.taskSkipUsed = [];
+    state.taskFinishedDate = "";
+    state.taskMode = false;
+    state.combo = 0;
+  }
+  if (picked.indexOf(3) >= 0) state.readDone = {};
+  if (picked.indexOf(4) >= 0) state.redeems = [];
+  if (picked.indexOf(1) >= 0) state.caught = state.caughtByBook[state.book] || {};
+  save();
+  word.value = "";
+  for (var j = 0; j < boxes.length; j += 1) document.getElementById(boxes[j].id).checked = false;
+  state.locked = false;
+  render();
+  fillResetStats();
+  var names = picked.map(function (k) {
+    return boxes[k].label;
+  }).join("、");
+  msg.textContent = "已重置：" + names + "。";
+  toast("已重置 " + names, "good");
+}
 function fillRecoveryBox() {
   var stateEl = document.getElementById("recBoxState");
   var genBtn = document.getElementById("recGenBtn");
@@ -8283,6 +9696,7 @@ function showParentPanel() {
   renderTaskEditor();
   fillPushInputs();
   fillRecoveryBox();
+  fillResetStats();
   renderRewardRowsForEdit();
   updateParentButton();
 }
@@ -8646,6 +10060,7 @@ document.getElementById("addRewardRow").addEventListener("click", function () {
 document.getElementById("saveRewards").addEventListener("click", saveRewards);
 document.getElementById("resetRewards").addEventListener("click", resetRewards);
 document.getElementById("changePwdBtn").addEventListener("click", changeParentPin);
+document.getElementById("rstBtn").addEventListener("click", doResetProgress);
 var sentenceModal = document.getElementById("sentenceModal");
 var sentenceInput = document.getElementById("sentenceInput");
 var sentenceParseInfo = document.getElementById("sentenceParseInfo");

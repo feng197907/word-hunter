@@ -68,6 +68,7 @@
       <div class="rd-top">
         <span class="rd-level" id="rdLevel">基础篇</span>
         <span class="rd-count" id="rdCount">第 1 / 10 篇</span>
+        <select class="rd-pick" id="rdPick" aria-label="选择篇目"></select>
       </div>
       <h2 class="rd-title" id="rdTitle">About me</h2>
       <div class="rd-title-zh" id="rdTitleZh">关于我</div>
@@ -348,6 +349,33 @@
         <div class="modal-actions">
           <button id="changePwdBtn">修改密码</button>
         </div>
+      </div>
+
+      <div class="parent-section" id="resetSection">
+        <h3>🧹 数据与重置</h3>
+        <p class="modal-tip">这里是孩子这台设备上的全部学习数据。想重新开始（比如换学期、或者奖励已经兑现完）时，勾选要清的项目，再输入「重置」两个字确认。</p>
+        <div class="reset-stats">
+          <div class="reset-stat"><span>当前积分</span><b id="rstStatStars">0</b></div>
+          <div class="reset-stat"><span>累计获得</span><b id="rstStatTotal">0</b></div>
+          <div class="reset-stat"><span>收服精灵</span><b id="rstStatAlbum">0</b></div>
+          <div class="reset-stat"><span>今日完成</span><b id="rstStatDaily">0</b></div>
+          <div class="reset-stat"><span>已读篇数</span><b id="rstStatRead">0</b></div>
+          <div class="reset-stat"><span>兑换记录</span><b id="rstStatRedeem">0</b></div>
+        </div>
+        <label class="check-row"><input id="rstChkStars" type="checkbox"> 积分：当前积分 + 累计获得一起清零</label>
+        <label class="check-row"><input id="rstChkAlbum" type="checkbox"> 精灵图鉴：收集记录与熟练度（本册）</label>
+        <label class="check-row"><input id="rstChkDaily" type="checkbox"> 今日进度：今日完成数、连击、每日任务的打勾（清单本身保留）</label>
+        <label class="check-row"><input id="rstChkRead" type="checkbox"> 阅读记录：已读完的篇目（可以重新从第 1 篇读）</label>
+        <label class="check-row"><input id="rstChkRedeem" type="checkbox"> 兑换记录：待兑现 / 已兑现的奖品</label>
+        <div class="gate-field">
+          <label for="rstWord">确认：输入「重置」两个字</label>
+          <input id="rstWord" type="text" autocomplete="off" spellcheck="false" placeholder="重置">
+        </div>
+        <div class="gate-msg" id="rstMsg"></div>
+        <div class="modal-actions">
+          <button class="danger" id="rstBtn">执行重置</button>
+        </div>
+        <p class="modal-note">重置不影响家长密码、找回码、积分配置、奖品配置和今日任务清单。</p>
       </div>
     </div>
   </div>

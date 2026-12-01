@@ -10,6 +10,8 @@ var state = {
   hintUsed: false,
   hintCount: 0,
   wrongOnce: false,
+  // 同一题错到第 3 次就直接给答案，别让孩子在一个词上耗到烦
+  wrongCount: 0,
   warmupOrder: [],
   badPos: -1,
   hintMsg: "",
@@ -444,6 +446,7 @@ function newRound() {
   state.hintUsed = false;
   state.hintCount = 0;
   state.wrongOnce = false;
+  state.wrongCount = 0;
   state.badPos = -1;
   state.hintMsg = "";
   state.locked = false;
@@ -781,6 +784,30 @@ function undoLast() {
   if (state.locked || !state.picked.length) return;
   undoAt(state.picked.length - 1);
 }
+// 同一题错满 3 次直接给答案：既不让"答错就有答案"变成习惯，也不让孩子卡死
+var ANSWER_AFTER_WRONG = 3;
+function revealSpelling(task) {
+  var ans = answerLetters(task.en);
+  // 已经放对的字母保留，剩下的一次补齐，让孩子看到完整的词
+  for (var i = state.picked.length; i < ans.length; i += 1) {
+    var ch = ans.charAt(i);
+    var t = state.tiles.find(function (x) {
+      return !x.used && x.ch === ch;
+    });
+    if (!t) continue;
+    t.used = true;
+    state.picked.push(t.id);
+  }
+  state.locked = true;
+  state.hintMsg = "答案是 " + task.en + (task.zh ? "（" + task.zh + "）" : "") + "。跟我读一遍，下一题再来认它。";
+  save();
+  render();
+  speak(task.en);
+  toast("这题看了答案：" + task.en + "，不计星星", "oops");
+  setTimeout(function () {
+    newRound();
+  }, 2600);
+}
 function check() {
   var task = currentTask();
   var typed = state.picked.map(function (id) {
@@ -884,7 +911,13 @@ function check() {
         state.stars -= lost;
       }
     }
-    state.hintMsg = "第 " + (pos + 1) + " 个字母不太对，从这一位重新选。";
+    // 先给"再想想"：只退回错的那一位，答案不揭晓；错到第 3 次才给答案
+    state.wrongCount = (state.wrongCount || 0) + 1;
+    if (state.wrongCount >= ANSWER_AFTER_WRONG) {
+      revealSpelling(task);
+      return;
+    }
+    state.hintMsg = "第 " + (pos + 1) + " 个字母不太对，再想想——从这一位重新选。";
     save();
     render();
     var card = document.getElementById("gameCard");

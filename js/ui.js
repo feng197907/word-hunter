@@ -282,6 +282,109 @@ function doResetParentMode() {
   refreshParentGate();
   toast("家长模式已重置，请重新设置密码", "good");
 }
+// 数据概览：家长一眼看到孩子攒了多少
+function caughtCount() {
+  var n = 0;
+  for (var k in state.caught) {
+    if (state.caught[k] && state.caught[k].times > 0) n += 1;
+  }
+  return n;
+}
+function fillResetStats() {
+  var set = function (id, text) {
+    var el = document.getElementById(id);
+    if (el) el.textContent = text;
+  };
+  set("rstStatStars", String(state.stars));
+  set("rstStatTotal", String(state.totalEarned));
+  set("rstStatAlbum", caughtCount() + " / " + WORDS.length);
+  if (taskActive()) {
+    var total = taskItems().length;
+    var done = state.taskDone.length;
+    set("rstStatDaily", done + " / " + total + " 题");
+  } else {
+    var goal = SCORE.dailyGoal > 0 ? SCORE.dailyGoal : "-";
+    set("rstStatDaily", state.dailyCount + " / " + goal);
+  }
+  set("rstStatRead", readingDoneCount() + " / " + READING.length);
+  set("rstStatRedeem", String(state.redeems.length));
+}
+// 重置学习数据：保留家长密码、找回码、积分配置、奖品配置和今日任务清单
+function doResetProgress() {
+  var msg = document.getElementById("rstMsg");
+  var word = document.getElementById("rstWord");
+  var boxes = [{
+    id: "rstChkStars",
+    label: "积分"
+  }, {
+    id: "rstChkAlbum",
+    label: "精灵图鉴"
+  }, {
+    id: "rstChkDaily",
+    label: "今日进度"
+  }, {
+    id: "rstChkRead",
+    label: "阅读记录"
+  }, {
+    id: "rstChkRedeem",
+    label: "兑换记录"
+  }];
+  if (String(word.value || "").trim() !== "重置") {
+    msg.textContent = "请在下面输入「重置」两个字再执行。";
+    word.focus();
+    return;
+  }
+  var picked = [];
+  for (var i = 0; i < boxes.length; i += 1) {
+    if (document.getElementById(boxes[i].id).checked) picked.push(i);
+  }
+  if (!picked.length) {
+    msg.textContent = "先勾选要重置的项目（至少一项）。";
+    return;
+  }
+  if (picked.indexOf(0) >= 0) {
+    state.stars = 0;
+    state.totalEarned = 0;
+  }
+  if (picked.indexOf(1) >= 0) {
+    state.caught = {};
+    state.caughtByBook[state.book] = {};
+    state.combo = 0;
+    state.bestCombo = 0;
+    state.round = 0;
+  }
+  if (picked.indexOf(2) >= 0) {
+    state.dailyCount = 0;
+    state.dailyWords = 0;
+    state.dailySentences = 0;
+    state.dailyStars = 0;
+    state.dailyNew = 0;
+    state.dailyBest = 0;
+    state.dailyPushed = "";
+    state.dailyDone = false;
+    state.dailyDate = todayKey();
+    state.taskDone = [];
+    state.taskQueue = [];
+    state.taskSkipUsed = [];
+    state.taskFinishedDate = "";
+    state.taskMode = false;
+    state.combo = 0;
+  }
+  if (picked.indexOf(3) >= 0) state.readDone = {};
+  if (picked.indexOf(4) >= 0) state.redeems = [];
+  if (picked.indexOf(1) >= 0) state.caught = state.caughtByBook[state.book] || {};
+  save();
+  word.value = "";
+  for (var j = 0; j < boxes.length; j += 1) document.getElementById(boxes[j].id).checked = false;
+  state.locked = false;
+  render();
+  fillResetStats();
+  var names = picked.map(function (k) {
+    return boxes[k].label;
+  }).join("、");
+  msg.textContent = "已重置：" + names + "。";
+  toast("已重置 " + names, "good");
+}
 function fillRecoveryBox() {
   var stateEl = document.getElementById("recBoxState");
   var genBtn = document.getElementById("recGenBtn");
@@ -510,6 +613,7 @@ function showParentPanel() {
   renderTaskEditor();
   fillPushInputs();
   fillRecoveryBox();
+  fillResetStats();
   renderRewardRowsForEdit();
   updateParentButton();
 }
@@ -873,6 +977,7 @@ document.getElementById("addRewardRow").addEventListener("click", function () {
 document.getElementById("saveRewards").addEventListener("click", saveRewards);
 document.getElementById("resetRewards").addEventListener("click", resetRewards);
 document.getElementById("changePwdBtn").addEventListener("click", changeParentPin);
+document.getElementById("rstBtn").addEventListener("click", doResetProgress);
 var sentenceModal = document.getElementById("sentenceModal");
 var sentenceInput = document.getElementById("sentenceInput");
 var sentenceParseInfo = document.getElementById("sentenceParseInfo");
