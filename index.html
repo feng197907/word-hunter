@@ -69,10 +69,16 @@
     <div class="daily-emoji">🎉</div>
     <h2>今天的目标完成啦！</h2>
     <p id="dailyDoneText">精灵们都记住你了。</p>
+    <div class="daily-stats" id="dailyStats"></div>
     <div class="daily-actions">
       <button class="primary" id="dailyContinue">再玩一会儿</button>
       <button id="dailyRest">今天就到这里</button>
     </div>
+    <div class="daily-share">
+      <button id="dailyPush">📤 发到家长微信</button>
+      <button id="dailyCopy">📋 复制成绩</button>
+    </div>
+    <div class="push-msg" id="dailyPushMsg"></div>
   </div>
 </div>
 
@@ -153,7 +159,6 @@
           <label>收服新精灵额外奖励<input id="scoreNew" type="number" min="0" max="5" step="1"></label>
           <label>用提示后本题少得<input id="scoreHint" type="number" min="0" max="5" step="1"></label>
           <label>答错一题扣星<input id="scoreWrong" type="number" min="0" max="5" step="1"></label>
-          <label>每天目标词数<input id="scoreDaily" type="number" min="5" max="30" step="1"></label>
         </div>
         <label class="check-row">
           <input id="scoreCombo" type="checkbox"> 开启连击加成（3 / 5 / 8 连击分别 ×1.5 / ×2 / ×3）
@@ -161,6 +166,23 @@
         <div class="modal-actions">
           <button class="primary" id="saveScoreBtn">保存积分配置</button>
           <button id="resetScoreBtn">恢复默认积分</button>
+        </div>
+      </div>
+
+      <div class="parent-section">
+        <h3>🎯 每日目标</h3>
+        <p class="modal-tip">孩子完成多少个就算今天达标。只有勾选的题型计入进度；没勾的题型照常出题、照常给星星，只是不推进目标。</p>
+        <label class="check-row">
+          <input id="dailyUseWord" type="checkbox"> 单词题计入（听写模式也算单词）
+        </label>
+        <label class="check-row">
+          <input id="dailyUseSentence" type="checkbox"> 句子填空题计入
+        </label>
+        <div class="score-grid">
+          <label>每天完成多少个<input id="scoreDaily" type="number" min="3" max="40" step="1"></label>
+        </div>
+        <div class="modal-actions">
+          <button class="primary" id="saveDailyBtn">保存每日目标</button>
         </div>
       </div>
 
@@ -174,6 +196,31 @@
           <button class="primary" id="saveRewards">✅ 保存奖品</button>
           <button id="resetRewards">恢复默认</button>
         </div>
+      </div>
+
+      <div class="parent-section">
+        <h3>📤 微信推送</h3>
+        <p class="modal-tip">开启后，孩子每天完成目标时，成绩会自动发到你的微信（服务通知里），不用你守着问。<br>
+          密钥在这两个服务各用微信扫码登录即可领取：<code>sct.ftqq.com</code>（Server酱）或 <code>pushplus.plus</code>（PushPlus），复制 SendKey / token 填到下面。</p>
+        <label class="check-row">
+          <input id="pushEnabled" type="checkbox"> 完成每日目标后自动推送到微信
+        </label>
+        <div class="score-grid">
+          <label>推送通道
+            <select id="pushChannel">
+              <option value="serverchan">Server酱（推荐）</option>
+              <option value="pushplus">PushPlus</option>
+            </select>
+          </label>
+          <label>密钥（SendKey / token）
+            <input id="pushKey" type="text" autocomplete="off" spellcheck="false" placeholder="SCT… 或 pushplus token">
+          </label>
+        </div>
+        <div class="modal-actions">
+          <button class="primary" id="savePushBtn">保存推送设置</button>
+          <button id="testPushBtn">发送测试消息</button>
+        </div>
+        <p class="modal-note">密钥只存在这台设备的浏览器里。没配置也能用完成弹窗里的「复制成绩」手动发给家长。</p>
       </div>
 
       <div class="parent-section">
@@ -200,6 +247,7 @@
   <script src="js/polyfills.js"></script>
   <script src="js/data.js"></script>
   <script src="js/store.js"></script>
+  <script src="js/push.js"></script>
   <script src="js/game.js"></script>
   <script src="js/ui.js"></script>
   <script src="js/app.js"></script>

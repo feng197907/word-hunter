@@ -10,16 +10,60 @@ var PRICE_KEY = "wordHunter_price_v2";
 var WORDS = DEFAULT_WORDS.slice();
 
 // 积分规则由家长设置；孩子端只读，不能从界面改
-// dailyGoal 是"今天练多少个词算完成"，给单次游戏一个终点，避免无限刷关
+// dailyGoal 是"今天练多少个算完成"，dailyWord / dailySentence 决定哪些题型计入进度
 var DEFAULT_SCORE = {
   base: 2,
   newBonus: 1,
   hintPenalty: 1,
   wrongPenalty: 0,
   comboBonus: true,
-  dailyGoal: 12
+  dailyGoal: 12,
+  dailyWord: true,
+  dailySentence: true
 };
 var SCORE = Object.assign({}, DEFAULT_SCORE);
+
+// 微信推送：无后端，走推送服务的 GET 接口（Server酱 / PushPlus），家长填密钥即可
+var PUSH_KEY = "wordHunter_push_v1";
+var PUSH_CHANNELS = {
+  serverchan: "Server酱",
+  pushplus: "PushPlus"
+};
+var DEFAULT_PUSH = {
+  enabled: false,
+  channel: "serverchan",
+  key: ""
+};
+var PUSH = Object.assign({}, DEFAULT_PUSH);
+function loadPush() {
+  try {
+    var raw = localStorage.getItem(PUSH_KEY);
+    if (!raw) return;
+    var d = JSON.parse(raw);
+    if (!d || typeof d !== "object") return;
+    PUSH = {
+      enabled: d.enabled === true,
+      channel: d.channel === "pushplus" ? "pushplus" : "serverchan",
+      key: typeof d.key === "string" ? d.key : ""
+    };
+  } catch (e) {
+    PUSH = Object.assign({}, DEFAULT_PUSH);
+  }
+}
+function savePush() {
+  try {
+    localStorage.setItem(PUSH_KEY, JSON.stringify(PUSH));
+  } catch (e) {
+    // 存储不可用时本次会话仍生效
+  }
+}
+function persistScore() {
+  try {
+    localStorage.setItem(SCORE_KEY, JSON.stringify(SCORE));
+  } catch (e) {
+    // 存储不可用时本次会话仍生效
+  }
+}
 var parentUnlocked = false;
 function clampInt(value, min, max, fallback) {
   var n = parseInt(value, 10);
@@ -77,7 +121,9 @@ function loadScore() {
       hintPenalty: clampInt(data.hintPenalty, 0, 5, DEFAULT_SCORE.hintPenalty),
       wrongPenalty: clampInt(data.wrongPenalty, 0, 5, DEFAULT_SCORE.wrongPenalty),
       comboBonus: data.comboBonus !== false,
-      dailyGoal: clampInt(data.dailyGoal, 5, 30, DEFAULT_SCORE.dailyGoal)
+      dailyGoal: clampInt(data.dailyGoal, 3, 40, DEFAULT_SCORE.dailyGoal),
+      dailyWord: data.dailyWord !== false,
+      dailySentence: data.dailySentence !== false
     };
   } catch (e) {
     SCORE = Object.assign({}, DEFAULT_SCORE);

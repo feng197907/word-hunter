@@ -254,11 +254,17 @@
   .parent-section h3 { margin: 0 0 6px; font-size: 15px; font-weight: 800; color: var(--ink); }
   .score-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .score-grid label { display: flex; flex-direction: column; gap: 5px; font-size: 12px; font-weight: 700; color: var(--ink-2); }
+  .score-grid label:only-child { grid-column: 1 / -1; }
   .score-grid input {
     min-height: 44px; border: 1px solid var(--line); border-radius: 9px; padding: 8px 10px;
     background: var(--surface-2); color: var(--ink); font-size: 14px; font-weight: 700;
   }
   .score-grid input:focus { outline: none; border-color: var(--brand-deep); box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--brand-deep); }
+  .score-grid select {
+    min-height: 44px; border: 1px solid var(--line); border-radius: 9px; padding: 8px 10px;
+    background: var(--surface-2); color: var(--ink); font-size: 14px; font-weight: 700; font-family: var(--font);
+  }
+  .score-grid select:focus { outline: none; border-color: var(--brand-deep); box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--brand-deep); }
   .check-row { display: flex; align-items: center; gap: 8px; margin-top: 12px; font-size: 13px; font-weight: 700; color: var(--ink-2); }
   .check-row input { width: 18px; height: 18px; accent-color: var(--brand); }
   #wordInput, #sentenceInput {
@@ -345,6 +351,8 @@
     border-color: var(--mint); background: var(--mint-soft); color: var(--mint-deep);
     box-shadow: 0 0 0 3px rgba(16,185,129,.12);
   }
+  /* 当前题型不计入今日目标：用虚线边框说明"这一题不推进度"，不降到不可读 */
+  .pill.daily.off { border-style: dashed; color: var(--ink-2); }
   .tool:disabled {
     background: var(--surface-3); color: var(--ink-3); border-color: var(--line);
     cursor: default; box-shadow: none;
@@ -383,6 +391,26 @@
     background: linear-gradient(180deg, #6366F1, var(--brand)); border-color: var(--brand-deep);
     color: #fff; box-shadow: 0 3px 0 var(--brand-deep);
   }
+  /* 今日成绩单：孩子看到的和家长收到的微信内容同源 */
+  .daily-stats {
+    display: grid; gap: 5px; text-align: left; margin: 0 0 16px; padding: 12px 14px;
+    background: var(--surface-2); border: 1px solid var(--line); border-radius: 14px;
+  }
+  .stat-row { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; font-size: 13px; line-height: 1.5; }
+  .stat-row span { flex: none; color: var(--ink-2); font-weight: 700; }
+  .stat-row b { color: var(--ink); font-weight: 800; text-align: right; }
+  .daily-share { display: flex; gap: 9px; margin-top: 9px; }
+  .daily-share button {
+    flex: 1; min-height: 42px; border: 1px solid rgba(79,70,229,.22); border-radius: 12px;
+    background: var(--brand-soft); color: var(--brand-deep);
+    font-size: 13px; font-weight: 800; cursor: pointer;
+    transition: border-color .15s ease, background .15s ease;
+  }
+  .daily-share button:hover { border-color: var(--brand-deep); background: var(--surface-3); }
+  .daily-share button:active { transform: translateY(1px); }
+  .push-msg { margin: 8px 0 0; min-height: 17px; font-size: 12px; font-weight: 700; color: var(--ink-2); line-height: 1.5; }
+  .push-msg.ok { color: var(--mint-deep); }
+  .push-msg.bad { color: var(--coral-deep); }
   /* 可访问性：全局统一双环焦点（2px 白 + 4px brand-deep），无体系外颜色 */
   :focus-visible { outline: none; box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--brand-deep); }
   /* 夜间皮肤：仅切变量，组件自动继承 */
@@ -447,6 +475,10 @@
     .modal-box { padding: 16px; border-radius: 16px; }
     .modal-actions button { flex: 1; min-height: 44px; padding: 8px 6px; }
     .score-grid { grid-template-columns: 1fr; }
+    .daily-card { padding: 22px 18px; }
+    .daily-stats { padding: 10px 12px; }
+    .stat-row { font-size: 12px; }
+    .daily-share button { min-height: 44px; font-size: 12px; }
     .parent-lockbar { font-size: 12px; }
     .toast { bottom: 16px; font-size: 14px; padding: 10px 14px; border-radius: 14px; }
     .section-title { font-size: 16px; }

@@ -6,7 +6,7 @@ var root = path.join(__dirname, "..");
 var html = fs.readFileSync(path.join(root, "index.html"), "utf8");
 var css = fs.readFileSync(path.join(root, "css", "style.css"), "utf8");
 
-var order = ["polyfills", "data", "store", "game", "ui", "app"];
+var order = ["polyfills", "data", "store", "push", "game", "ui", "app"];
 var sources = {};
 var problems = [];
 var es6Patterns = [

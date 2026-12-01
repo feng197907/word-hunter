@@ -15,6 +15,7 @@ loadWords();
 loadSentences();
 loadScore();
 loadRewards();
+loadPush();
 updateParentButton();
 try {
   var savedMode = localStorage.getItem(MODE_KEY);

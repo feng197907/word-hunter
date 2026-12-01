@@ -135,8 +135,17 @@ function fillScoreInputs() {
   document.getElementById("scoreNew").value = SCORE.newBonus;
   document.getElementById("scoreHint").value = SCORE.hintPenalty;
   document.getElementById("scoreWrong").value = SCORE.wrongPenalty;
-  document.getElementById("scoreDaily").value = SCORE.dailyGoal;
   document.getElementById("scoreCombo").checked = !!SCORE.comboBonus;
+}
+function fillDailyInputs() {
+  document.getElementById("scoreDaily").value = SCORE.dailyGoal;
+  document.getElementById("dailyUseWord").checked = !!SCORE.dailyWord;
+  document.getElementById("dailyUseSentence").checked = !!SCORE.dailySentence;
+}
+function fillPushInputs() {
+  document.getElementById("pushEnabled").checked = !!PUSH.enabled;
+  document.getElementById("pushChannel").value = PUSH.channel === "pushplus" ? "pushplus" : "serverchan";
+  document.getElementById("pushKey").value = PUSH.key || "";
 }
 function renderRewardRowsForEdit() {
   rewardRows.innerHTML = "";
@@ -152,6 +161,8 @@ function showParentPanel() {
   parentPanel.hidden = false;
   parentModalTitle.textContent = "🔓 家长管理（已解锁）";
   fillScoreInputs();
+  fillDailyInputs();
+  fillPushInputs();
   renderRewardRowsForEdit();
   updateParentButton();
 }
@@ -222,20 +233,15 @@ function saveScoreConfig() {
     toast("请先解锁家长模式", "oops");
     return;
   }
-  SCORE = {
-    base: clampInt(document.getElementById("scoreBase").value, 1, 10, DEFAULT_SCORE.base),
-    newBonus: clampInt(document.getElementById("scoreNew").value, 0, 5, DEFAULT_SCORE.newBonus),
-    hintPenalty: clampInt(document.getElementById("scoreHint").value, 0, 5, DEFAULT_SCORE.hintPenalty),
-    wrongPenalty: clampInt(document.getElementById("scoreWrong").value, 0, 5, DEFAULT_SCORE.wrongPenalty),
-    comboBonus: document.getElementById("scoreCombo").checked,
-    dailyGoal: clampInt(document.getElementById("scoreDaily").value, 5, 30, DEFAULT_SCORE.dailyGoal)
-  };
-  try {
-    localStorage.setItem(SCORE_KEY, JSON.stringify(SCORE));
-  } catch (e) {
-    // 存储不可用时本次会话仍生效
-  }
-  render(); // 目标词数可能改了，右上角进度要立刻跟着变
+  // 只改积分字段，每日目标和推送设置各自独立保存，互不覆盖
+  SCORE.base = clampInt(document.getElementById("scoreBase").value, 1, 10, DEFAULT_SCORE.base);
+  SCORE.newBonus = clampInt(document.getElementById("scoreNew").value, 0, 5, DEFAULT_SCORE.newBonus);
+  SCORE.hintPenalty = clampInt(document.getElementById("scoreHint").value, 0, 5, DEFAULT_SCORE.hintPenalty);
+  SCORE.wrongPenalty = clampInt(document.getElementById("scoreWrong").value, 0, 5, DEFAULT_SCORE.wrongPenalty);
+  SCORE.comboBonus = document.getElementById("scoreCombo").checked;
+  persistScore();
+  render(); // 计分规则可能影响连击显示，顺手重渲染一次
+  fillScoreInputs();
   toast("积分规则已保存，立即生效", "good");
 }
 function resetScoreConfig() {
@@ -243,12 +249,81 @@ function resetScoreConfig() {
     toast("请先解锁家长模式", "oops");
     return;
   }
-  SCORE = Object.assign({}, DEFAULT_SCORE);
-  try {
-    localStorage.removeItem(SCORE_KEY);
-  } catch (e) {/* 忽略 */}
+  SCORE.base = DEFAULT_SCORE.base;
+  SCORE.newBonus = DEFAULT_SCORE.newBonus;
+  SCORE.hintPenalty = DEFAULT_SCORE.hintPenalty;
+  SCORE.wrongPenalty = DEFAULT_SCORE.wrongPenalty;
+  SCORE.comboBonus = DEFAULT_SCORE.comboBonus;
+  persistScore();
   fillScoreInputs();
-  toast("已恢复默认积分规则", "good");
+  render();
+  toast("已恢复默认积分规则（每日目标不受影响）", "good");
+}
+function saveDailyConfig() {
+  if (!parentUnlocked) {
+    toast("请先解锁家长模式", "oops");
+    return;
+  }
+  var useWord = document.getElementById("dailyUseWord").checked;
+  var useSentence = document.getElementById("dailyUseSentence").checked;
+  if (!useWord && !useSentence) {
+    toast("至少勾一种题型，否则每天的目标永远完成不了", "oops");
+    return;
+  }
+  if (useSentence && !useWord && !SENTENCES.length) {
+    toast("这一册还没有句子，先加几句或把单词也勾上", "oops");
+    return;
+  }
+  SCORE.dailyWord = useWord;
+  SCORE.dailySentence = useSentence;
+  SCORE.dailyGoal = clampInt(document.getElementById("scoreDaily").value, 3, 40, DEFAULT_SCORE.dailyGoal);
+  persistScore();
+  fillDailyInputs();
+  render(); // 右上角进度要立刻跟着变
+  toast("每日目标已保存：" + dailyScopeText() + "，每天 " + SCORE.dailyGoal + " 个", "good");
+}
+function savePushConfig() {
+  if (!parentUnlocked) {
+    toast("请先解锁家长模式", "oops");
+    return;
+  }
+  var enabled = document.getElementById("pushEnabled").checked;
+  var key = document.getElementById("pushKey").value.trim();
+  if (enabled && !key) {
+    toast("开启推送需要先填密钥", "oops");
+    document.getElementById("pushKey").focus();
+    return;
+  }
+  PUSH.enabled = enabled;
+  PUSH.channel = document.getElementById("pushChannel").value === "pushplus" ? "pushplus" : "serverchan";
+  PUSH.key = key;
+  savePush();
+  fillPushInputs();
+  toast(enabled ? "已开启：完成目标后自动推送到微信" : "已关闭自动推送", "good");
+}
+function testPush() {
+  if (!parentUnlocked) {
+    toast("请先解锁家长模式", "oops");
+    return;
+  }
+  var key = document.getElementById("pushKey").value.trim();
+  if (!key) {
+    toast("先填密钥再测试", "oops");
+    document.getElementById("pushKey").focus();
+    return;
+  }
+  var btn = document.getElementById("testPushBtn");
+  btn.disabled = true;
+  btn.textContent = "发送中…";
+  var cfg = {
+    channel: document.getElementById("pushChannel").value === "pushplus" ? "pushplus" : "serverchan",
+    key: key
+  };
+  sendPush("🎯 单词猎手 · 测试消息", "这是一条测试消息。孩子完成每日目标时，成绩会以这个格式发到你的微信。", function (ok, info) {
+    btn.disabled = false;
+    btn.textContent = "发送测试消息";
+    toast(ok ? "请求已发出，去微信「服务通知」看看收到没有" : "发送失败：" + info, ok ? "good" : "oops");
+  }, cfg);
 }
 function addRewardRow(r) {
   var row = document.createElement("div");
@@ -344,6 +419,9 @@ document.getElementById("unlockParentBtn").addEventListener("click", unlockParen
 });
 document.getElementById("saveScoreBtn").addEventListener("click", saveScoreConfig);
 document.getElementById("resetScoreBtn").addEventListener("click", resetScoreConfig);
+document.getElementById("saveDailyBtn").addEventListener("click", saveDailyConfig);
+document.getElementById("savePushBtn").addEventListener("click", savePushConfig);
+document.getElementById("testPushBtn").addEventListener("click", testPush);
 document.getElementById("addRewardRow").addEventListener("click", function () {
   return addRewardRow({
     icon: "🎁",
@@ -452,7 +530,15 @@ document.getElementById("modeBar").addEventListener("click", function (e) {
   } else {
     render();
   }
-  toast("已切换：" + (state.mode === "word" ? "只练单词" : state.mode === "listen" ? "听写模式，只听读音" : state.mode === "sentence" ? "只练句子" : "单词句子混合"));
+  var modeNames = {
+    word: "只练单词",
+    listen: "听写模式，只听读音",
+    sentence: "只练句子",
+    mixed: "单词句子混合"
+  };
+  // 切到家长没勾选的题型时，明确告诉孩子"这题不推进今日目标"，免得他以为进度坏了
+  var notCounted = state.kind === "sentence" ? !SCORE.dailySentence : !SCORE.dailyWord;
+  toast("已切换：" + (modeNames[state.mode] || "") + (notCounted ? "（这个题型不计入今日目标）" : ""));
 });
 document.addEventListener("keydown", function (e) {
   if (!modal.hidden || !parentModal.hidden || !sentenceModal.hidden) return;

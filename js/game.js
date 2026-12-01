@@ -16,6 +16,12 @@ var state = {
   dailyCount: 0,
   dailyDate: "",
   dailyDone: false,
+  dailyWords: 0,
+  dailySentences: 0,
+  dailyStars: 0,
+  dailyNew: 0,
+  dailyBest: 0,
+  dailyPushed: "",
   locked: false,
   redeems: [],
   totalEarned: 0,
@@ -39,6 +45,12 @@ function load() {
     state.dailyCount = data.dailyCount || 0;
     state.dailyDate = data.dailyDate || "";
     state.dailyDone = !!data.dailyDone;
+    state.dailyWords = data.dailyWords || 0;
+    state.dailySentences = data.dailySentences || 0;
+    state.dailyStars = data.dailyStars || 0;
+    state.dailyNew = data.dailyNew || 0;
+    state.dailyBest = data.dailyBest || 0;
+    state.dailyPushed = data.dailyPushed || "";
     state.mode = data.mode || "word";
     state.skipWarmup = !!data.skipWarmup || state.mode !== "word";
     state.book = TEXTBOOKS[data.book] ? data.book : "4上";
@@ -67,6 +79,12 @@ function save() {
       dailyCount: state.dailyCount,
       dailyDate: state.dailyDate,
       dailyDone: state.dailyDone,
+      dailyWords: state.dailyWords,
+      dailySentences: state.dailySentences,
+      dailyStars: state.dailyStars,
+      dailyNew: state.dailyNew,
+      dailyBest: state.dailyBest,
+      dailyPushed: state.dailyPushed,
       mode: state.mode,
       skipWarmup: state.skipWarmup,
       book: state.book
@@ -88,6 +106,12 @@ function syncDaily() {
     state.dailyDate = t;
     state.dailyCount = 0;
     state.dailyDone = false;
+    state.dailyWords = 0;
+    state.dailySentences = 0;
+    state.dailyStars = 0;
+    state.dailyNew = 0;
+    state.dailyBest = 0;
+    state.dailyPushed = "";
   }
 }
 
@@ -327,7 +351,12 @@ function render() {
   document.getElementById("comboPill").classList.toggle("hot", state.combo >= 3);
   document.getElementById("dailyCount").textContent = state.dailyCount;
   document.getElementById("dailyGoal").textContent = SCORE.dailyGoal;
-  document.getElementById("dailyPill").classList.toggle("done", state.dailyDone);
+  var dailyPill = document.getElementById("dailyPill");
+  dailyPill.classList.toggle("done", state.dailyDone);
+  // 当前题型没被家长勾选时，进度不会动，得让孩子看得见原因
+  var countsNow = isSentence ? SCORE.dailySentence : SCORE.dailyWord;
+  dailyPill.classList.toggle("off", !countsNow && !state.dailyDone);
+  dailyPill.title = countsNow ? "今天的练习目标" : "这个题型不计入今日目标，换成勾选的题型才有进度";
   var hintText = state.hintMsg;
   if (!hintText && state.round === 1 && !isSentence && !isListen) {
     hintText = "第一关送分：按顺序点 " + task.en.split("").join(" → ") + " 就能收服它！";
@@ -548,10 +577,16 @@ function check() {
     state.totalEarned += gain;
     state.badPos = -1;
     state.hintMsg = "";
-    // 今日目标：每拼对一个记一次，达标只触发一次仪式
+    // 今日目标：只统计家长勾选的题型；没勾的题型照常练、照常给星，只是不推进目标
     syncDaily();
-    state.dailyCount += 1;
-    var goalReached = !state.dailyDone && state.dailyCount >= SCORE.dailyGoal;
+    var sentenceTask = state.kind === "sentence";
+    var countsToday = sentenceTask ? SCORE.dailySentence : SCORE.dailyWord;
+    state.dailyStars += gain;
+    state.dailyBest = Math.max(state.dailyBest, state.combo);
+    if (isNew) state.dailyNew += 1;
+    if (sentenceTask) state.dailySentences += 1;else state.dailyWords += 1;
+    if (countsToday) state.dailyCount += 1;
+    var goalReached = !state.dailyDone && SCORE.dailyGoal > 0 && state.dailyCount >= SCORE.dailyGoal;
     if (goalReached) state.dailyDone = true;
     save();
     render();
@@ -668,10 +703,64 @@ document.getElementById("skipBtn").addEventListener("click", function () {
 
 // 完成今日目标的仪式：给一次"今天到此为止"的明确收尾，替代无限刷关
 var dailyDoneEl = document.getElementById("dailyDone");
+var lastReport = null;
+
+function renderDailyStats() {
+  var rows = [];
+  rows.push(["今日练习", "单词 " + state.dailyWords + " 个 · 句子 " + state.dailySentences + " 句"]);
+  rows.push(["获得星星", "+" + state.dailyStars + " ⭐"]);
+  rows.push(["最高连击", state.dailyBest + " 连"]);
+  if (state.dailyNew > 0) rows.push(["新收服", state.dailyNew + " 只精灵"]);
+  var miss = topMissWords(3);
+  if (miss.length) {
+    var names = [];
+    for (var i = 0; i < miss.length; i += 1) names.push(miss[i].en);
+    rows.push(["要多练", names.join("、")]);
+  }
+  var html = "";
+  for (var j = 0; j < rows.length; j += 1) {
+    html += '<div class="stat-row"><span>' + esc(rows[j][0]) + "</span><b>" + esc(rows[j][1]) + "</b></div>";
+  }
+  var box = document.getElementById("dailyStats");
+  if (box) box.innerHTML = html;
+}
+
+function pushDailyReport(auto) {
+  var report = lastReport || buildDailyReport();
+  var msg = document.getElementById("dailyPushMsg");
+  if (msg) {
+    msg.className = "push-msg";
+    msg.textContent = "正在发送…";
+  }
+  sendPush(report.title, report.text, function (ok, info) {
+    if (msg) {
+      msg.textContent = ok ? "已发送，家长微信的「服务通知」里会收到。" : "发送失败：" + info;
+      msg.className = "push-msg " + (ok ? "ok" : "bad");
+    }
+    if (ok) {
+      state.dailyPushed = state.dailyDate;
+      save();
+      if (!auto) toast("成绩已发到家长微信 📤", "good");
+    } else if (!auto) {
+      toast("没发出去，可以改用「复制成绩」", "oops");
+    }
+  });
+}
+
 function showDailyDone() {
-  document.getElementById("dailyDoneText").textContent = "今天已经拼对 " + state.dailyCount + " 个词，目标完成。精灵们都记住你了。";
+  lastReport = buildDailyReport();
+  document.getElementById("dailyDoneText").textContent = "今天拼对 " + state.dailyCount + " 个（" + dailyScopeText() + "），目标完成。精灵们都记住你了。";
+  renderDailyStats();
+  var msg = document.getElementById("dailyPushMsg");
+  if (msg) {
+    msg.className = "push-msg";
+    msg.textContent = PUSH.enabled && PUSH.key ? "" : "还没配微信推送，家长可以在「家长管理 → 微信推送」里开启。";
+  }
+  var autoSend = !!(PUSH.enabled && PUSH.key && state.dailyPushed !== state.dailyDate);
   dailyDoneEl.hidden = false;
   speak("Well done!");
+  // 等仪式动画走完再发，避免弹窗还没看清就跳状态
+  if (autoSend) setTimeout(function () { pushDailyReport(true); }, 900);
 }
 document.getElementById("dailyContinue").addEventListener("click", function () {
   dailyDoneEl.hidden = true;
@@ -679,4 +768,16 @@ document.getElementById("dailyContinue").addEventListener("click", function () {
 document.getElementById("dailyRest").addEventListener("click", function () {
   dailyDoneEl.hidden = true;
   toast("今天到这儿，明天再来喂精灵 🌙", "good");
+});
+document.getElementById("dailyPush").addEventListener("click", function () {
+  if (!PUSH.key) {
+    toast("还没配微信推送，先去家长管理里设置 🎯", "oops");
+    openParentModal();
+    return;
+  }
+  pushDailyReport(false);
+});
+document.getElementById("dailyCopy").addEventListener("click", function () {
+  var report = lastReport || buildDailyReport();
+  if (copyText(report.title + "\n" + report.text)) toast("成绩已复制，粘贴到微信发给家长就行", "good");else toast("复制失败，可以长按页面手动选择", "oops");
 });
