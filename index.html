@@ -99,6 +99,9 @@
   <div class="section-title">📒 我的精灵图鉴 <small id="albumCount">已收服 0 / 24</small></div>
   <div class="album" id="album"></div>
 
+  <div class="section-title">🎯 错词排行 <small id="wrongCount">本册没有欠账</small></div>
+  <div class="wrong-rank" id="wrongRank"></div>
+
   <div class="section-title">🎁 奖励商店 <small id="shopCount">攒够星星就能兑换</small></div>
   <div class="rewards" id="rewards"></div>
   <div class="redeems" id="redeems"></div>
@@ -366,6 +369,25 @@
         </div>
       </div>
 
+      <div class="parent-section">
+        <h3>💾 备份与迁移</h3>
+        <p class="modal-tip">换手机、换浏览器、或者要清理浏览器缓存之前，用这串码把孩子的进度带走。<br>
+          码里只有 <b>星星、精灵图鉴、阅读记录、兑换记录</b>；<b>不含家长密码、积分配置、奖品和今日任务</b>——密码跟着码走等于把锁一起送人，换设备后重新设一次就好。</p>
+        <div class="modal-actions">
+          <button class="primary" id="saveCodeGen">① 生成导出码</button>
+          <button id="saveCodeCopy">📋 复制</button>
+        </div>
+        <textarea class="code-area" id="saveCodeOut" readonly spellcheck="false" placeholder="点「生成导出码」，这里会出现一串 WH1 开头的码"></textarea>
+        <div class="code-meta" id="saveCodeMeta"></div>
+        <label class="code-label" for="saveCodeIn">换到新设备后，把码粘贴到这里恢复</label>
+        <textarea class="code-area" id="saveCodeIn" spellcheck="false" placeholder="WH1.…"></textarea>
+        <div class="gate-msg" id="saveCodeMsg"></div>
+        <div class="modal-actions">
+          <button id="saveCodeApply">⬇️ 恢复这个存档</button>
+        </div>
+        <p class="modal-note">恢复会覆盖这台设备上的星星、图鉴、阅读和兑换记录（家长密码与各项配置不动）。粘贴时多几个空格、换行都不影响，末尾校验位会挡住复制残缺的码。</p>
+      </div>
+
       <div class="parent-section" id="resetSection">
         <h3>🧹 数据与重置</h3>
         <p class="modal-tip">这里是孩子这台设备上的全部学习数据。想重新开始（比如换学期、或者奖励已经兑现完）时，勾选要清的项目，再输入「重置」两个字确认。</p>
@@ -382,6 +404,7 @@
         <label class="check-row"><input id="rstChkDaily" type="checkbox"> 今日进度：今日完成数、连击、每日任务的打勾（清单本身保留）</label>
         <label class="check-row"><input id="rstChkRead" type="checkbox"> 阅读记录：已读完的篇目（可以重新从第 1 篇读）</label>
         <label class="check-row"><input id="rstChkRedeem" type="checkbox"> 兑换记录：待兑现 / 已兑现的奖品</label>
+        <label class="check-row"><input id="rstChkWrong" type="checkbox"> 错词排行：把还欠着的错词清零（图鉴里的精灵保留）</label>
         <div class="gate-field">
           <label for="rstWord">确认：输入「重置」两个字</label>
           <input id="rstWord" type="text" autocomplete="off" spellcheck="false" placeholder="重置">

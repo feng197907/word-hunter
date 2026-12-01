@@ -51,7 +51,12 @@ var state = {
   taskSkipUsed: [],
   // 阅读闯关：readDone 记已读完的篇目，readRedo 记答错过、下次该重读的篇目
   readDone: {},
-  readRedo: {}
+  readRedo: {},
+  // 错词特训：只练"还欠着错"的那几个词，不落盘（刷新就退出，避免卡在一个打不完的队列里）
+  drillMode: false,
+  drillQueue: [],
+  drillDone: 0,
+  drillTotal: 0
 };
 function load() {
   try {
@@ -270,6 +275,11 @@ function switchBook(key) {
   state.taskQueue = [];
   state.taskDone = [];
   state.taskSkipUsed = [];
+  // 换了册，错词队列里的词已经不在词库里了，特训直接收摊
+  state.drillMode = false;
+  state.drillQueue = [];
+  state.drillDone = 0;
+  state.drillTotal = 0;
   document.getElementById("bookSelect").value = key;
   try {
     localStorage.setItem(BOOK_KEY, key);
@@ -393,6 +403,13 @@ function startTask() {
       localStorage.setItem(MODE_KEY, "word");
     } catch (e) {/* 忽略 */}
   }
+  // 特训和今日任务不能同时跑，两套队列会抢同一道题
+  if (state.drillMode) {
+    state.drillMode = false;
+    state.drillQueue = [];
+    state.drillDone = 0;
+    state.drillTotal = 0;
+  }
   var shuffled = shuffle(pending);
   var keys = [];
   for (var i = 0; i < shuffled.length; i += 1) keys.push(shuffled[i].key);
@@ -417,7 +434,204 @@ function exitTask() {
   toast("已退出今日任务，随便练练吧", "good");
 }
 
+/* ---------- 错词排行：把"还欠着错"的词摆到孩子眼前 ----------
+   不另开一套存储，直接用图鉴里已有的 misses 计数（答错 +1、答对 -1）：
+   练到不欠账就自动下榜，孩子能看见"错词被自己练没了"这个变化，
+   比一个只增不减的"错词黑名单"更像进度、也更有动力。 */
+var WRONG_RANK_MAX = 6;
+// 图鉴的 key 是小写（currentTask().key），词库里可能有 New York 这种大写，
+// 精确查不到时再按小写找一遍，别让这类专有名词永远进不了错词榜
+function findWordIndexLoose(key) {
+  var i = findWordIndex(key);
+  if (i >= 0) return i;
+  for (var j = 0; j < WORDS.length; j += 1) {
+    if (String(WORDS[j].en).toLowerCase() === key) return j;
+  }
+  return -1;
+}
+function wrongRanking(limit) {
+  var out = [];
+  for (var key in state.caught) {
+    var rec = state.caught[key];
+    if (!rec) continue;
+    var owed = rec.misses || 0;
+    if (owed <= 0) continue;
+    var idx = findWordIndexLoose(key);
+    if (idx < 0) continue; // 词已被家长从词库删掉，排上来也没法练
+    out.push({
+      en: key,
+      show: WORDS[idx].en,
+      idx: idx,
+      zh: WORDS[idx].zh,
+      emoji: WORDS[idx].emoji,
+      owed: owed,
+      times: rec.times || 0
+    });
+  }
+  // 欠得多的排前面；欠得一样多时，练得少的先来（更需要被看见）
+  out.sort(function (a, b) {
+    if (b.owed !== a.owed) return b.owed - a.owed;
+    if (a.times !== b.times) return a.times - b.times;
+    return a.en < b.en ? -1 : a.en > b.en ? 1 : 0;
+  });
+  return limit ? out.slice(0, limit) : out;
+}
+function renderWrongRank() {
+  var box = document.getElementById("wrongRank");
+  if (!box) return;
+  var all = wrongRanking(0);
+  var list = all.slice(0, WRONG_RANK_MAX);
+  var sub = document.getElementById("wrongCount");
+  if (sub) sub.textContent = all.length ? "本册 " + all.length + " 个词还欠着错" : "本册没有欠账";
+  box.innerHTML = "";
+  if (!list.length) {
+    var empty = document.createElement("div");
+    empty.className = "wrong-empty";
+    empty.textContent = "答错的词会自动排到这里，答对一次就少欠一次，欠账清零就下榜。";
+    box.appendChild(empty);
+    return;
+  }
+  list.forEach(function (item, i) {
+    var row = document.createElement("div");
+    row.className = "wr-row";
+    var rank = document.createElement("span");
+    rank.className = "wr-rank" + (i === 0 ? " top" : "");
+    rank.textContent = String(i + 1);
+    var face = document.createElement("span");
+    face.className = "wr-face";
+    face.textContent = item.emoji;
+    var word = document.createElement("span");
+    word.className = "wr-word";
+    var en = document.createElement("b");
+    en.textContent = item.show || item.en;
+    var zh = document.createElement("i");
+    zh.textContent = item.zh || "";
+    word.appendChild(en);
+    if (item.zh) word.appendChild(zh);
+    var owed = document.createElement("span");
+    owed.className = "wr-owed";
+    owed.textContent = "欠 " + item.owed;
+    owed.title = "还要答对 " + item.owed + " 次才算练掉";
+    var play = document.createElement("button");
+    play.className = "wr-play";
+    play.type = "button";
+    play.textContent = "🔊";
+    play.title = "听一听 " + (item.show || item.en);
+    play.addEventListener("click", function () {
+      speak(item.show || item.en);
+    });
+    row.appendChild(rank);
+    row.appendChild(face);
+    row.appendChild(word);
+    row.appendChild(owed);
+    row.appendChild(play);
+    box.appendChild(row);
+  });
+  var foot = document.createElement("div");
+  foot.className = "wr-foot";
+  if (state.drillMode) {
+    var tip = document.createElement("span");
+    tip.className = "wr-tip";
+    tip.textContent = "特训进行中 · 还剩 " + state.drillQueue.length + " 个";
+    var quit = document.createElement("button");
+    quit.className = "tiny-btn";
+    quit.type = "button";
+    quit.textContent = "⏸️ 退出特训";
+    quit.addEventListener("click", exitDrill);
+    foot.appendChild(tip);
+    foot.appendChild(quit);
+  } else {
+    var go = document.createElement("button");
+    go.className = "tiny-btn wr-go";
+    go.type = "button";
+    go.textContent = "🎯 特训这 " + list.length + " 个";
+    go.addEventListener("click", startDrill);
+    foot.appendChild(go);
+    if (all.length > list.length) {
+      var more = document.createElement("span");
+      more.className = "wr-tip";
+      more.textContent = "还有 " + (all.length - list.length) + " 个排在后面";
+      foot.appendChild(more);
+    }
+  }
+  box.appendChild(foot);
+}
+function startDrill() {
+  var list = wrongRanking(WRONG_RANK_MAX);
+  if (!list.length) {
+    toast("现在没有欠账的词，真棒 ✨", "good");
+    return;
+  }
+  // 特训和今日任务不能同时跑，两套队列会抢同一道题
+  if (state.taskMode) {
+    state.taskMode = false;
+    state.taskQueue = [];
+  }
+  if (state.mode === "reading") {
+    state.mode = "word";
+    try {
+      localStorage.setItem(MODE_KEY, "word");
+    } catch (e) {/* 忽略 */}
+  }
+  var keys = [];
+  for (var i = 0; i < list.length; i += 1) keys.push(list[i].en);
+  state.drillMode = true;
+  state.drillQueue = shuffle(keys);
+  state.drillTotal = keys.length;
+  state.drillDone = 0;
+  state.skipWarmup = true;
+  state.round = 0;
+  state.combo = 0;
+  save();
+  newRound();
+  toast("错词特训：这 " + keys.length + " 个词，练对一个就少欠一次", "good");
+}
+function exitDrill() {
+  if (!state.drillMode) return;
+  state.drillMode = false;
+  state.drillQueue = [];
+  state.drillDone = 0;
+  state.drillTotal = 0;
+  state.round = 0;
+  state.combo = 0;
+  save();
+  newRound();
+  toast("已退出特训，没练掉的词还在榜上", "good");
+}
+var DRILL_BONUS = 3;
+function finishDrill() {
+  var done = state.drillDone;
+  state.drillMode = false;
+  state.drillQueue = [];
+  state.drillDone = 0;
+  state.drillTotal = 0;
+  state.round = 0;
+  state.combo = 0;
+  state.stars += DRILL_BONUS;
+  state.totalEarned += DRILL_BONUS;
+  save();
+  newRound();
+  sfx("combo");
+  toast("🎉 错词特训完成：" + done + " 个词都过了一遍 +" + DRILL_BONUS + "⭐", "good");
+}
+
 function pickNext() {
+  // 错词特训：只按队列出词。队列不在这里 shift：没拼对就一直还是这个词，
+  // 拼对了由 check() 划掉，孩子绕不过去，也没法靠"换一只"把特训刷完
+  if (state.drillMode) {
+    while (state.drillQueue.length) {
+      var di = findWordIndexLoose(state.drillQueue[0]);
+      if (di < 0) {
+        state.drillQueue.shift();
+        continue;
+      }
+      return {
+        kind: "word",
+        idx: di
+      };
+    }
+    state.drillMode = false;
+  }
   // 今日任务模式：严格按家长勾选的清单出题，做完一题从队列里去掉一题
   if (state.taskMode) {
     while (state.taskQueue.length) {
@@ -638,6 +852,19 @@ function answerRecog(i) {
     return;
   }
   state.recogTries += 1;
+  // 认读答错也是"不认识"，同样记一次欠账——这个词会出现在错词榜上。
+  // 只记第一次错：同一题连着点错两个选项只算一次，别让手滑刷高欠账
+  if (state.recogTries === 1) {
+    var rr = state.caught[task.key] || {
+      times: 0,
+      lastRound: -20
+    };
+    rr.misses = (rr.misses || 0) + 1;
+    rr.lastRound = Math.max(-20, state.round - 4);
+    state.caught[task.key] = rr;
+    save();
+    renderWrongRank();
+  }
   if (opts[i]) {
     opts[i].classList.add("wrong");
     opts[i].disabled = true;
@@ -660,6 +887,7 @@ function answerRecog(i) {
 }
 
 function render() {
+  renderWrongRank();
   // 阅读模式界面是短文 + 选项，和拼写区完全两套，提前分流
   if (state.mode === "reading") {
     renderReading();
@@ -684,11 +912,14 @@ function render() {
   document.getElementById("modeBar").querySelectorAll("button").forEach(function (b) {
     b.classList.toggle("active", b.getAttribute("data-mode") === state.mode);
   });
-  // 任务模式下题型由家长勾选决定，隐藏题型切换栏，省得孩子把任务做乱
-  document.getElementById("modeBar").classList.toggle("gone", state.taskMode);
+  // 任务/特训模式下题型由家长或错词榜决定，隐藏题型切换栏，省得孩子把队列做乱
+  document.getElementById("modeBar").classList.toggle("gone", state.taskMode || state.drillMode);
   var promptText;
   if (isSentence) promptText = "补全句子，拼出空格里的词";else if (isListen) promptText = "只听读音，拼出这个单词";else if (state.round <= 3 && !state.skipWarmup) promptText = "先热个身，拼出来就行";else promptText = "拼出它的英文名字，收服这只小精灵";
-  if (state.taskMode) {
+  if (state.drillMode) {
+    var drillPos = Math.min(state.drillDone + 1, state.drillTotal);
+    document.getElementById("prompt").textContent = "🔍 错词特训 · 第 " + drillPos + " / " + state.drillTotal + " 个";
+  } else if (state.taskMode) {
     var finishTotal = Math.max(taskItems().length, taskDoneCount() + state.taskQueue.length);
     var finishPos = Math.min(taskDoneCount() + 1, finishTotal);
     document.getElementById("prompt").textContent = "📋 今日任务 · 第 " + finishPos + " / " + finishTotal + " 题";
@@ -726,7 +957,8 @@ function render() {
   document.getElementById("comboPill").classList.toggle("hot", state.combo >= 3);
   renderDailyPill(isSentence ? "sentence" : "word");
   var hintText = state.hintMsg;
-  if (!hintText && state.round === 1 && !isSentence && !isListen) {
+  // "第一关送分"只给自由练习的第一次：特训/任务里的题是把答案念出来，等于白送
+  if (!hintText && state.round === 1 && !isSentence && !isListen && !state.drillMode && !state.taskMode) {
     hintText = "第一关送分：按顺序点 " + answerLetters(task.en).split("").join(" → ") + " 就能收服它！";
   }
   document.getElementById("hintbox").textContent = hintText;
@@ -782,7 +1014,12 @@ function render() {
   });
   // 跳过的词：连续跳 2 次后锁住「换一只」，必须拼完才能过
   var skipBtn = document.getElementById("skipBtn");
-  if (state.taskMode) {
+  if (state.drillMode) {
+    // 特训里允许跳过，但跳过的词不会从榜上消失，等于白练一轮
+    skipBtn.disabled = false;
+    skipBtn.textContent = "⏭️ 跳过这个";
+    skipBtn.title = "跳过的话，这个词还留在错词榜上";
+  } else if (state.taskMode) {
     // 任务清单必须做完：实在卡住只能「先放一放」一次，这道题会被排到队尾
     var skipKey = currentRoundKey();
     var usedSkip = state.taskSkipUsed.indexOf(skipKey) >= 0;
@@ -1026,10 +1263,23 @@ function check() {
     rec.misses = Math.max(0, (rec.misses || 0) - 1);
     rec.skips = 0;
     state.caught[task.key] = rec;
+    // 错词特训：拼对一个就从队列里划掉一个，划空就算这一轮过完
+    var drillFinished = false;
+    if (state.drillMode) {
+      var dqi = state.drillQueue.indexOf(task.key);
+      if (dqi >= 0) {
+        state.drillQueue.splice(dqi, 1);
+        state.drillDone += 1;
+      }
+      if (!state.drillQueue.length) drillFinished = true;
+    }
     // 提示按次计费：第 1 次只给一个字母，算"帮了一把"；第 2 次直接把整词答案摆出来，
     // 那就等于抄答案——本词不给星、不计目标和任务清单，连击也断，否则刷提示就能完成今日目标
     var hints = state.hintCount || 0;
     var answerShown = hints >= 2;
+    // 特训里自己拼出来，等于当场证明会了：一次把欠账清掉。
+    // 否则欠 3 次的词练一轮只少 1 次，孩子会觉得"白练了"，错词榜永远清不干净
+    if (state.drillMode && !answerShown) rec.misses = 0;
     if (answerShown) state.combo = 0;else state.combo += 1;
     state.bestCombo = Math.max(state.bestCombo, state.combo);
     var mult = SCORE.comboBonus ? state.combo >= 8 ? 3 : state.combo >= 5 ? 2 : state.combo >= 3 ? 1.5 : 1 : 1;
@@ -1104,7 +1354,7 @@ function check() {
       toast("🎉 答对 " + task.en + tag + " +" + gain + "⭐", "good");
     }
     if (goalReached) setTimeout(showDailyDone, 700);
-    setTimeout(newRound, 1150);
+    if (drillFinished) setTimeout(finishDrill, 1150);else setTimeout(newRound, 1150);
   } else {
     // 逐位比对：定位到第一个拼错的字母，只退回它和它后面的，不整词清空
     var pos = 0;
@@ -1462,6 +1712,21 @@ document.getElementById("sfxToggle").addEventListener("click", toggleSfx);
 
 document.getElementById("skipBtn").addEventListener("click", function () {
   if (state.locked) return;
+  // 错词特训：允许跳过，但词留在榜上——跳过等于白练一轮，孩子自己会算这笔账
+  if (state.drillMode) {
+    var dkey = currentTask().key;
+    var dqi = state.drillQueue.indexOf(dkey);
+    if (dqi >= 0) state.drillQueue.splice(dqi, 1);
+    state.combo = 0;
+    if (!state.drillQueue.length) {
+      finishDrill();
+      return;
+    }
+    save();
+    newRound();
+    toast("跳过了，这个词还留在错词榜上");
+    return;
+  }
   // 任务模式：只能"先放一放"，把这道题排到队尾，不能跳过不做
   if (state.taskMode) {
     var tkey = currentRoundKey();

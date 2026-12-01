@@ -721,6 +721,63 @@
     .mode-bar button { padding: 6px 6px; font-size: 10px; }
   }
 
+  /* ===== 错词排行 ===== */
+  .wrong-rank { display: flex; flex-direction: column; gap: 8px; }
+  .wr-row {
+    display: flex; align-items: center; gap: 10px; padding: 9px 12px;
+    border-radius: 13px; background: var(--surface); border: 1px solid var(--line);
+    box-shadow: 0 1px 2px rgba(27,36,64,.04);
+  }
+  .wr-rank {
+    width: 22px; height: 22px; flex: 0 0 auto; border-radius: 7px;
+    display: grid; place-items: center; font-family: var(--font-num);
+    font-size: 12px; font-weight: 800; color: var(--ink-3); background: var(--surface-2);
+  }
+  .wr-rank.top { background: var(--coral-soft); color: var(--coral-deep); }
+  .wr-face { font-size: 21px; line-height: 1; flex: 0 0 auto; }
+  .wr-word { flex: 1 1 auto; min-width: 0; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+  .wr-word b { font-size: 16px; font-weight: 800; color: var(--brand-deep); letter-spacing: .01em; overflow-wrap: anywhere; }
+  .wr-word i { font-style: normal; font-size: 12px; font-weight: 600; color: var(--ink-2); }
+  .wr-owed {
+    flex: 0 0 auto; font-family: var(--font-num); font-size: 12px; font-weight: 800;
+    color: var(--coral-deep); background: var(--coral-soft);
+    padding: 3px 9px; border-radius: 999px; white-space: nowrap;
+  }
+  .wr-play {
+    flex: 0 0 auto; width: 36px; height: 36px; border-radius: 50%;
+    border: 1px solid var(--line); background: var(--surface-2); color: var(--ink-2);
+    font-size: 15px; cursor: pointer; padding: 0; line-height: 1;
+  }
+  .wr-play:hover { border-color: rgba(79,70,229,.4); background: var(--brand-soft); }
+  .wr-foot { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 2px; }
+  .wr-tip { font-size: 12px; font-weight: 600; color: var(--ink-2); }
+  .wr-go { border-color: var(--coral); color: var(--coral-deep); background: var(--coral-soft); }
+  .wr-go:hover { border-color: var(--coral-deep); color: #fff; background: var(--coral); }
+  .wrong-empty {
+    padding: 14px; text-align: center; border-radius: 13px;
+    border: 1.5px dashed #D9E0EE; background: var(--surface-2);
+    font-size: 13px; font-weight: 500; color: var(--ink-2); line-height: 1.6;
+  }
+  @media (max-width: 540px) {
+    .wr-row { padding: 8px 10px; gap: 8px; }
+    .wr-word b { font-size: 15px; }
+    .wr-play { width: 34px; height: 34px; }
+    .wr-go { flex: 1 1 auto; }
+  }
+
+  /* ===== 存档导出码 ===== */
+  .code-area {
+    width: 100%; min-height: 78px; margin: 8px 0 4px; padding: 10px;
+    border: 1px solid var(--line); border-radius: 11px; background: var(--surface-2);
+    color: var(--ink); font-family: ui-monospace, Menlo, Consolas, "Courier New", monospace;
+    font-size: 12px; font-weight: 600; line-height: 1.55; resize: vertical;
+    word-break: break-all; overflow-wrap: anywhere;
+  }
+  .code-area:focus { outline: none; border-color: var(--brand-deep); box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--brand-deep); }
+  .code-label { display: block; margin-top: 12px; font-size: 12px; font-weight: 800; color: var(--ink-2); }
+  .code-meta { min-height: 18px; font-size: 12px; font-weight: 600; color: var(--ink-2); line-height: 1.55; }
+  .gate-msg.ok { color: var(--mint-deep); }
+
 </style>
 
 </head>
@@ -813,6 +870,9 @@
 
   <div class="section-title">📒 我的精灵图鉴 <small id="albumCount">已收服 0 / 24</small></div>
   <div class="album" id="album"></div>
+
+  <div class="section-title">🎯 错词排行 <small id="wrongCount">本册没有欠账</small></div>
+  <div class="wrong-rank" id="wrongRank"></div>
 
   <div class="section-title">🎁 奖励商店 <small id="shopCount">攒够星星就能兑换</small></div>
   <div class="rewards" id="rewards"></div>
@@ -1081,6 +1141,25 @@
         </div>
       </div>
 
+      <div class="parent-section">
+        <h3>💾 备份与迁移</h3>
+        <p class="modal-tip">换手机、换浏览器、或者要清理浏览器缓存之前，用这串码把孩子的进度带走。<br>
+          码里只有 <b>星星、精灵图鉴、阅读记录、兑换记录</b>；<b>不含家长密码、积分配置、奖品和今日任务</b>——密码跟着码走等于把锁一起送人，换设备后重新设一次就好。</p>
+        <div class="modal-actions">
+          <button class="primary" id="saveCodeGen">① 生成导出码</button>
+          <button id="saveCodeCopy">📋 复制</button>
+        </div>
+        <textarea class="code-area" id="saveCodeOut" readonly spellcheck="false" placeholder="点「生成导出码」，这里会出现一串 WH1 开头的码"></textarea>
+        <div class="code-meta" id="saveCodeMeta"></div>
+        <label class="code-label" for="saveCodeIn">换到新设备后，把码粘贴到这里恢复</label>
+        <textarea class="code-area" id="saveCodeIn" spellcheck="false" placeholder="WH1.…"></textarea>
+        <div class="gate-msg" id="saveCodeMsg"></div>
+        <div class="modal-actions">
+          <button id="saveCodeApply">⬇️ 恢复这个存档</button>
+        </div>
+        <p class="modal-note">恢复会覆盖这台设备上的星星、图鉴、阅读和兑换记录（家长密码与各项配置不动）。粘贴时多几个空格、换行都不影响，末尾校验位会挡住复制残缺的码。</p>
+      </div>
+
       <div class="parent-section" id="resetSection">
         <h3>🧹 数据与重置</h3>
         <p class="modal-tip">这里是孩子这台设备上的全部学习数据。想重新开始（比如换学期、或者奖励已经兑现完）时，勾选要清的项目，再输入「重置」两个字确认。</p>
@@ -1097,6 +1176,7 @@
         <label class="check-row"><input id="rstChkDaily" type="checkbox"> 今日进度：今日完成数、连击、每日任务的打勾（清单本身保留）</label>
         <label class="check-row"><input id="rstChkRead" type="checkbox"> 阅读记录：已读完的篇目（可以重新从第 1 篇读）</label>
         <label class="check-row"><input id="rstChkRedeem" type="checkbox"> 兑换记录：待兑现 / 已兑现的奖品</label>
+        <label class="check-row"><input id="rstChkWrong" type="checkbox"> 错词排行：把还欠着的错词清零（图鉴里的精灵保留）</label>
         <div class="gate-field">
           <label for="rstWord">确认：输入「重置」两个字</label>
           <input id="rstWord" type="text" autocomplete="off" spellcheck="false" placeholder="重置">
@@ -5911,6 +5991,222 @@ function findSentenceIndex(text) {
   }
   return -1;
 }
+/* ---------- 存档导出码：换设备 / 清浏览器缓存前的备份 ----------
+   只带"孩子的成果"：星星、图鉴熟练度、阅读记录、兑换记录。
+   家长密码、积分配置、奖品、今日任务属于这台设备的管理设置，刻意不打包：
+   码是可以随便转发的东西，带上密码摘要等于把家长锁一并送人；
+   带上积分配置，孩子在新设备恢复后还能顺手把自己那份改松。
+   格式：WH1.<base64url(正文)>.<校验>
+   正文 = 用 ~ 分 10 段，词条里再用 | ; , 分级。
+   全 ASCII、无换行，粘到微信里被自动换行也不会坏（导入时会去掉所有空白）；
+   末尾校验位就是为了拦住"复制少了一截"这种最难查的坏档。 */
+var SAVE_CODE_PREFIX = "WH1";
+var SAVE_CODE_SEP = "~";
+var BOOK_CODES = {
+  "4上": "a",
+  "4下": "b",
+  "5上": "c",
+  "5下": "d",
+  "6上": "e",
+  "6下": "f",
+  "重点": "g"
+};
+function bookCodeOf(name) {
+  return BOOK_CODES[name] || "";
+}
+function bookNameOf(code) {
+  for (var k in BOOK_CODES) {
+    if (BOOK_CODES[k] === code) return k;
+  }
+  return "";
+}
+// 数字一律转 36 进制：星星、轮次这些能省掉一半字符，码短一点家长才愿意抄
+function n36(n) {
+  var v = Math.round(Number(n) || 0);
+  if (v < 0) v = 0;
+  if (v > 1e12) v = 1e12;
+  return v.toString(36);
+}
+function u36(s) {
+  var v = parseInt(String(s || "0"), 36);
+  if (!isFinite(v) || v < 0) return 0;
+  return v > 1e12 ? 1e12 : Math.round(v);
+}
+function cleanField(s) {
+  return String(s == null ? "" : s).replace(/[~|^,;:.\r\n\t]+/g, " ").replace(/^\s+|\s+$/g, "").slice(0, 40);
+}
+function b64urlEncode(str) {
+  var b = btoa(unescape(encodeURIComponent(str)));
+  return b.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+function b64urlDecode(s) {
+  var t = String(s || "").replace(/-/g, "+").replace(/_/g, "/");
+  while (t.length % 4) t += "=";
+  return decodeURIComponent(escape(atob(t)));
+}
+function codeChecksum(str) {
+  var h = 0x811c9dc5;
+  for (var i = 0; i < str.length; i += 1) {
+    h = Math.imul(h ^ str.charCodeAt(i), 16777619) >>> 0;
+  }
+  return ("0000000" + h.toString(36)).slice(-7);
+}
+// 词键只可能是小写字母（含 New York 这种带空格的专有名词），其余一律不打包
+function isSaveKey(key) {
+  return /^[a-z]+(?: [a-z]+){0,3}$/.test(key) && key.length <= 24;
+}
+function buildSaveBody() {
+  var map = {};
+  for (var b in state.caughtByBook) {
+    if (state.caughtByBook[b]) map[b] = state.caughtByBook[b];
+  }
+  // 当前册以内存里的 state.caught 为准：它可能比落盘的那份更新
+  map[state.book] = state.caught || {};
+  var caughtParts = [];
+  for (var book in map) {
+    var bc = bookCodeOf(book);
+    if (!bc) continue; // 教材被删掉或改名了，这一册跳过，别拼出个读不回来的码
+    var rec = map[book];
+    for (var key in rec) {
+      var r = rec[key];
+      if (!r || typeof r !== "object") continue;
+      if (!isSaveKey(key)) continue;
+      var times = r.times || 0;
+      var misses = r.misses || 0;
+      var skips = r.skips || 0;
+      var last = r.lastRound || 0;
+      if (!times && !misses && !skips) continue; // 什么都没发生过的记录不占地方
+      caughtParts.push([bc, key, n36(times), n36(last > 0 ? last : 0), n36(misses), n36(skips)].join(","));
+    }
+  }
+  var readDone = [];
+  for (var id in state.readDone) {
+    if (state.readDone[id]) readDone.push(n36(id));
+  }
+  var readRedo = [];
+  for (var id2 in state.readRedo) {
+    if (state.readRedo[id2]) readRedo.push(n36(id2));
+  }
+  var redeems = [];
+  for (var i = 0; i < (state.redeems || []).length; i += 1) {
+    var it = state.redeems[i] || {};
+    redeems.push([cleanField(it.icon), cleanField(it.name), n36(it.cost), n36(it.time), it.done ? 1 : 0, n36(it.doneAt)].join("^"));
+  }
+  return [n36(state.stars), n36(state.totalEarned), n36(state.bestCombo), n36(state.streak), n36(state.bestStreak), String(state.streakDate || "").replace(/[^0-9\-]/g, ""), caughtParts.join("|"), readDone.join(","), readRedo.join(","), redeems.join("|")].join(SAVE_CODE_SEP);
+}
+function exportSaveCode() {
+  var body = buildSaveBody();
+  var b64 = b64urlEncode(body);
+  return SAVE_CODE_PREFIX + "." + b64 + "." + codeChecksum(b64);
+}
+// 估算码里装了多少东西，恢复前先让家长看清"要覆盖掉什么"
+function saveCodeSummary(data) {
+  var words = 0;
+  var books = 0;
+  for (var b in data.caughtByBook) {
+    books += 1;
+    for (var k in data.caughtByBook[b]) {
+      if (data.caughtByBook[b][k] && data.caughtByBook[b][k].times > 0) words += 1;
+    }
+  }
+  var read = 0;
+  for (var id in data.readDone) {
+    if (data.readDone[id]) read += 1;
+  }
+  return {
+    stars: data.stars,
+    books: books,
+    words: words,
+    read: read,
+    redeems: data.redeems.length
+  };
+}
+// 返回 { ok, msg, data }：宁可拒绝，也不要恢复出一份半截存档
+function readSaveCode(code) {
+  var raw = String(code || "").replace(/\s+/g, "");
+  if (!raw) return { ok: false, msg: "先把导出码粘贴进来。" };
+  var parts = raw.split(".");
+  if (parts.length !== 3) return { ok: false, msg: "这不像是完整的导出码，请整段复制。" };
+  if (parts[0] !== SAVE_CODE_PREFIX) return { ok: false, msg: "导出码版本不对，请用同一个游戏生成的码。" };
+  if (codeChecksum(parts[1]) !== parts[2]) return { ok: false, msg: "导出码校验不通过，多半是复制时少了一截。" };
+  var body;
+  try {
+    body = b64urlDecode(parts[1]);
+  } catch (e) {
+    return { ok: false, msg: "导出码内容已损坏，无法解析。" };
+  }
+  var seg = body.split(SAVE_CODE_SEP);
+  if (seg.length !== 10) return { ok: false, msg: "导出码结构不对，请重新生成一份。" };
+  var data = {
+    stars: u36(seg[0]),
+    totalEarned: u36(seg[1]),
+    bestCombo: u36(seg[2]),
+    streak: u36(seg[3]),
+    bestStreak: u36(seg[4]),
+    streakDate: /^\d{4}-\d{1,2}-\d{1,2}$/.test(seg[5]) ? seg[5] : "",
+    caughtByBook: {},
+    readDone: {},
+    readRedo: {},
+    redeems: []
+  };
+  var entries = seg[6] ? seg[6].split("|") : [];
+  for (var i = 0; i < entries.length; i += 1) {
+    var f = entries[i].split(",");
+    if (f.length < 6) continue;
+    var name = bookNameOf(f[0]);
+    if (!name) continue;
+    var key = f[1];
+    if (!isSaveKey(key)) continue;
+    if (!data.caughtByBook[name]) data.caughtByBook[name] = {};
+    data.caughtByBook[name][key] = {
+      times: u36(f[2]),
+      lastRound: u36(f[3]),
+      misses: u36(f[4]),
+      skips: u36(f[5])
+    };
+  }
+  seg[7].split(",").forEach(function (s) {
+    var id = u36(s);
+    if (id) data.readDone[id] = true;
+  });
+  seg[8].split(",").forEach(function (s) {
+    var id = u36(s);
+    if (id) data.readRedo[id] = true;
+  });
+  (seg[9] ? seg[9].split("|") : []).forEach(function (line) {
+    var f = line.split("^");
+    if (f.length < 5) return;
+    var rec = {
+      icon: cleanField(f[0]),
+      name: cleanField(f[1]),
+      cost: u36(f[2]),
+      time: u36(f[3]),
+      done: f[4] === "1"
+    };
+    if (f[5]) rec.doneAt = u36(f[5]);
+    data.redeems.push(rec);
+  });
+  return { ok: true, data: data };
+}
+// 恢复只覆盖"成果"，本地管理设置和密码原样保留
+function applySaveData(data) {
+  state.stars = data.stars;
+  state.totalEarned = data.totalEarned;
+  state.bestCombo = data.bestCombo;
+  state.streak = data.streak;
+  state.bestStreak = data.bestStreak;
+  state.streakDate = data.streakDate;
+  state.caughtByBook = data.caughtByBook;
+  state.caught = state.caughtByBook[state.book] || {};
+  state.readDone = data.readDone;
+  state.readRedo = data.readRedo;
+  state.redeems = data.redeems;
+  state.combo = 0;
+  state.round = 0;
+  state.locked = false;
+  save();
+}
+
 // 队列里存的是 key，出题时要还原成词库/句库里的下标
 function itemByKey(key) {
   var k = String(key || "");
@@ -6140,7 +6436,12 @@ var state = {
   taskSkipUsed: [],
   // 阅读闯关：readDone 记已读完的篇目，readRedo 记答错过、下次该重读的篇目
   readDone: {},
-  readRedo: {}
+  readRedo: {},
+  // 错词特训：只练"还欠着错"的那几个词，不落盘（刷新就退出，避免卡在一个打不完的队列里）
+  drillMode: false,
+  drillQueue: [],
+  drillDone: 0,
+  drillTotal: 0
 };
 function load() {
   try {
@@ -6359,6 +6660,11 @@ function switchBook(key) {
   state.taskQueue = [];
   state.taskDone = [];
   state.taskSkipUsed = [];
+  // 换了册，错词队列里的词已经不在词库里了，特训直接收摊
+  state.drillMode = false;
+  state.drillQueue = [];
+  state.drillDone = 0;
+  state.drillTotal = 0;
   document.getElementById("bookSelect").value = key;
   try {
     localStorage.setItem(BOOK_KEY, key);
@@ -6482,6 +6788,13 @@ function startTask() {
       localStorage.setItem(MODE_KEY, "word");
     } catch (e) {/* 忽略 */}
   }
+  // 特训和今日任务不能同时跑，两套队列会抢同一道题
+  if (state.drillMode) {
+    state.drillMode = false;
+    state.drillQueue = [];
+    state.drillDone = 0;
+    state.drillTotal = 0;
+  }
   var shuffled = shuffle(pending);
   var keys = [];
   for (var i = 0; i < shuffled.length; i += 1) keys.push(shuffled[i].key);
@@ -6506,7 +6819,204 @@ function exitTask() {
   toast("已退出今日任务，随便练练吧", "good");
 }
 
+/* ---------- 错词排行：把"还欠着错"的词摆到孩子眼前 ----------
+   不另开一套存储，直接用图鉴里已有的 misses 计数（答错 +1、答对 -1）：
+   练到不欠账就自动下榜，孩子能看见"错词被自己练没了"这个变化，
+   比一个只增不减的"错词黑名单"更像进度、也更有动力。 */
+var WRONG_RANK_MAX = 6;
+// 图鉴的 key 是小写（currentTask().key），词库里可能有 New York 这种大写，
+// 精确查不到时再按小写找一遍，别让这类专有名词永远进不了错词榜
+function findWordIndexLoose(key) {
+  var i = findWordIndex(key);
+  if (i >= 0) return i;
+  for (var j = 0; j < WORDS.length; j += 1) {
+    if (String(WORDS[j].en).toLowerCase() === key) return j;
+  }
+  return -1;
+}
+function wrongRanking(limit) {
+  var out = [];
+  for (var key in state.caught) {
+    var rec = state.caught[key];
+    if (!rec) continue;
+    var owed = rec.misses || 0;
+    if (owed <= 0) continue;
+    var idx = findWordIndexLoose(key);
+    if (idx < 0) continue; // 词已被家长从词库删掉，排上来也没法练
+    out.push({
+      en: key,
+      show: WORDS[idx].en,
+      idx: idx,
+      zh: WORDS[idx].zh,
+      emoji: WORDS[idx].emoji,
+      owed: owed,
+      times: rec.times || 0
+    });
+  }
+  // 欠得多的排前面；欠得一样多时，练得少的先来（更需要被看见）
+  out.sort(function (a, b) {
+    if (b.owed !== a.owed) return b.owed - a.owed;
+    if (a.times !== b.times) return a.times - b.times;
+    return a.en < b.en ? -1 : a.en > b.en ? 1 : 0;
+  });
+  return limit ? out.slice(0, limit) : out;
+}
+function renderWrongRank() {
+  var box = document.getElementById("wrongRank");
+  if (!box) return;
+  var all = wrongRanking(0);
+  var list = all.slice(0, WRONG_RANK_MAX);
+  var sub = document.getElementById("wrongCount");
+  if (sub) sub.textContent = all.length ? "本册 " + all.length + " 个词还欠着错" : "本册没有欠账";
+  box.innerHTML = "";
+  if (!list.length) {
+    var empty = document.createElement("div");
+    empty.className = "wrong-empty";
+    empty.textContent = "答错的词会自动排到这里，答对一次就少欠一次，欠账清零就下榜。";
+    box.appendChild(empty);
+    return;
+  }
+  list.forEach(function (item, i) {
+    var row = document.createElement("div");
+    row.className = "wr-row";
+    var rank = document.createElement("span");
+    rank.className = "wr-rank" + (i === 0 ? " top" : "");
+    rank.textContent = String(i + 1);
+    var face = document.createElement("span");
+    face.className = "wr-face";
+    face.textContent = item.emoji;
+    var word = document.createElement("span");
+    word.className = "wr-word";
+    var en = document.createElement("b");
+    en.textContent = item.show || item.en;
+    var zh = document.createElement("i");
+    zh.textContent = item.zh || "";
+    word.appendChild(en);
+    if (item.zh) word.appendChild(zh);
+    var owed = document.createElement("span");
+    owed.className = "wr-owed";
+    owed.textContent = "欠 " + item.owed;
+    owed.title = "还要答对 " + item.owed + " 次才算练掉";
+    var play = document.createElement("button");
+    play.className = "wr-play";
+    play.type = "button";
+    play.textContent = "🔊";
+    play.title = "听一听 " + (item.show || item.en);
+    play.addEventListener("click", function () {
+      speak(item.show || item.en);
+    });
+    row.appendChild(rank);
+    row.appendChild(face);
+    row.appendChild(word);
+    row.appendChild(owed);
+    row.appendChild(play);
+    box.appendChild(row);
+  });
+  var foot = document.createElement("div");
+  foot.className = "wr-foot";
+  if (state.drillMode) {
+    var tip = document.createElement("span");
+    tip.className = "wr-tip";
+    tip.textContent = "特训进行中 · 还剩 " + state.drillQueue.length + " 个";
+    var quit = document.createElement("button");
+    quit.className = "tiny-btn";
+    quit.type = "button";
+    quit.textContent = "⏸️ 退出特训";
+    quit.addEventListener("click", exitDrill);
+    foot.appendChild(tip);
+    foot.appendChild(quit);
+  } else {
+    var go = document.createElement("button");
+    go.className = "tiny-btn wr-go";
+    go.type = "button";
+    go.textContent = "🎯 特训这 " + list.length + " 个";
+    go.addEventListener("click", startDrill);
+    foot.appendChild(go);
+    if (all.length > list.length) {
+      var more = document.createElement("span");
+      more.className = "wr-tip";
+      more.textContent = "还有 " + (all.length - list.length) + " 个排在后面";
+      foot.appendChild(more);
+    }
+  }
+  box.appendChild(foot);
+}
+function startDrill() {
+  var list = wrongRanking(WRONG_RANK_MAX);
+  if (!list.length) {
+    toast("现在没有欠账的词，真棒 ✨", "good");
+    return;
+  }
+  // 特训和今日任务不能同时跑，两套队列会抢同一道题
+  if (state.taskMode) {
+    state.taskMode = false;
+    state.taskQueue = [];
+  }
+  if (state.mode === "reading") {
+    state.mode = "word";
+    try {
+      localStorage.setItem(MODE_KEY, "word");
+    } catch (e) {/* 忽略 */}
+  }
+  var keys = [];
+  for (var i = 0; i < list.length; i += 1) keys.push(list[i].en);
+  state.drillMode = true;
+  state.drillQueue = shuffle(keys);
+  state.drillTotal = keys.length;
+  state.drillDone = 0;
+  state.skipWarmup = true;
+  state.round = 0;
+  state.combo = 0;
+  save();
+  newRound();
+  toast("错词特训：这 " + keys.length + " 个词，练对一个就少欠一次", "good");
+}
+function exitDrill() {
+  if (!state.drillMode) return;
+  state.drillMode = false;
+  state.drillQueue = [];
+  state.drillDone = 0;
+  state.drillTotal = 0;
+  state.round = 0;
+  state.combo = 0;
+  save();
+  newRound();
+  toast("已退出特训，没练掉的词还在榜上", "good");
+}
+var DRILL_BONUS = 3;
+function finishDrill() {
+  var done = state.drillDone;
+  state.drillMode = false;
+  state.drillQueue = [];
+  state.drillDone = 0;
+  state.drillTotal = 0;
+  state.round = 0;
+  state.combo = 0;
+  state.stars += DRILL_BONUS;
+  state.totalEarned += DRILL_BONUS;
+  save();
+  newRound();
+  sfx("combo");
+  toast("🎉 错词特训完成：" + done + " 个词都过了一遍 +" + DRILL_BONUS + "⭐", "good");
+}
+
 function pickNext() {
+  // 错词特训：只按队列出词。队列不在这里 shift：没拼对就一直还是这个词，
+  // 拼对了由 check() 划掉，孩子绕不过去，也没法靠"换一只"把特训刷完
+  if (state.drillMode) {
+    while (state.drillQueue.length) {
+      var di = findWordIndexLoose(state.drillQueue[0]);
+      if (di < 0) {
+        state.drillQueue.shift();
+        continue;
+      }
+      return {
+        kind: "word",
+        idx: di
+      };
+    }
+    state.drillMode = false;
+  }
   // 今日任务模式：严格按家长勾选的清单出题，做完一题从队列里去掉一题
   if (state.taskMode) {
     while (state.taskQueue.length) {
@@ -6727,6 +7237,19 @@ function answerRecog(i) {
     return;
   }
   state.recogTries += 1;
+  // 认读答错也是"不认识"，同样记一次欠账——这个词会出现在错词榜上。
+  // 只记第一次错：同一题连着点错两个选项只算一次，别让手滑刷高欠账
+  if (state.recogTries === 1) {
+    var rr = state.caught[task.key] || {
+      times: 0,
+      lastRound: -20
+    };
+    rr.misses = (rr.misses || 0) + 1;
+    rr.lastRound = Math.max(-20, state.round - 4);
+    state.caught[task.key] = rr;
+    save();
+    renderWrongRank();
+  }
   if (opts[i]) {
     opts[i].classList.add("wrong");
     opts[i].disabled = true;
@@ -6749,6 +7272,7 @@ function answerRecog(i) {
 }
 
 function render() {
+  renderWrongRank();
   // 阅读模式界面是短文 + 选项，和拼写区完全两套，提前分流
   if (state.mode === "reading") {
     renderReading();
@@ -6773,11 +7297,14 @@ function render() {
   document.getElementById("modeBar").querySelectorAll("button").forEach(function (b) {
     b.classList.toggle("active", b.getAttribute("data-mode") === state.mode);
   });
-  // 任务模式下题型由家长勾选决定，隐藏题型切换栏，省得孩子把任务做乱
-  document.getElementById("modeBar").classList.toggle("gone", state.taskMode);
+  // 任务/特训模式下题型由家长或错词榜决定，隐藏题型切换栏，省得孩子把队列做乱
+  document.getElementById("modeBar").classList.toggle("gone", state.taskMode || state.drillMode);
   var promptText;
   if (isSentence) promptText = "补全句子，拼出空格里的词";else if (isListen) promptText = "只听读音，拼出这个单词";else if (state.round <= 3 && !state.skipWarmup) promptText = "先热个身，拼出来就行";else promptText = "拼出它的英文名字，收服这只小精灵";
-  if (state.taskMode) {
+  if (state.drillMode) {
+    var drillPos = Math.min(state.drillDone + 1, state.drillTotal);
+    document.getElementById("prompt").textContent = "🔍 错词特训 · 第 " + drillPos + " / " + state.drillTotal + " 个";
+  } else if (state.taskMode) {
     var finishTotal = Math.max(taskItems().length, taskDoneCount() + state.taskQueue.length);
     var finishPos = Math.min(taskDoneCount() + 1, finishTotal);
     document.getElementById("prompt").textContent = "📋 今日任务 · 第 " + finishPos + " / " + finishTotal + " 题";
@@ -6815,7 +7342,8 @@ function render() {
   document.getElementById("comboPill").classList.toggle("hot", state.combo >= 3);
   renderDailyPill(isSentence ? "sentence" : "word");
   var hintText = state.hintMsg;
-  if (!hintText && state.round === 1 && !isSentence && !isListen) {
+  // "第一关送分"只给自由练习的第一次：特训/任务里的题是把答案念出来，等于白送
+  if (!hintText && state.round === 1 && !isSentence && !isListen && !state.drillMode && !state.taskMode) {
     hintText = "第一关送分：按顺序点 " + answerLetters(task.en).split("").join(" → ") + " 就能收服它！";
   }
   document.getElementById("hintbox").textContent = hintText;
@@ -6871,7 +7399,12 @@ function render() {
   });
   // 跳过的词：连续跳 2 次后锁住「换一只」，必须拼完才能过
   var skipBtn = document.getElementById("skipBtn");
-  if (state.taskMode) {
+  if (state.drillMode) {
+    // 特训里允许跳过，但跳过的词不会从榜上消失，等于白练一轮
+    skipBtn.disabled = false;
+    skipBtn.textContent = "⏭️ 跳过这个";
+    skipBtn.title = "跳过的话，这个词还留在错词榜上";
+  } else if (state.taskMode) {
     // 任务清单必须做完：实在卡住只能「先放一放」一次，这道题会被排到队尾
     var skipKey = currentRoundKey();
     var usedSkip = state.taskSkipUsed.indexOf(skipKey) >= 0;
@@ -7115,10 +7648,23 @@ function check() {
     rec.misses = Math.max(0, (rec.misses || 0) - 1);
     rec.skips = 0;
     state.caught[task.key] = rec;
+    // 错词特训：拼对一个就从队列里划掉一个，划空就算这一轮过完
+    var drillFinished = false;
+    if (state.drillMode) {
+      var dqi = state.drillQueue.indexOf(task.key);
+      if (dqi >= 0) {
+        state.drillQueue.splice(dqi, 1);
+        state.drillDone += 1;
+      }
+      if (!state.drillQueue.length) drillFinished = true;
+    }
     // 提示按次计费：第 1 次只给一个字母，算"帮了一把"；第 2 次直接把整词答案摆出来，
     // 那就等于抄答案——本词不给星、不计目标和任务清单，连击也断，否则刷提示就能完成今日目标
     var hints = state.hintCount || 0;
     var answerShown = hints >= 2;
+    // 特训里自己拼出来，等于当场证明会了：一次把欠账清掉。
+    // 否则欠 3 次的词练一轮只少 1 次，孩子会觉得"白练了"，错词榜永远清不干净
+    if (state.drillMode && !answerShown) rec.misses = 0;
     if (answerShown) state.combo = 0;else state.combo += 1;
     state.bestCombo = Math.max(state.bestCombo, state.combo);
     var mult = SCORE.comboBonus ? state.combo >= 8 ? 3 : state.combo >= 5 ? 2 : state.combo >= 3 ? 1.5 : 1 : 1;
@@ -7193,7 +7739,7 @@ function check() {
       toast("🎉 答对 " + task.en + tag + " +" + gain + "⭐", "good");
     }
     if (goalReached) setTimeout(showDailyDone, 700);
-    setTimeout(newRound, 1150);
+    if (drillFinished) setTimeout(finishDrill, 1150);else setTimeout(newRound, 1150);
   } else {
     // 逐位比对：定位到第一个拼错的字母，只退回它和它后面的，不整词清空
     var pos = 0;
@@ -7551,6 +8097,21 @@ document.getElementById("sfxToggle").addEventListener("click", toggleSfx);
 
 document.getElementById("skipBtn").addEventListener("click", function () {
   if (state.locked) return;
+  // 错词特训：允许跳过，但词留在榜上——跳过等于白练一轮，孩子自己会算这笔账
+  if (state.drillMode) {
+    var dkey = currentTask().key;
+    var dqi = state.drillQueue.indexOf(dkey);
+    if (dqi >= 0) state.drillQueue.splice(dqi, 1);
+    state.combo = 0;
+    if (!state.drillQueue.length) {
+      finishDrill();
+      return;
+    }
+    save();
+    newRound();
+    toast("跳过了，这个词还留在错词榜上");
+    return;
+  }
   // 任务模式：只能"先放一放"，把这道题排到队尾，不能跳过不做
   if (state.taskMode) {
     var tkey = currentRoundKey();
@@ -11580,6 +12141,9 @@ function doResetProgress() {
   }, {
     id: "rstChkRedeem",
     label: "兑换记录"
+  }, {
+    id: "rstChkWrong",
+    label: "错词排行"
   }];
   if (String(word.value || "").trim() !== "重置") {
     msg.textContent = "请在下面输入「重置」两个字再执行。";
@@ -11628,6 +12192,12 @@ function doResetProgress() {
     state.readRedo = {};
   }
   if (picked.indexOf(4) >= 0) state.redeems = [];
+  if (picked.indexOf(5) >= 0) {
+    // 只清"欠账"，图鉴收集和熟练度不动：这两个数不是一回事
+    for (var wk in state.caught) {
+      if (state.caught[wk]) state.caught[wk].misses = 0;
+    }
+  }
   if (picked.indexOf(1) >= 0) state.caught = state.caughtByBook[state.book] || {};
   save();
   word.value = "";
@@ -11850,6 +12420,90 @@ function fillPushInputs() {
   document.getElementById("pushChannel").value = PUSH.channel === "pushplus" ? "pushplus" : "serverchan";
   document.getElementById("pushKey").value = PUSH.key || "";
 }
+/* ---------- 存档导出码：换设备搬家 ---------- */
+var saveCodeOut = document.getElementById("saveCodeOut");
+var saveCodeIn = document.getElementById("saveCodeIn");
+var saveCodeMsg = document.getElementById("saveCodeMsg");
+function setSaveCodeMsg(text, ok) {
+  if (!saveCodeMsg) return;
+  saveCodeMsg.textContent = text || "";
+  saveCodeMsg.className = "gate-msg" + (ok ? " ok" : "");
+}
+function clearSaveCodeBox(meta) {
+  if (saveCodeOut) saveCodeOut.value = "";
+  if (saveCodeIn) saveCodeIn.value = "";
+  setSaveCodeMsg("");
+  var m = document.getElementById("saveCodeMeta");
+  if (m) m.textContent = meta || "";
+}
+function genSaveCode() {
+  if (!parentUnlocked) {
+    toast("请先解锁家长模式", "oops");
+    return;
+  }
+  var code;
+  try {
+    code = exportSaveCode();
+  } catch (e) {
+    setSaveCodeMsg("生成失败，请刷新页面再试。");
+    return;
+  }
+  saveCodeOut.value = code;
+  // 码长了就把框撑高：别让家长在一个两行高的框里对着两千字符发呆
+  try {
+    var lines = Math.ceil(code.length / 52);
+    saveCodeOut.style.height = Math.min(240, 62 + lines * 18) + "px";
+  } catch (e) {/* 忽略 */}
+  var words = 0;
+  for (var k in state.caught) {
+    if (state.caught[k] && state.caught[k].times > 0) words += 1;
+  }
+  document.getElementById("saveCodeMeta").textContent = "码长 " + code.length + " 字符 · 本册收服 " + words + " 个词 · ⭐ " + state.stars + " · 兑换记录 " + state.redeems.length + " 条。这串码只在本机生成，没有上传到任何地方。";
+  // 生成完直接把内容选中，家长按 Ctrl+C 或长按复制都省一步
+  saveCodeOut.focus();
+  saveCodeOut.select();
+  if (saveCodeOut.setSelectionRange) {
+    try {
+      saveCodeOut.setSelectionRange(0, code.length);
+    } catch (e) {/* 部分浏览器对 readonly 这样设置会抛错，忽略 */}
+  }
+  setSaveCodeMsg("已生成。先复制存好，再去新设备粘贴恢复。", true);
+}
+function copySaveCode() {
+  if (!saveCodeOut || !saveCodeOut.value) {
+    toast("先点「生成导出码」", "oops");
+    return;
+  }
+  var ok = copyText(saveCodeOut.value);
+  toast(ok ? "导出码已复制，存到微信收藏或备忘录里" : "复制没成功，长按输入框手动复制", ok ? "good" : "oops");
+}
+function doApplySaveCode() {
+  if (!parentUnlocked) {
+    toast("请先解锁家长模式", "oops");
+    return;
+  }
+  var res = readSaveCode(saveCodeIn ? saveCodeIn.value : "");
+  if (!res.ok) {
+    setSaveCodeMsg(res.msg);
+    return;
+  }
+  var sum = saveCodeSummary(res.data);
+  var ok = window.confirm("这串码里装着：\n⭐ " + sum.stars + " 星\n🐾 收服 " + sum.words + " 个词（" + sum.books + " 册）\n📖 读完 " + sum.read + " 篇\n🎁 兑换记录 " + sum.redeems + " 条\n\n恢复会覆盖这台设备现在的学习进度（家长密码和各项配置不动）。确定恢复吗？");
+  if (!ok) return;
+  try {
+    applySaveData(res.data);
+  } catch (e) {
+    setSaveCodeMsg("恢复失败：浏览器不允许写入本地存储，请检查隐私设置。");
+    return;
+  }
+  state.locked = false;
+  render();
+  fillResetStats();
+  setSaveCodeMsg("✅ 已恢复：⭐ " + res.data.stars + " · 收服 " + sum.words + " 个词 · 读完 " + sum.read + " 篇", true);
+  toast("存档已恢复", "good");
+}
+
+/* ---------- 家长管理面板：一次把所有分区填好 ---------- */
 function renderRewardRowsForEdit() {
   rewardRows.innerHTML = "";
   REWARDS.forEach(addRewardRow);
@@ -11871,6 +12525,7 @@ function showParentPanel() {
   fillPushInputs();
   fillRecoveryBox();
   fillResetStats();
+  clearSaveCodeBox("码只在本机生成，不经过任何服务器。");
   renderRewardRowsForEdit();
   updateParentButton();
 }
@@ -12237,6 +12892,9 @@ document.getElementById("saveRewards").addEventListener("click", saveRewards);
 document.getElementById("resetRewards").addEventListener("click", resetRewards);
 document.getElementById("changePwdBtn").addEventListener("click", changeParentPin);
 document.getElementById("rstBtn").addEventListener("click", doResetProgress);
+document.getElementById("saveCodeGen").addEventListener("click", genSaveCode);
+document.getElementById("saveCodeCopy").addEventListener("click", copySaveCode);
+document.getElementById("saveCodeApply").addEventListener("click", doApplySaveCode);
 var sentenceModal = document.getElementById("sentenceModal");
 var sentenceInput = document.getElementById("sentenceInput");
 var sentenceParseInfo = document.getElementById("sentenceParseInfo");

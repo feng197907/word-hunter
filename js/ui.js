@@ -332,6 +332,9 @@ function doResetProgress() {
   }, {
     id: "rstChkRedeem",
     label: "兑换记录"
+  }, {
+    id: "rstChkWrong",
+    label: "错词排行"
   }];
   if (String(word.value || "").trim() !== "重置") {
     msg.textContent = "请在下面输入「重置」两个字再执行。";
@@ -380,6 +383,12 @@ function doResetProgress() {
     state.readRedo = {};
   }
   if (picked.indexOf(4) >= 0) state.redeems = [];
+  if (picked.indexOf(5) >= 0) {
+    // 只清"欠账"，图鉴收集和熟练度不动：这两个数不是一回事
+    for (var wk in state.caught) {
+      if (state.caught[wk]) state.caught[wk].misses = 0;
+    }
+  }
   if (picked.indexOf(1) >= 0) state.caught = state.caughtByBook[state.book] || {};
   save();
   word.value = "";
@@ -602,6 +611,90 @@ function fillPushInputs() {
   document.getElementById("pushChannel").value = PUSH.channel === "pushplus" ? "pushplus" : "serverchan";
   document.getElementById("pushKey").value = PUSH.key || "";
 }
+/* ---------- 存档导出码：换设备搬家 ---------- */
+var saveCodeOut = document.getElementById("saveCodeOut");
+var saveCodeIn = document.getElementById("saveCodeIn");
+var saveCodeMsg = document.getElementById("saveCodeMsg");
+function setSaveCodeMsg(text, ok) {
+  if (!saveCodeMsg) return;
+  saveCodeMsg.textContent = text || "";
+  saveCodeMsg.className = "gate-msg" + (ok ? " ok" : "");
+}
+function clearSaveCodeBox(meta) {
+  if (saveCodeOut) saveCodeOut.value = "";
+  if (saveCodeIn) saveCodeIn.value = "";
+  setSaveCodeMsg("");
+  var m = document.getElementById("saveCodeMeta");
+  if (m) m.textContent = meta || "";
+}
+function genSaveCode() {
+  if (!parentUnlocked) {
+    toast("请先解锁家长模式", "oops");
+    return;
+  }
+  var code;
+  try {
+    code = exportSaveCode();
+  } catch (e) {
+    setSaveCodeMsg("生成失败，请刷新页面再试。");
+    return;
+  }
+  saveCodeOut.value = code;
+  // 码长了就把框撑高：别让家长在一个两行高的框里对着两千字符发呆
+  try {
+    var lines = Math.ceil(code.length / 52);
+    saveCodeOut.style.height = Math.min(240, 62 + lines * 18) + "px";
+  } catch (e) {/* 忽略 */}
+  var words = 0;
+  for (var k in state.caught) {
+    if (state.caught[k] && state.caught[k].times > 0) words += 1;
+  }
+  document.getElementById("saveCodeMeta").textContent = "码长 " + code.length + " 字符 · 本册收服 " + words + " 个词 · ⭐ " + state.stars + " · 兑换记录 " + state.redeems.length + " 条。这串码只在本机生成，没有上传到任何地方。";
+  // 生成完直接把内容选中，家长按 Ctrl+C 或长按复制都省一步
+  saveCodeOut.focus();
+  saveCodeOut.select();
+  if (saveCodeOut.setSelectionRange) {
+    try {
+      saveCodeOut.setSelectionRange(0, code.length);
+    } catch (e) {/* 部分浏览器对 readonly 这样设置会抛错，忽略 */}
+  }
+  setSaveCodeMsg("已生成。先复制存好，再去新设备粘贴恢复。", true);
+}
+function copySaveCode() {
+  if (!saveCodeOut || !saveCodeOut.value) {
+    toast("先点「生成导出码」", "oops");
+    return;
+  }
+  var ok = copyText(saveCodeOut.value);
+  toast(ok ? "导出码已复制，存到微信收藏或备忘录里" : "复制没成功，长按输入框手动复制", ok ? "good" : "oops");
+}
+function doApplySaveCode() {
+  if (!parentUnlocked) {
+    toast("请先解锁家长模式", "oops");
+    return;
+  }
+  var res = readSaveCode(saveCodeIn ? saveCodeIn.value : "");
+  if (!res.ok) {
+    setSaveCodeMsg(res.msg);
+    return;
+  }
+  var sum = saveCodeSummary(res.data);
+  var ok = window.confirm("这串码里装着：\n⭐ " + sum.stars + " 星\n🐾 收服 " + sum.words + " 个词（" + sum.books + " 册）\n📖 读完 " + sum.read + " 篇\n🎁 兑换记录 " + sum.redeems + " 条\n\n恢复会覆盖这台设备现在的学习进度（家长密码和各项配置不动）。确定恢复吗？");
+  if (!ok) return;
+  try {
+    applySaveData(res.data);
+  } catch (e) {
+    setSaveCodeMsg("恢复失败：浏览器不允许写入本地存储，请检查隐私设置。");
+    return;
+  }
+  state.locked = false;
+  render();
+  fillResetStats();
+  setSaveCodeMsg("✅ 已恢复：⭐ " + res.data.stars + " · 收服 " + sum.words + " 个词 · 读完 " + sum.read + " 篇", true);
+  toast("存档已恢复", "good");
+}
+
+/* ---------- 家长管理面板：一次把所有分区填好 ---------- */
 function renderRewardRowsForEdit() {
   rewardRows.innerHTML = "";
   REWARDS.forEach(addRewardRow);
@@ -623,6 +716,7 @@ function showParentPanel() {
   fillPushInputs();
   fillRecoveryBox();
   fillResetStats();
+  clearSaveCodeBox("码只在本机生成，不经过任何服务器。");
   renderRewardRowsForEdit();
   updateParentButton();
 }
@@ -989,6 +1083,9 @@ document.getElementById("saveRewards").addEventListener("click", saveRewards);
 document.getElementById("resetRewards").addEventListener("click", resetRewards);
 document.getElementById("changePwdBtn").addEventListener("click", changeParentPin);
 document.getElementById("rstBtn").addEventListener("click", doResetProgress);
+document.getElementById("saveCodeGen").addEventListener("click", genSaveCode);
+document.getElementById("saveCodeCopy").addEventListener("click", copySaveCode);
+document.getElementById("saveCodeApply").addEventListener("click", doApplySaveCode);
 var sentenceModal = document.getElementById("sentenceModal");
 var sentenceInput = document.getElementById("sentenceInput");
 var sentenceParseInfo = document.getElementById("sentenceParseInfo");
