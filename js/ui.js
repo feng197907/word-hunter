@@ -416,10 +416,13 @@ document.getElementById("fillSentenceExample").addEventListener("click", functio
   previewSentences();
 });
 document.getElementById("modeBar").addEventListener("click", function (e) {
-  var btn = e.target.closest("button[data-mode]");
-  if (!btn) return;
+  var btn = e.target;
+  while (btn && btn !== this && btn.getAttribute && btn.getAttribute("data-mode") === null) {
+    btn = btn.parentNode;
+  }
+  if (!btn || btn === this || btn.getAttribute("data-mode") === null) return;
   var prevMode = state.mode;
-  state.mode = btn.dataset.mode;
+  state.mode = btn.getAttribute("data-mode");
   if (state.mode === "sentence" && !SENTENCES.length) {
     toast("句子库是空的，先添加几句", "oops");
     state.mode = "word";

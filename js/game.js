@@ -8,7 +8,9 @@ var state = {
   idx: -1,
   picked: [],
   hintUsed: false,
+  hintCount: 0,
   wrongOnce: false,
+  warmupOrder: [],
   locked: false,
   redeems: [],
   totalEarned: 0,
@@ -115,10 +117,12 @@ function weightedIndex(pool) {
     var key = (w.en || "").toLowerCase();
     var rec = state.caught[key];
     var times = rec ? rec.times : 0;
+    var misses = rec ? (rec.misses || 0) : 0;
     var lastSeen = rec ? rec.lastRound : -20;
     var gap = state.round - lastSeen;
     var weight = times === 0 ? 12 : times === 1 ? 8 : times === 2 ? 5 : 2;
     weight += Math.min(gap, 12) * 0.8;
+    weight += misses * 3; // 错词更快回来
     return {
       i: i,
       weight: weight
@@ -143,11 +147,19 @@ function weightedIndex(pool) {
   }
   return weighted.length - 1;
 }
+function warmupIndex() {
+  if (!state.warmupOrder || !state.warmupOrder.length) {
+    var all = WORDS.map(function (w, i) { return i; });
+    state.warmupOrder = shuffle(all).slice(0, 3);
+  }
+  return state.warmupOrder[state.round % state.warmupOrder.length];
+}
+
 function pickNext() {
-  // 前 3 关固定为单词热身，保证第一次一定赢；切换过题型后立即按新题型出题
+  // 前 3 关为单词热身：随机抽 3 个，但保证第一次一定赢；切换过题型后立即按新题型出题
   if (state.round < 3 && !state.skipWarmup) return {
     kind: "word",
-    idx: state.round % WORDS.length
+    idx: warmupIndex()
   };
   var kind = "word";
   if (state.mode === "sentence" && SENTENCES.length) kind = "sentence";else if (state.mode === "mixed" && SENTENCES.length) kind = state.round % 2 === 1 ? "sentence" : "word";
@@ -195,6 +207,7 @@ function makeTiles(answer, extra) {
   });
 }
 function newRound() {
+  if (state.round === 0) state.warmupOrder = [];
   var next = pickNext();
   state.kind = next.kind;
   state.idx = next.idx;
@@ -205,6 +218,7 @@ function newRound() {
   state.tiles = makeTiles(currentTask().en, extra);
   state.picked = [];
   state.hintUsed = false;
+  state.hintCount = 0;
   state.wrongOnce = false;
   state.locked = false;
   render();
@@ -426,6 +440,7 @@ function check() {
     var isNew = rec.times === 0;
     rec.times += 1;
     rec.lastRound = state.round;
+    rec.misses = Math.max(0, (rec.misses || 0) - 1);
     state.caught[task.key] = rec;
     state.combo += 1;
     state.bestCombo = Math.max(state.bestCombo, state.combo);
@@ -446,12 +461,16 @@ function check() {
     state.combo = 0;
     state.wrongOnce = true;
     state.locked = false;
+    var missRec = state.caught[task.key] || { times: 0, lastRound: -20, misses: 0 };
+    missRec.misses = (missRec.misses || 0) + 1;
+    missRec.lastRound = Math.max(-20, state.round - 4);
+    state.caught[task.key] = missRec;
     var lost = 0;
     if (SCORE.wrongPenalty > 0 && state.stars > 0) {
       lost = Math.min(SCORE.wrongPenalty, state.stars);
       state.stars -= lost;
-      save();
     }
+    save();
     render();
     var card = document.getElementById("gameCard");
     card.classList.remove("shake");
@@ -470,7 +489,10 @@ function giveHint() {
     return !t.used && t.ch === ch;
   });
   if (!target) return;
-  document.getElementById("hintbox").textContent = "第 " + (pos + 1) + " 个字母是 “" + ch + "”，点金色发光的那块。完整答案：" + task.en;
+  state.hintCount = (state.hintCount || 0) + 1;
+  var hintMsg = "第 " + (pos + 1) + " 个字母是 “" + ch + "”，点金色发光的那块。";
+  hintMsg += state.hintCount >= 2 ? "完整答案：" + task.en : "再点一次提示才会给完整答案。";
+  document.getElementById("hintbox").textContent = hintMsg;
   var btn = Array.from(document.querySelectorAll(".tile")).find(function (b) {
     return b.textContent === ch && !b.disabled;
   });
