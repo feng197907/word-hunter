@@ -453,7 +453,10 @@ function newRound() {
   syncDaily();
   render();
   // 听写模式：题目一出就自动读一遍，不读就没有任何线索
-  if (state.mode === "listen") speak(currentTask().en);
+  if (state.mode === "listen") {
+    var autoTask = currentTask();
+    if (autoTask) speak(autoTask.en);
+  }
 }
 function render() {
   // 阅读模式界面是短文 + 选项，和拼写区完全两套，提前分流
@@ -878,7 +881,7 @@ function check() {
     document.getElementById("creatureFace").classList.remove("pop");
     void document.getElementById("creatureFace").offsetWidth;
     document.getElementById("creatureFace").classList.add("pop");
-    speak(state.kind === "sentence" ? task.sentence.replace("___", task.en) : task.en);
+    speakTask(task);
     var tag = rec.times >= 3 ? "，已掌握！" : isNew ? "，新精灵！" : "，老朋友！";
     toast("🎉 答对 " + task.en + tag + " +" + gain + "⭐", "good");
     if (goalReached) setTimeout(showDailyDone, 700);
@@ -953,22 +956,125 @@ function giveHint() {
   }
   state.hintUsed = true;
 }
-function speak(text) {
+// ---------- 朗读（Web Speech API） ----------
+// 手机和电脑的语音引擎差别很大：要等 voices 加载完、要挑到英语音色、
+// 还不能再 cancel() 之后立刻 speak()（Chrome 会把这一句吞掉），所以统一收在这里。
+var TT_VOICES = [];
+var TT_TIMER = null;
+var TT_WARNED = false;
+function ttRefreshVoices() {
   if (!("speechSynthesis" in window)) return;
   try {
-    window.speechSynthesis.cancel();
-    var u = new SpeechSynthesisUtterance(text);
-    u.lang = "en-US";
-    u.rate = 0.8;
-    window.speechSynthesis.speak(u);
+    TT_VOICES = window.speechSynthesis.getVoices() || [];
+  } catch (e) {
+    TT_VOICES = [];
+  }
+}
+function ttPickVoice() {
+  if (!TT_VOICES.length) ttRefreshVoices();
+  var i, v;
+  for (i = 0; i < TT_VOICES.length; i += 1) {
+    v = TT_VOICES[i];
+    if (/^en[-_]/i.test(v.lang || "")) return v;
+  }
+  for (i = 0; i < TT_VOICES.length; i += 1) {
+    v = TT_VOICES[i];
+    if (/en/i.test(v.lang || "") || /english|英语/i.test(v.name || "")) return v;
+  }
+  return null;
+}
+if ("speechSynthesis" in window) {
+  ttRefreshVoices();
+  if (typeof window.speechSynthesis.addEventListener === "function") {
+    window.speechSynthesis.addEventListener("voiceschanged", ttRefreshVoices);
+  } else {
+    window.speechSynthesis.onvoiceschanged = ttRefreshVoices;
+  }
+  // 有些浏览器要用户先碰一下页面才允许发声，第一下手势时静默"解锁"
+  var ttUnlock = function () {
+    try {
+      window.speechSynthesis.resume();
+    } catch (e) {}
+    document.removeEventListener("touchstart", ttUnlock, true);
+    document.removeEventListener("mousedown", ttUnlock, true);
+  };
+  document.addEventListener("touchstart", ttUnlock, true);
+  document.addEventListener("mousedown", ttUnlock, true);
+}
+function speak(text, quiet) {
+  var str = text === undefined || text === null ? "" : String(text);
+  if (!str) return false;
+  if (!("speechSynthesis" in window) || typeof SpeechSynthesisUtterance === "undefined") {
+    if (!quiet && !TT_WARNED) {
+      TT_WARNED = true;
+      toast("这个浏览器不支持朗读，换 Chrome / Edge 试试", "oops");
+    }
+    return false;
+  }
+  try {
+    var synth = window.speechSynthesis;
+    // 只有真在播的时候才 cancel，否则空 cancel 会让下一句哑掉
+    if (synth.speaking || synth.pending) synth.cancel();
+    if (TT_TIMER) {
+      clearTimeout(TT_TIMER);
+      TT_TIMER = null;
+    }
+    var play = function (retry) {
+      // 有些机器上一句播完会停在 paused，先恢复再播
+      try {
+        if (synth.paused) synth.resume();
+      } catch (e2) {}
+      var u = new SpeechSynthesisUtterance(str);
+      var v = ttPickVoice();
+      if (v) {
+        u.voice = v;
+        u.lang = v.lang || "en-US";
+      } else {
+        u.lang = "en-US";
+      }
+      u.rate = 0.8;
+      u.pitch = 1;
+      u.volume = 1;
+      var started = false;
+      u.onstart = function () {
+        started = true;
+      };
+      synth.speak(u);
+      // 一句都没开始播：先重试一次（语音引擎刚醒来时第一句常被吞），还不行才提示
+      setTimeout(function () {
+        if (started || synth.speaking || synth.pending) return;
+        if (!retry) {
+          play(true);
+          return;
+        }
+        if (!quiet && !TT_WARNED) {
+          TT_WARNED = true;
+          toast("没听到声音？系统缺少英语语音包，装一个英文语音就能读了", "oops");
+        }
+      }, 500);
+    };
+    // 隔一小会儿再播，绕开 Chrome"取消后立刻播放被吞"的坑
+    TT_TIMER = setTimeout(function () {
+      play(false);
+    }, 60);
+    return true;
   } catch (e) {
     // 不支持语音的浏览器不影响主流程
+    return false;
   }
 }
 document.getElementById("listenBtn").addEventListener("click", function () {
-  var task = currentTask();
-  speak(state.kind === "sentence" ? task.sentence.replace("___", task.en) : task.en);
+  speakTask(currentTask());
 });
+// 读这道题该读的东西：句型模式读整句，没有句型或单词模式就读单词
+function speakTask(task) {
+  if (!task) return false;
+  var text = task.en || "";
+  if (state.kind === "sentence" && task.sentence) {
+    text = String(task.sentence).replace(/_+/, task.en);
+  }
+  return speak(text);
+}
 document.getElementById("hintBtn").addEventListener("click", giveHint);
 document.getElementById("undoBtn").addEventListener("click", undoLast);
 document.getElementById("resetBtn").addEventListener("click", function () {
