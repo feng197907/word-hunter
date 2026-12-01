@@ -973,15 +973,21 @@ function ttRefreshVoices() {
 function ttPickVoice() {
   if (!TT_VOICES.length) ttRefreshVoices();
   var i, v;
+  // 第一优先：本地合成的英文音色。Chrome 那些 "Google US English" 是网络音色，
+  // 国内请求不到 Google 的 TTS 服务，会一直挂着队列不出声（就是不报错也不响）
   for (i = 0; i < TT_VOICES.length; i += 1) {
     v = TT_VOICES[i];
-    if (/^en[-_]/i.test(v.lang || "")) return v;
+    if (v.localService !== false && /^en[-_]/i.test(v.lang || "")) return v;
   }
   for (i = 0; i < TT_VOICES.length; i += 1) {
     v = TT_VOICES[i];
-    if (/en/i.test(v.lang || "") || /english|英语/i.test(v.name || "")) return v;
+    if (v.localService !== false && (/en/i.test(v.lang || "") || /english|英语/i.test(v.name || ""))) return v;
   }
   return null;
+}
+// 只有网络音色可用的环境，别再等合成器了
+function ttHasUsableVoice() {
+  return !!ttPickVoice();
 }
 if ("speechSynthesis" in window) {
   ttRefreshVoices();
@@ -1001,15 +1007,28 @@ if ("speechSynthesis" in window) {
   document.addEventListener("touchstart", ttUnlock, true);
   document.addEventListener("mousedown", ttUnlock, true);
 }
+var TT_AUDIO = null;
 // 兜底发音：本地语音引擎不出声时，直接播在线音频
-function ttSpeakFallback(str) {
+function ttSpeakFallback(str, onFail) {
   if (!str) return false;
   try {
-    var a = new Audio("https://dict.youdao.com/dictvoice?type=1&audio=" + encodeURIComponent(str));
+    // 上一句还没播完就打断，别两句话叠在一起；顺手留个引用，避免被回收导致播到一半断掉
+    if (TT_AUDIO) {
+      try {
+        TT_AUDIO.pause();
+      } catch (e0) {}
+      TT_AUDIO = null;
+    }
+    var a = new Audio("https://dict.youdao.com/dictvoice?type=2&audio=" + encodeURIComponent(str));
+    TT_AUDIO = a;
     a.volume = 1;
     var p = a.play();
     if (p && typeof p.catch === "function") {
       p.catch(function () {
+        if (typeof onFail === "function") {
+          onFail();
+          return;
+        }
         if (!TT_WARNED) {
           TT_WARNED = true;
           toast("没听到声音？检查一下系统音量，或装一个英文语音包", "oops");
@@ -1033,7 +1052,19 @@ function speak(text, quiet) {
     return false;
   }
   // 系统里一个英文音色都没有：别等合成器干瞪眼，直接在点击当下放兜底音
-  if (TT_VOICES.length && !ttPickVoice() && ttSpeakFallback(str)) return true;
+  // 音色列表已加载、但本地一个英文音色都没有（Chrome 常见的 "Google US English"
+  // 是网络音色，国内请求不到 Google TTS，队列一直挂着，不报错也不出声）。
+  // 这种情况直接播在线音频；音频也放不出来，再退回合成器试一次。
+  if (TT_VOICES.length && !ttHasUsableVoice()) {
+    if (ttSpeakFallback(str, function () {
+      ttSpeakSynth(str, quiet);
+    })) return true;
+  }
+  ttSpeakSynth(str, quiet);
+  return true;
+}
+function ttSpeakSynth(str, quiet) {
+  if (!("speechSynthesis" in window) || typeof SpeechSynthesisUtterance === "undefined") return false;
   try {
     var synth = window.speechSynthesis;
     // 只有真在播的时候才 cancel，否则空 cancel 会让下一句哑掉
@@ -1042,16 +1073,30 @@ function speak(text, quiet) {
       clearTimeout(TT_TIMER);
       TT_TIMER = null;
     }
-    var play = function (retry) {
+    var voice = ttPickVoice();
+    var settled = false;
+    var useFallback = function () {
+      if (settled) return;
+      settled = true;
+      try {
+        synth.cancel();
+      } catch (e1) {}
+      ttSpeakFallback(str, function () {
+        if (!quiet && !TT_WARNED) {
+          TT_WARNED = true;
+          toast("没听到声音？检查一下系统音量，或装一个英文语音包", "oops");
+        }
+      });
+    };
+    var play = function () {
       // 有些机器上一句播完会停在 paused，先恢复再播
       try {
         if (synth.paused) synth.resume();
       } catch (e2) {}
       var u = new SpeechSynthesisUtterance(str);
-      var v = ttPickVoice();
-      if (v) {
-        u.voice = v;
-        u.lang = v.lang || "en-US";
+      if (voice) {
+        u.voice = voice;
+        u.lang = voice.lang || "en-US";
       } else {
         u.lang = "en-US";
       }
@@ -1061,26 +1106,23 @@ function speak(text, quiet) {
       var started = false;
       u.onstart = function () {
         started = true;
+        settled = true;
+      };
+      u.onend = function () {
+        settled = true;
+      };
+      u.onerror = function () {
+        if (!started) useFallback();
       };
       synth.speak(u);
-      // 一句都没开始播：先重试一次（语音引擎刚醒来时第一句常被吞），还不行才提示
+      // 不能只看 speaking：假播放时队列里也挂着，1 秒还没开口就换在线音频
       setTimeout(function () {
-        if (started || synth.speaking || synth.pending) return;
-        if (!retry) {
-          play(true);
-          return;
-        }
-        // 本地语音引擎彻底不出声：换成在线发音兜底，网络不通再提示
-        if (!ttSpeakFallback(str) && !quiet && !TT_WARNED) {
-          TT_WARNED = true;
-          toast("没听到声音？检查一下系统音量，或装一个英文语音包", "oops");
-        }
-      }, 500);
+        if (settled || started) return;
+        useFallback();
+      }, 1000);
     };
     // 隔一小会儿再播，绕开 Chrome"取消后立刻播放被吞"的坑
-    TT_TIMER = setTimeout(function () {
-      play(false);
-    }, 60);
+    TT_TIMER = setTimeout(play, 60);
     return true;
   } catch (e) {
     // 不支持语音的浏览器不影响主流程
