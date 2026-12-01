@@ -7036,16 +7036,39 @@ if ("speechSynthesis" in window) {
   document.addEventListener("touchstart", ttUnlock, true);
   document.addEventListener("mousedown", ttUnlock, true);
 }
+// 兜底发音：本地语音引擎不出声时，直接播在线音频
+function ttSpeakFallback(str) {
+  if (!str) return false;
+  try {
+    var a = new Audio("https://dict.youdao.com/dictvoice?type=1&audio=" + encodeURIComponent(str));
+    a.volume = 1;
+    var p = a.play();
+    if (p && typeof p.catch === "function") {
+      p.catch(function () {
+        if (!TT_WARNED) {
+          TT_WARNED = true;
+          toast("没听到声音？检查一下系统音量，或装一个英文语音包", "oops");
+        }
+      });
+    }
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
 function speak(text, quiet) {
   var str = text === undefined || text === null ? "" : String(text);
   if (!str) return false;
   if (!("speechSynthesis" in window) || typeof SpeechSynthesisUtterance === "undefined") {
+    if (ttSpeakFallback(str)) return true;
     if (!quiet && !TT_WARNED) {
       TT_WARNED = true;
       toast("这个浏览器不支持朗读，换 Chrome / Edge 试试", "oops");
     }
     return false;
   }
+  // 系统里一个英文音色都没有：别等合成器干瞪眼，直接在点击当下放兜底音
+  if (TT_VOICES.length && !ttPickVoice() && ttSpeakFallback(str)) return true;
   try {
     var synth = window.speechSynthesis;
     // 只有真在播的时候才 cancel，否则空 cancel 会让下一句哑掉
@@ -7082,9 +7105,10 @@ function speak(text, quiet) {
           play(true);
           return;
         }
-        if (!quiet && !TT_WARNED) {
+        // 本地语音引擎彻底不出声：换成在线发音兜底，网络不通再提示
+        if (!ttSpeakFallback(str) && !quiet && !TT_WARNED) {
           TT_WARNED = true;
-          toast("没听到声音？系统缺少英语语音包，装一个英文语音就能读了", "oops");
+          toast("没听到声音？检查一下系统音量，或装一个英文语音包", "oops");
         }
       }, 500);
     };
