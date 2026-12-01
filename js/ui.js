@@ -96,6 +96,14 @@ function loadRewards() {
       return r && typeof r.name === "string" && typeof r.cost === "number";
     })) {
       REWARDS = arr;
+      // 旧默认价 20/40/60/100 的兑换率严重失衡（去公园只要 7 分钟），一次性迁到按天计价
+      if (!localStorage.getItem(PRICE_KEY) && REWARDS.map(function (r) {
+        return r.cost;
+      }).join(",") === "20,40,60,100") {
+        REWARDS = DEFAULT_REWARDS.slice();
+        localStorage.setItem(REWARDS_KEY, JSON.stringify(REWARDS));
+      }
+      localStorage.setItem(PRICE_KEY, "1");
     }
   } catch (e) {
     // 配置损坏时回退默认
@@ -127,6 +135,7 @@ function fillScoreInputs() {
   document.getElementById("scoreNew").value = SCORE.newBonus;
   document.getElementById("scoreHint").value = SCORE.hintPenalty;
   document.getElementById("scoreWrong").value = SCORE.wrongPenalty;
+  document.getElementById("scoreDaily").value = SCORE.dailyGoal;
   document.getElementById("scoreCombo").checked = !!SCORE.comboBonus;
 }
 function renderRewardRowsForEdit() {
@@ -218,13 +227,15 @@ function saveScoreConfig() {
     newBonus: clampInt(document.getElementById("scoreNew").value, 0, 5, DEFAULT_SCORE.newBonus),
     hintPenalty: clampInt(document.getElementById("scoreHint").value, 0, 5, DEFAULT_SCORE.hintPenalty),
     wrongPenalty: clampInt(document.getElementById("scoreWrong").value, 0, 5, DEFAULT_SCORE.wrongPenalty),
-    comboBonus: document.getElementById("scoreCombo").checked
+    comboBonus: document.getElementById("scoreCombo").checked,
+    dailyGoal: clampInt(document.getElementById("scoreDaily").value, 5, 30, DEFAULT_SCORE.dailyGoal)
   };
   try {
     localStorage.setItem(SCORE_KEY, JSON.stringify(SCORE));
   } catch (e) {
     // 存储不可用时本次会话仍生效
   }
+  render(); // 目标词数可能改了，右上角进度要立刻跟着变
   toast("积分规则已保存，立即生效", "good");
 }
 function resetScoreConfig() {
@@ -441,7 +452,7 @@ document.getElementById("modeBar").addEventListener("click", function (e) {
   } else {
     render();
   }
-  toast("已切换：" + (state.mode === "word" ? "只练单词" : state.mode === "sentence" ? "只练句子" : "单词句子混合"));
+  toast("已切换：" + (state.mode === "word" ? "只练单词" : state.mode === "listen" ? "听写模式，只听读音" : state.mode === "sentence" ? "只练句子" : "单词句子混合"));
 });
 document.addEventListener("keydown", function (e) {
   if (!modal.hidden || !parentModal.hidden || !sentenceModal.hidden) return;

@@ -11,6 +11,11 @@ var state = {
   hintCount: 0,
   wrongOnce: false,
   warmupOrder: [],
+  badPos: -1,
+  hintMsg: "",
+  dailyCount: 0,
+  dailyDate: "",
+  dailyDone: false,
   locked: false,
   redeems: [],
   totalEarned: 0,
@@ -31,6 +36,9 @@ function load() {
     state.caught = data.caught || {};
     state.redeems = Array.isArray(data.redeems) ? data.redeems : [];
     state.totalEarned = data.totalEarned || 0;
+    state.dailyCount = data.dailyCount || 0;
+    state.dailyDate = data.dailyDate || "";
+    state.dailyDone = !!data.dailyDone;
     state.mode = data.mode || "word";
     state.skipWarmup = !!data.skipWarmup || state.mode !== "word";
     state.book = TEXTBOOKS[data.book] ? data.book : "4上";
@@ -46,6 +54,7 @@ function load() {
   } catch (e) {
     // 存档损坏时忽略，不影响游戏
   }
+  syncDaily();
 }
 function save() {
   try {
@@ -55,6 +64,9 @@ function save() {
       caught: state.caught,
       redeems: state.redeems,
       totalEarned: state.totalEarned,
+      dailyCount: state.dailyCount,
+      dailyDate: state.dailyDate,
+      dailyDone: state.dailyDone,
       mode: state.mode,
       skipWarmup: state.skipWarmup,
       book: state.book
@@ -63,6 +75,19 @@ function save() {
     localStorage.setItem(CAUGHT_KEY, JSON.stringify(state.caughtByBook));
   } catch (e) {
     // 隐私模式下存储不可用，忽略
+  }
+}
+function todayKey() {
+  var d = new Date();
+  return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate();
+}
+// 每天零点后自动重置今日进度
+function syncDaily() {
+  var t = todayKey();
+  if (state.dailyDate !== t) {
+    state.dailyDate = t;
+    state.dailyCount = 0;
+    state.dailyDone = false;
   }
 }
 
@@ -182,6 +207,7 @@ function currentTask() {
       zh: s.zh,
       emoji: "✏️",
       sentence: s.text,
+      groups: s.groups && s.groups.length ? s.groups : [s.answer.length],
       key: s.answer.toLowerCase()
     };
   }
@@ -194,14 +220,46 @@ function currentTask() {
     key: w.en.toLowerCase()
   };
 }
+// 易混字母表：针对 b/d、p/q、i/e 这类小学生最常混的形近字母
+var CONFUSABLE = {
+  a: "eiou", b: "dpv", c: "ksz", d: "btg", e: "aiy", f: "tv",
+  g: "jqc", h: "nk", i: "ey", j: "gi", k: "cq", l: "rt",
+  m: "nw", n: "mru", o: "aue", p: "qb", q: "pg", r: "ln",
+  s: "cz", t: "fd", u: "ov", v: "fu", w: "mv", x: "sz",
+  y: "iu", z: "sx"
+};
+
+// 干扰字母不再随机取 a-z：优先取「本册里长度相近的其他词的字母」和「形近字母」
+// 这样孩子必须真的记住拼写，而不是把答案的字母随便换个顺序
+function decoyPool(answer) {
+  var pool = [];
+  var i;
+  var k;
+  for (i = 0; i < WORDS.length; i += 1) {
+    var w = WORDS[i].en;
+    if (!w || w === answer) continue;
+    if (Math.abs(w.length - answer.length) > 1) continue;
+    for (k = 0; k < w.length; k += 1) pool.push(w.charAt(k));
+  }
+  for (i = 0; i < answer.length; i += 1) {
+    var conf = CONFUSABLE[answer.charAt(i)];
+    if (!conf) continue;
+    for (k = 0; k < conf.length; k += 1) pool.push(conf.charAt(k));
+  }
+  return shuffle(pool);
+}
 function makeTiles(answer, extra) {
   var letters = answer.split("");
-  var decoys = "abcdefghijklmnopqrstuvwxyz".split("");
-  var tiles = letters.concat(shuffle(decoys).slice(0, extra));
-  return shuffle(tiles).map(function (ch, i) {
+  var pool = decoyPool(answer);
+  var decoys = [];
+  var i;
+  for (i = 0; i < pool.length && decoys.length < extra; i += 1) decoys.push(pool[i]);
+  var fallback = shuffle("abcdefghijklmnopqrstuvwxyz".split(""));
+  for (i = 0; i < fallback.length && decoys.length < extra; i += 1) decoys.push(fallback[i]);
+  return shuffle(letters.concat(decoys)).map(function (ch, idx) {
     return {
       ch: ch,
-      id: i,
+      id: idx,
       used: false
     };
   });
@@ -220,34 +278,61 @@ function newRound() {
   state.hintUsed = false;
   state.hintCount = 0;
   state.wrongOnce = false;
+  state.badPos = -1;
+  state.hintMsg = "";
   state.locked = false;
+  syncDaily();
   render();
+  // 听写模式：题目一出就自动读一遍，不读就没有任何线索
+  if (state.mode === "listen") speak(currentTask().en);
 }
 function render() {
   var task = currentTask();
   var isSentence = state.kind === "sentence";
+  var isListen = state.mode === "listen" && !isSentence;
   document.getElementById("modeBar").querySelectorAll("button").forEach(function (b) {
-    b.classList.toggle("active", b.dataset.mode === state.mode);
+    b.classList.toggle("active", b.getAttribute("data-mode") === state.mode);
   });
-  document.getElementById("prompt").textContent = "第 " + state.round + " 关 · " + (isSentence ? "补全句子，拼出空格里的词" : state.round <= 3 ? "先热个身，拼出来就行" : "拼出它的英文名字，收服这只小精灵");
-  document.getElementById("creatureFace").textContent = task.emoji;
+  var promptText;
+  if (isSentence) promptText = "补全句子，拼出空格里的词";else if (isListen) promptText = "只听读音，拼出这个单词";else if (state.round <= 3) promptText = "先热个身，拼出来就行";else promptText = "拼出它的英文名字，收服这只小精灵";
+  document.getElementById("prompt").textContent = "第 " + state.round + " 关 · " + promptText;
+  document.getElementById("creatureFace").textContent = isListen ? "🎧" : task.emoji;
   var zhWord = document.getElementById("zhWord");
   var sentText = document.getElementById("sentenceText");
   if (isSentence) {
     zhWord.style.display = "none";
     sentText.style.display = "block";
     var parts = task.sentence.split("___");
-    sentText.innerHTML = esc(parts[0]) + '<span class="blank">?</span>' + esc(parts[1] || "");
+    var groups = task.groups && task.groups.length ? task.groups : [task.en.length];
+    var marks = groups.map(function (n) {
+      var s = "";
+      for (var k = 0; k < n; k += 1) s += "?";
+      return s;
+    }).join(" ");
+    sentText.innerHTML = esc(parts[0]) + '<span class="blank">' + marks + "</span>" + esc(parts[1] || "");
+  } else if (isListen) {
+    sentText.style.display = "none";
+    zhWord.style.display = "block";
+    zhWord.textContent = "🎧 听一听";
   } else {
     sentText.style.display = "none";
     zhWord.style.display = "block";
     zhWord.textContent = task.zh;
   }
-  document.getElementById("hintZh").textContent = isSentence ? task.zh || "读读句子，想想空格里缺什么词" : repeatCount(task.en) ? "老朋友又来了，还认识吗？" : "点下面的字母，按顺序拼出来";
+  var subText;
+  if (isSentence) subText = task.zh || "读读句子，想想空格里缺什么词";else if (isListen) subText = "听不清就再点一次 🔊，把听到的词拼出来";else subText = repeatCount(task.en) ? "老朋友又来了，还认识吗？" : "点下面的字母，按顺序拼出来";
+  document.getElementById("hintZh").textContent = subText;
   document.getElementById("starCount").textContent = state.stars;
   document.getElementById("comboCount").textContent = state.combo;
   document.getElementById("comboPill").classList.toggle("hot", state.combo >= 3);
-  document.getElementById("hintbox").textContent = state.round === 1 ? "第一关送分：按顺序点 " + task.en.split("").join(" → ") + " 就能收服它！" : "";
+  document.getElementById("dailyCount").textContent = state.dailyCount;
+  document.getElementById("dailyGoal").textContent = SCORE.dailyGoal;
+  document.getElementById("dailyPill").classList.toggle("done", state.dailyDone);
+  var hintText = state.hintMsg;
+  if (!hintText && state.round === 1 && !isSentence && !isListen) {
+    hintText = "第一关送分：按顺序点 " + task.en.split("").join(" → ") + " 就能收服它！";
+  }
+  document.getElementById("hintbox").textContent = hintText;
   var slots = document.getElementById("slots");
   slots.innerHTML = "";
   var _loop = function _loop(i) {
@@ -261,7 +346,12 @@ function render() {
         return undoAt(i);
       });
     } else if (i === state.picked.length) {
-      s.innerHTML = '<span class="ghost">·</span>';
+      if (i === state.badPos) {
+        s.classList.add("bad");
+        s.innerHTML = '<span class="ghost">?</span>';
+      } else {
+        s.innerHTML = '<span class="ghost">·</span>';
+      }
     }
     slots.appendChild(s);
   };
@@ -280,6 +370,12 @@ function render() {
     });
     box.appendChild(b);
   });
+  // 跳过的词：连续跳 2 次后锁住「换一只」，必须拼完才能过
+  var skipRec = state.caught[task.key];
+  var skipLocked = !!(skipRec && skipRec.skips >= 2);
+  var skipBtn = document.getElementById("skipBtn");
+  skipBtn.disabled = skipLocked;
+  skipBtn.textContent = skipLocked ? "🔒 跑不掉了" : "⏭️ 换一只";
   renderAlbum();
   renderRewards();
 }
@@ -288,9 +384,10 @@ function renderAlbum() {
   album.innerHTML = "";
   var owned = 0;
   // 只显示已收服的精灵：拼对一个，图鉴里就多一个；没拼对的不占位
+  // 跳过或答错过的词也会留下记录（times 仍是 0），这里要排除掉
   WORDS.forEach(function (w) {
     var rec = state.caught[w.en];
-    if (!rec) return;
+    if (!rec || !rec.times) return;
     owned++;
     var d = document.createElement("div");
     d.className = "card-slot owned";
@@ -441,6 +538,7 @@ function check() {
     rec.times += 1;
     rec.lastRound = state.round;
     rec.misses = Math.max(0, (rec.misses || 0) - 1);
+    rec.skips = 0;
     state.caught[task.key] = rec;
     state.combo += 1;
     state.bestCombo = Math.max(state.bestCombo, state.combo);
@@ -448,6 +546,13 @@ function check() {
     var gain = Math.max(1, Math.round(SCORE.base * mult) + (isNew ? SCORE.newBonus : 0) - (state.hintUsed ? SCORE.hintPenalty : 0));
     state.stars += gain;
     state.totalEarned += gain;
+    state.badPos = -1;
+    state.hintMsg = "";
+    // 今日目标：每拼对一个记一次，达标只触发一次仪式
+    syncDaily();
+    state.dailyCount += 1;
+    var goalReached = !state.dailyDone && state.dailyCount >= SCORE.dailyGoal;
+    if (goalReached) state.dailyDone = true;
     save();
     render();
     document.getElementById("creatureFace").classList.remove("pop");
@@ -456,27 +561,43 @@ function check() {
     speak(state.kind === "sentence" ? task.sentence.replace("___", task.en) : task.en);
     var tag = rec.times >= 3 ? "，已掌握！" : isNew ? "，新精灵！" : "，老朋友！";
     toast("🎉 答对 " + task.en + tag + " +" + gain + "⭐", "good");
+    if (goalReached) setTimeout(showDailyDone, 700);
     setTimeout(newRound, 1150);
   } else {
-    state.combo = 0;
-    state.wrongOnce = true;
+    // 逐位比对：定位到第一个拼错的字母，只退回它和它后面的，不整词清空
+    var pos = 0;
+    while (pos < typed.length && pos < task.en.length && typed.charAt(pos) === task.en.charAt(pos)) pos += 1;
+    state.badPos = pos;
     state.locked = false;
-    var missRec = state.caught[task.key] || { times: 0, lastRound: -20, misses: 0 };
-    missRec.misses = (missRec.misses || 0) + 1;
-    missRec.lastRound = Math.max(-20, state.round - 4);
-    state.caught[task.key] = missRec;
+    var back = state.picked.splice(pos, state.picked.length - pos);
+    back.forEach(function (id) {
+      var t = state.tiles.find(function (x) {
+        return x.id === id;
+      });
+      if (t) t.used = false;
+    });
     var lost = 0;
-    if (SCORE.wrongPenalty > 0 && state.stars > 0) {
-      lost = Math.min(SCORE.wrongPenalty, state.stars);
-      state.stars -= lost;
+    // 同一题只记一次错、只扣一次星，改的时候不再重复惩罚
+    if (!state.wrongOnce) {
+      state.wrongOnce = true;
+      state.combo = 0;
+      var missRec = state.caught[task.key] || { times: 0, lastRound: -20, misses: 0 };
+      missRec.misses = (missRec.misses || 0) + 1;
+      missRec.lastRound = Math.max(-20, state.round - 4);
+      state.caught[task.key] = missRec;
+      if (SCORE.wrongPenalty > 0 && state.stars > 0) {
+        lost = Math.min(SCORE.wrongPenalty, state.stars);
+        state.stars -= lost;
+      }
     }
+    state.hintMsg = "第 " + (pos + 1) + " 个字母不太对，从这一位重新选。";
     save();
     render();
     var card = document.getElementById("gameCard");
     card.classList.remove("shake");
     void card.offsetWidth;
     card.classList.add("shake");
-    toast(lost ? "差一点点，扣 " + lost + " ⭐，点已拼的字母改一改" : "差一点点，点已拼的字母改一改，不会扣星", "oops");
+    toast(lost ? "第 " + (pos + 1) + " 个字母不对，扣 " + lost + " ⭐" : "第 " + (pos + 1) + " 个字母不对，重选这一位", "oops");
   }
 }
 function giveHint() {
@@ -492,6 +613,7 @@ function giveHint() {
   state.hintCount = (state.hintCount || 0) + 1;
   var hintMsg = "第 " + (pos + 1) + " 个字母是 “" + ch + "”，点金色发光的那块。";
   hintMsg += state.hintCount >= 2 ? "完整答案：" + task.en : "再点一次提示才会给完整答案。";
+  state.hintMsg = hintMsg;
   document.getElementById("hintbox").textContent = hintMsg;
   var btn = Array.from(document.querySelectorAll(".tile")).find(function (b) {
     return b.textContent === ch && !b.disabled;
@@ -532,7 +654,29 @@ document.getElementById("resetBtn").addEventListener("click", function () {
 });
 document.getElementById("skipBtn").addEventListener("click", function () {
   if (state.locked) return;
+  var task = currentTask();
+  var rec = state.caught[task.key] || { times: 0, lastRound: -20, misses: 0 };
+  if ((rec.skips || 0) >= 2) return; // 已锁：必须拼完
+  rec.skips = (rec.skips || 0) + 1;
+  rec.lastRound = Math.max(-20, state.round - 3);
+  state.caught[task.key] = rec;
   state.combo = 0;
-  toast("换一只，连击从头再来");
+  save();
+  toast(rec.skips >= 2 ? "这只精灵跑不掉了，下次遇到必须拼完" : "换一只，连击从头再来");
   newRound();
+});
+
+// 完成今日目标的仪式：给一次"今天到此为止"的明确收尾，替代无限刷关
+var dailyDoneEl = document.getElementById("dailyDone");
+function showDailyDone() {
+  document.getElementById("dailyDoneText").textContent = "今天已经拼对 " + state.dailyCount + " 个词，目标完成。精灵们都记住你了。";
+  dailyDoneEl.hidden = false;
+  speak("Well done!");
+}
+document.getElementById("dailyContinue").addEventListener("click", function () {
+  dailyDoneEl.hidden = true;
+});
+document.getElementById("dailyRest").addEventListener("click", function () {
+  dailyDoneEl.hidden = true;
+  toast("今天到这儿，明天再来喂精灵 🌙", "good");
 });

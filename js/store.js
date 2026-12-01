@@ -6,15 +6,18 @@ var WORDS_KEY = "wordHunter_words_v1";
 var REWARDS_KEY = "wordHunter_rewards_v1";
 var SCORE_KEY = "wordHunter_score_v1";
 var PARENT_KEY = "wordHunter_parent_v1";
+var PRICE_KEY = "wordHunter_price_v2";
 var WORDS = DEFAULT_WORDS.slice();
 
 // 积分规则由家长设置；孩子端只读，不能从界面改
+// dailyGoal 是"今天练多少个词算完成"，给单次游戏一个终点，避免无限刷关
 var DEFAULT_SCORE = {
   base: 2,
   newBonus: 1,
   hintPenalty: 1,
   wrongPenalty: 0,
-  comboBonus: true
+  comboBonus: true,
+  dailyGoal: 12
 };
 var SCORE = Object.assign({}, DEFAULT_SCORE);
 var parentUnlocked = false;
@@ -73,28 +76,31 @@ function loadScore() {
       newBonus: clampInt(data.newBonus, 0, 5, DEFAULT_SCORE.newBonus),
       hintPenalty: clampInt(data.hintPenalty, 0, 5, DEFAULT_SCORE.hintPenalty),
       wrongPenalty: clampInt(data.wrongPenalty, 0, 5, DEFAULT_SCORE.wrongPenalty),
-      comboBonus: data.comboBonus !== false
+      comboBonus: data.comboBonus !== false,
+      dailyGoal: clampInt(data.dailyGoal, 5, 30, DEFAULT_SCORE.dailyGoal)
     };
   } catch (e) {
     SCORE = Object.assign({}, DEFAULT_SCORE);
   }
 }
+// 奖励定价按"天"算：孩子每分钟约赚 15-25 星，一次玩 12 分钟约 200 星
+// 所以小奖励 = 1 天（200），中奖励 = 2-3 天（400/600），大奖励 = 1 周（1200）
 var DEFAULT_REWARDS = [{
   icon: "📺",
   name: "看一集动画片",
-  cost: 20
+  cost: 200
 }, {
   icon: "🍦",
   name: "吃一个冰淇淋",
-  cost: 40
+  cost: 400
 }, {
   icon: "🎮",
   name: "玩游戏 30 分钟",
-  cost: 60
+  cost: 600
 }, {
   icon: "🎡",
   name: "周末去一次公园",
-  cost: 100
+  cost: 1200
 }];
 var REWARDS = DEFAULT_REWARDS.slice();
 var SENTENCES_KEY = "wordHunter_sentences_v1";
@@ -124,10 +130,18 @@ function parseSentences(text) {
       skipped++;
       return;
     }
+    // 多词答案（如 [look after]）按词长分组显示空格，输入仍只认字母
+    var groups = [];
+    br[1].trim().split(/[\s\-_]+/).forEach(function (part) {
+      var n = part.replace(/[^a-z]/gi, "").length;
+      if (n > 0) groups.push(n);
+    });
+    if (!groups.length) groups.push(answer.length);
     var template = raw.replace(/\[[^\]]+\]/, "___").replace(/\s+/g, " ").trim();
     out.push({
       text: template,
       answer: answer,
+      groups: groups,
       zh: zh
     });
   });

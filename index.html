@@ -14,6 +14,7 @@
     <div class="hud">
       <div class="pill star">⭐ <span id="starCount">0</span></div>
       <div class="pill combo" id="comboPill">🔥 <span id="comboCount">0</span> 连击</div>
+      <div class="pill daily" id="dailyPill" title="今天的练习目标">🎯 <span id="dailyCount">0</span>/<span id="dailyGoal">12</span></div>
       <select class="book-select" id="bookSelect" title="选择教材册次"></select>
       <button class="edit-words" id="editWordsBtn">📝 换课本单词</button>
       <button class="edit-words" id="editSentencesBtn">✏️ 句子题库</button>
@@ -26,6 +27,7 @@
       <div class="prompt" id="prompt">第 1 关 · 拼出它的英文名字，收服这只小精灵</div>
       <div class="mode-bar" id="modeBar">
         <button data-mode="word" class="active">🔤 单词</button>
+        <button data-mode="listen">🎧 听写</button>
         <button data-mode="sentence">✏️ 句子</button>
         <button data-mode="mixed">🔀 混合</button>
       </div>
@@ -59,7 +61,19 @@
   <div class="rewards" id="rewards"></div>
   <div class="redeems" id="redeems"></div>
 
-  <div class="footer" id="footer">连击有加成 · 积分和奖品由家长密码保护 · 进度自动保存在这台电脑</div>
+  <div class="footer" id="footer">连击有加成 · 每天完成目标会有一份仪式奖励 · 积分和奖品由家长密码保护 · 进度自动保存在这台电脑</div>
+</div>
+
+<div class="daily-overlay" id="dailyDone" hidden>
+  <div class="daily-card">
+    <div class="daily-emoji">🎉</div>
+    <h2>今天的目标完成啦！</h2>
+    <p id="dailyDoneText">精灵们都记住你了。</p>
+    <div class="daily-actions">
+      <button class="primary" id="dailyContinue">再玩一会儿</button>
+      <button id="dailyRest">今天就到这里</button>
+    </div>
+  </div>
 </div>
 
 <div class="modal" id="wordModal" hidden>
@@ -139,6 +153,7 @@
           <label>收服新精灵额外奖励<input id="scoreNew" type="number" min="0" max="5" step="1"></label>
           <label>用提示后本题少得<input id="scoreHint" type="number" min="0" max="5" step="1"></label>
           <label>答错一题扣星<input id="scoreWrong" type="number" min="0" max="5" step="1"></label>
+          <label>每天目标词数<input id="scoreDaily" type="number" min="5" max="30" step="1"></label>
         </div>
         <label class="check-row">
           <input id="scoreCombo" type="checkbox"> 开启连击加成（3 / 5 / 8 连击分别 ×1.5 / ×2 / ×3）
@@ -151,7 +166,8 @@
 
       <div class="parent-section">
         <h3>🎁 奖品配置</h3>
-        <p class="modal-tip">每行一个奖励：图标、名称、需要多少星。兑换后会出现"待兑现"，家长给完奖励再点"已给奖励"。</p>
+        <p class="modal-tip">每行一个奖励：图标、名称、需要多少星。兑换后会出现"待兑现"，家长给完奖励再点"已给奖励"。<br>
+          定价建议按"天"算：小奖励约 1 天（200 星上下），中奖励 2–3 天（400–600 星），大奖励约 1 周（1200 星）。孩子每分钟大约能赚 15–25 星。</p>
         <div id="rewardRows"></div>
         <div class="modal-actions">
           <button id="addRewardRow">＋ 加一个奖励</button>
