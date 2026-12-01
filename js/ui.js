@@ -146,6 +146,8 @@ function fillDailyInputs() {
 var taskWordList = document.getElementById("taskWordList");
 var taskSentenceList = document.getElementById("taskSentenceList");
 var taskCountEl = document.getElementById("taskCount");
+// 有没有改了还没保存的勾选，用来提醒家长"点保存才会生效"
+var taskDirty = false;
 function taskEditorStats() {
   var w = 0;
   var s = 0;
@@ -163,8 +165,9 @@ function taskEditorStats() {
 }
 function updateTaskCount() {
   var st = taskEditorStats();
-  taskCountEl.textContent = "已选 " + st.w + " 个单词 · " + st.s + " 个句子，共 " + st.total + " 题";
+  taskCountEl.textContent = "已选 " + st.w + " 个单词 · " + st.s + " 个句子，共 " + st.total + " 题" + (taskDirty ? " · 还没保存" : "");
   taskCountEl.classList.toggle("none", st.total === 0);
+  taskCountEl.classList.toggle("dirty", !!taskDirty);
 }
 function toggleTaskWord(en, btn) {
   var i = TASK.words.indexOf(en);
@@ -175,6 +178,7 @@ function toggleTaskWord(en, btn) {
     TASK.words.push(en);
     btn.classList.add("on");
   }
+  taskDirty = true;
   updateTaskCount();
 }
 function toggleTaskSent(text, row) {
@@ -190,6 +194,7 @@ function toggleTaskSent(text, row) {
   row.classList.toggle("on", on);
   var tick = row.querySelector(".tk");
   if (tick) tick.textContent = on ? "✓" : "";
+  taskDirty = true;
   updateTaskCount();
 }
 function renderTaskEditor() {
@@ -252,6 +257,7 @@ function applyTaskChange() {
   state.taskQueue = [];
   state.taskSkipUsed = [];
   if (!taskActive()) state.taskFinishedDate = "";
+  taskDirty = false;
   save();
   render();
   renderTaskEditor();
@@ -264,10 +270,12 @@ function saveTaskConfig() {
   applyTaskChange();
   var st = taskEditorStats();
   if (!st.total) {
-    toast("还没勾任何内容，孩子端会回到按数量达标", "oops");
-    return;
+    toast("已清空今日任务，孩子端回到按数量达标", "good");
+  } else {
+    toast("今日任务已保存：" + st.w + " 个单词 + " + st.s + " 个句子，共 " + st.total + " 题", "good");
   }
-  toast("今日任务已保存：" + st.w + " 个单词 + " + st.s + " 个句子，共 " + st.total + " 题", "good");
+  // 保存后直接关窗，家长一眼就能看到孩子端顶部的新任务
+  lockParent();
 }
 function clearTaskConfig() {
   if (!parentUnlocked) {
@@ -278,12 +286,14 @@ function clearTaskConfig() {
   TASK.sentences = [];
   applyTaskChange();
   toast("已清空今日任务，回到按数量达标", "good");
+  lockParent();
 }
 function selectAllWords(on) {
   TASK.words = [];
   if (on) {
     for (var i = 0; i < WORDS.length; i += 1) TASK.words.push(WORDS[i].en);
   }
+  taskDirty = true;
   renderTaskEditor();
 }
 function selectAllSentences(on) {
@@ -291,6 +301,7 @@ function selectAllSentences(on) {
   if (on) {
     for (var i = 0; i < SENTENCES.length; i += 1) TASK.sentences.push(SENTENCES[i].text);
   }
+  taskDirty = true;
   renderTaskEditor();
 }
 function fillPushInputs() {
@@ -369,6 +380,7 @@ function unlockParent() {
   toast("已解锁积分和奖品配置", "good");
 }
 function lockParent() {
+  var unsavedTask = taskDirty;
   parentUnlocked = false;
   parentModal.hidden = true;
   parentPwd.value = "";
@@ -379,6 +391,18 @@ function lockParent() {
   document.getElementById("newParentPwd2").value = "";
   document.getElementById("changePwdMsg").textContent = "";
   updateParentButton();
+  // 勾了没保存就关窗：以落盘的清单为准回滚，避免"看着改了、刷新又变回去"
+  if (unsavedTask) {
+    loadTask();
+    taskDirty = false;
+  }
+  // 关窗后孩子端立刻按最新配置重绘，顶部任务条/进度必须马上跟上
+  try {
+    render();
+  } catch (e) {
+    // 当前题目已失效时也不能卡住配置生效
+  }
+  if (unsavedTask) toast("任务勾选还没点「保存今日任务」，已还原成上次的清单", "oops");
 }
 function saveScoreConfig() {
   if (!parentUnlocked) {
@@ -395,6 +419,7 @@ function saveScoreConfig() {
   render(); // 计分规则可能影响连击显示，顺手重渲染一次
   fillScoreInputs();
   toast("积分规则已保存，立即生效", "good");
+  lockParent();
 }
 function resetScoreConfig() {
   if (!parentUnlocked) {
@@ -432,7 +457,8 @@ function saveDailyConfig() {
   persistScore();
   fillDailyInputs();
   render(); // 右上角进度要立刻跟着变
-  toast("每日目标已保存：" + dailyScopeText() + "，每天 " + SCORE.dailyGoal + " 个", "good");
+  toast(taskActive() ? "数量目标已保存（有任务清单时以清单为准）" : "数量目标已保存：" + dailyScopeText() + "，每天 " + SCORE.dailyGoal + " 个", "good");
+  lockParent();
 }
 function savePushConfig() {
   if (!parentUnlocked) {
@@ -452,6 +478,7 @@ function savePushConfig() {
   savePush();
   fillPushInputs();
   toast(enabled ? "已开启：完成目标后自动推送到微信" : "已关闭自动推送", "good");
+  lockParent();
 }
 function testPush() {
   if (!parentUnlocked) {
@@ -510,6 +537,7 @@ function saveRewards() {
   }
   renderRewards();
   toast("已保存 " + REWARDS.length + " 个奖品", "good");
+  lockParent();
 }
 function resetRewards() {
   if (!parentUnlocked) {
@@ -556,6 +584,7 @@ function changeParentPin() {
   document.getElementById("newParentPwd2").value = "";
   msg.textContent = "";
   toast("家长密码已修改", "good");
+  lockParent();
 }
 document.getElementById("editRewardsBtn").addEventListener("click", openParentModal);
 document.getElementById("closeParentModal").addEventListener("click", lockParent);

@@ -374,6 +374,7 @@
   .task-toolbar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 4px 0 10px; }
   .task-count { flex: 1 1 100%; margin-right: 0; }
   .task-count { font-size: 12px; font-weight: 800; color: var(--mint-deep); }
+  .task-count.dirty { color: var(--gold-deep); }
   .task-toolbar .tiny-btn { flex: 0 0 auto; }
   .task-count.none { color: var(--ink-2); }
   .task-group { margin-bottom: 12px; }
