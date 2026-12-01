@@ -755,7 +755,7 @@ function toast(msg, kind) {
   clearTimeout(el._t);
   el._t = setTimeout(function () {
     return el.classList.remove("show");
-  }, 2200);
+  }, 3200);
 }
 function pick(id) {
   if (state.locked) return;
@@ -806,7 +806,7 @@ function revealSpelling(task) {
   toast("这题看了答案：" + task.en + "，不计星星", "oops");
   setTimeout(function () {
     newRound();
-  }, 2600);
+  }, 4500);
 }
 function check() {
   var task = currentTask();

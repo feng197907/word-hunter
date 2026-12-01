@@ -1847,7 +1847,8 @@ function answerReading(pick) {
     } else {
       finishPassage();
     }
-  }, right ? 900 : 2200);
+  // 答对看一眼就走；答错要把正确答案读进脑子，留足时间
+  }, right ? 1300 : 5000);
 }
 function finishPassage() {
   var p = READING[rd.idx];
