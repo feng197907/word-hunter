@@ -1,0 +1,246 @@
+/* 本地存储、积分规则、家长密码与词句解析 */
+var STORAGE_KEY = "wordHunter_v1";
+var BOOK_KEY = "wordHunter_book_v1";
+var CAUGHT_KEY = "wordHunter_caught_v1";
+var WORDS_KEY = "wordHunter_words_v1";
+var REWARDS_KEY = "wordHunter_rewards_v1";
+var SCORE_KEY = "wordHunter_score_v1";
+var PARENT_KEY = "wordHunter_parent_v1";
+var WORDS = DEFAULT_WORDS.slice();
+
+// 积分规则由家长设置；孩子端只读，不能从界面改
+var DEFAULT_SCORE = {
+  base: 2,
+  newBonus: 1,
+  hintPenalty: 1,
+  wrongPenalty: 0,
+  comboBonus: true
+};
+var SCORE = Object.assign({}, DEFAULT_SCORE);
+var parentUnlocked = false;
+function clampInt(value, min, max, fallback) {
+  var n = parseInt(value, 10);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.min(max, Math.max(min, n));
+}
+
+// 本地轻量摘要：不存明文密码；只防孩子误改，不防专业破解浏览器存储
+function pinDigest(pin, salt) {
+  var raw = String(salt) + "|" + String(pin);
+  var h1 = 0x811c9dc5;
+  var h2 = 0x01000193;
+  for (var i = 0; i < raw.length; i += 1) {
+    var c = raw.charCodeAt(i);
+    h1 = Math.imul(h1 ^ c, 16777619) >>> 0;
+    h2 = Math.imul(h2 ^ c, 2246822519) + i >>> 0;
+  }
+  h1 = Math.imul(h1 ^ h1 >>> 16, 2246822507) >>> 0;
+  h2 = Math.imul(h2 ^ h2 >>> 13, 3266489909) >>> 0;
+  return (h1 ^ h2).toString(36);
+}
+function readParentPin() {
+  try {
+    var data = JSON.parse(localStorage.getItem(PARENT_KEY) || "null");
+    return data && data.salt && data.hash ? data : null;
+  } catch (e) {
+    return null;
+  }
+}
+function hasParentPin() {
+  return !!readParentPin();
+}
+function verifyParentPin(pin) {
+  var data = readParentPin();
+  return !!(data && pinDigest(pin, data.salt) === data.hash);
+}
+function setParentPin(pin) {
+  var salt = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  localStorage.setItem(PARENT_KEY, JSON.stringify({
+    salt: salt,
+    hash: pinDigest(pin, salt)
+  }));
+}
+function isValidPin(pin) {
+  return /^\d{4,8}$/.test(String(pin || ""));
+}
+function loadScore() {
+  try {
+    var raw = localStorage.getItem(SCORE_KEY);
+    if (!raw) return;
+    var data = JSON.parse(raw);
+    SCORE = {
+      base: clampInt(data.base, 1, 10, DEFAULT_SCORE.base),
+      newBonus: clampInt(data.newBonus, 0, 5, DEFAULT_SCORE.newBonus),
+      hintPenalty: clampInt(data.hintPenalty, 0, 5, DEFAULT_SCORE.hintPenalty),
+      wrongPenalty: clampInt(data.wrongPenalty, 0, 5, DEFAULT_SCORE.wrongPenalty),
+      comboBonus: data.comboBonus !== false
+    };
+  } catch (e) {
+    SCORE = Object.assign({}, DEFAULT_SCORE);
+  }
+}
+var DEFAULT_REWARDS = [{
+  icon: "📺",
+  name: "看一集动画片",
+  cost: 20
+}, {
+  icon: "🍦",
+  name: "吃一个冰淇淋",
+  cost: 40
+}, {
+  icon: "🎮",
+  name: "玩游戏 30 分钟",
+  cost: 60
+}, {
+  icon: "🎡",
+  name: "周末去一次公园",
+  cost: 100
+}];
+var REWARDS = DEFAULT_REWARDS.slice();
+var SENTENCES_KEY = "wordHunter_sentences_v1";
+var MODE_KEY = "wordHunter_mode_v1";
+var DEFAULT_SENTENCES = TEXTBOOKS["4上"].sentences;
+var SENTENCES = DEFAULT_SENTENCES.slice();
+
+// 句子解析：每行 "句子[要填的词] | 中文意思"，方括号里的词就是答案，程序自动挖空
+function parseSentences(text) {
+  var lines = String(text || "").split(/\r?\n/);
+  var out = [];
+  var skipped = 0;
+  lines.forEach(function (line) {
+    var s = line.trim();
+    if (!s) return;
+    s = s.replace(/^\s*(?:\d+[.、)）])\s*/, "");
+    var parts = s.split(/\s*[|｜]\s*/);
+    var raw = parts[0].trim();
+    var zh = (parts[1] || "").trim();
+    var br = raw.match(/\[([^\]]+)\]/);
+    if (!br) {
+      skipped++;
+      return;
+    }
+    var answer = br[1].trim().toLowerCase().replace(/[^a-z]/g, "");
+    if (!answer || answer.length > 18) {
+      skipped++;
+      return;
+    }
+    var template = raw.replace(/\[[^\]]+\]/, "___").replace(/\s+/g, " ").trim();
+    out.push({
+      text: template,
+      answer: answer,
+      zh: zh
+    });
+  });
+  return {
+    list: out,
+    skipped: skipped
+  };
+}
+
+// 自定义词库按册存储，切换教材互不干扰
+function customWordsKey(book) {
+  return WORDS_KEY + "_" + (book || state.book);
+}
+function customSentencesKey(book) {
+  return SENTENCES_KEY + "_" + (book || state.book);
+}
+function loadSentences() {
+  try {
+    var raw = localStorage.getItem(customSentencesKey());
+    if (!raw) return;
+    var arr = JSON.parse(raw);
+    if (Array.isArray(arr) && arr.length && arr.every(function (s) {
+      return s && typeof s.text === "string" && typeof s.answer === "string";
+    })) {
+      SENTENCES = arr;
+    }
+  } catch (e) {
+    // 句子库损坏时回退默认
+  }
+}
+
+// 默认精灵脸，自定义词没有 emoji 时按顺序分配
+var FACES = ["🦊", "🐻", "🐼", "🐰", "🐨", "🦁", "🐯", "🐮", "🐸", "🦄", "🐙", "🦋", "🌻", "🍀", "🚀", "🌈"];
+
+// 把粘贴的文本解析成词库：支持英中混排、序号、音标、词性、emoji、逗号/制表符分隔
+function parseWords(text) {
+  var lines = String(text || "").split(/\r?\n/);
+  var out = [];
+  var seen = {};
+  var skipped = 0;
+  lines.forEach(function (line) {
+    var s = line.trim();
+    if (!s) return;
+
+    // 去掉行首序号：1. / 1、/ 1) / Unit 3 / 第5个
+    s = s.replace(/^\s*(?:unit\s*)?\d+\s*[.、)）:：-]?\s*/i, "");
+    s = s.replace(/^\s*第\s*\d+\s*[个张单元]?\s*/, "");
+
+    // 去掉音标 /.../ 和 [...]
+    s = s.replace(/\/[^\/]{1,40}\//g, " ").replace(/\[[^\]]{1,40}\]/g, " ");
+
+    // 提取行首 emoji
+    var emoji = "";
+    var em = s.match(/^((?:[\u200D\u2600-\u27BF\uFE0F]|\uD83C[\uDF00-\uDFFF]|\uD83D[\uDC00-\uDFFF]|\uD83E[\uDC00-\uDEFF])+)[\t-\r \xA0\u1680\u2000-\u200A\u2028\u2029\u202F\u205F\u3000\uFEFF]*/);
+    if (em) {
+      emoji = em[1];
+      s = s.slice(em[0].length).trim();
+    }
+    if (!s) return;
+
+    // 词性缩写
+    s = s.replace(/\b(?:n|v|vt|vi|adj|adv|prep|conj|pron|art|int|num)\s*\./gi, " ");
+
+    // 中文部分
+    var zhMatch = s.match(/[\u4e00-\u9fff][\u4e00-\u9fff\s，,、（）()]{0,30}/);
+    var zh = zhMatch ? zhMatch[0].trim() : "";
+    var enPart;
+    if (zhMatch && zhMatch.index === 0) {
+      enPart = s.slice(zhMatch[0].length);
+    } else if (zhMatch) {
+      enPart = s.slice(0, zhMatch.index);
+    } else {
+      enPart = s;
+    }
+
+    // 英文部分：去掉多余符号，只留 a-z 和撇号，再压成纯字母（拼写游戏只认字母）
+    var enMatch = enPart.match(/[a-zA-Z][a-zA-Z'’\- ]*/);
+    if (!enMatch) {
+      skipped++;
+      return;
+    }
+    var en = enMatch[0].toLowerCase().replace(/[^a-z]/g, "");
+    if (!en || en.length > 18) {
+      skipped++;
+      return;
+    }
+    if (seen[en]) {
+      skipped++;
+      return;
+    }
+    seen[en] = true;
+    out.push({
+      zh: zh,
+      en: en,
+      emoji: emoji || FACES[out.length % FACES.length]
+    });
+  });
+  return {
+    list: out,
+    skipped: skipped
+  };
+}
+function loadWords() {
+  try {
+    var raw = localStorage.getItem(customWordsKey());
+    if (!raw) return;
+    var arr = JSON.parse(raw);
+    if (Array.isArray(arr) && arr.length && arr.every(function (w) {
+      return w && typeof w.en === "string";
+    })) {
+      WORDS = arr;
+    }
+  } catch (e) {
+    // 词库损坏时回退内置词库
+  }
+}

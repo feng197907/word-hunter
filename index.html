@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>单词猎手 · Word Hunter</title>
+  <link rel="stylesheet" href="css/style.css">
+
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="logo"><span class="logo-icon">🦊</span> 单词猎手</div>
+    <div class="hud">
+      <div class="pill star">⭐ <span id="starCount">0</span></div>
+      <div class="pill combo" id="comboPill">🔥 <span id="comboCount">0</span> 连击</div>
+      <select class="book-select" id="bookSelect" title="选择教材册次"></select>
+      <button class="edit-words" id="editWordsBtn">📝 换课本单词</button>
+      <button class="edit-words" id="editSentencesBtn">✏️ 句子题库</button>
+      <button class="edit-words" id="editRewardsBtn">🔒 家长管理</button>
+    </div>
+  </header>
+
+  <div class="card game-card" id="gameCard">
+    <div class="top-row">
+      <div class="prompt" id="prompt">第 1 关 · 拼出它的英文名字，收服这只小精灵</div>
+      <div class="mode-bar" id="modeBar">
+        <button data-mode="word" class="active">🔤 单词</button>
+        <button data-mode="sentence">✏️ 句子</button>
+        <button data-mode="mixed">🔀 混合</button>
+      </div>
+    </div>
+    <div class="creature">
+      <div class="creature-face" id="creatureFace">🍎</div>
+      <div class="word-info">
+        <h1 id="zhWord">苹果</h1>
+        <div class="sentence-text" id="sentenceText" style="display:none; font-weight:700; margin-bottom:8px;"></div>
+        <div class="zh" id="hintZh">点下面的字母，按顺序拼出来</div>
+        <button class="listen" id="listenBtn">🔊 听一听读音</button>
+      </div>
+    </div>
+
+    <div class="slots" id="slots"></div>
+    <div class="letters" id="letters"></div>
+
+    <div class="tools">
+      <button class="tool" id="hintBtn">💡 提示一下</button>
+      <button class="tool" id="undoBtn">↩️ 退一个</button>
+      <button class="tool" id="skipBtn">⏭️ 换一只</button>
+      <button class="tool" id="resetBtn">🔄 重来</button>
+    </div>
+    <div class="hintbox" id="hintbox"></div>
+  </div>
+
+  <div class="section-title">📒 我的精灵图鉴 <small id="albumCount">已收服 0 / 24</small></div>
+  <div class="album" id="album"></div>
+
+  <div class="section-title">🎁 奖励商店 <small id="shopCount">攒够星星就能兑换</small></div>
+  <div class="rewards" id="rewards"></div>
+  <div class="redeems" id="redeems"></div>
+
+  <div class="footer" id="footer">连击有加成 · 积分和奖品由家长密码保护 · 进度自动保存在这台电脑</div>
+</div>
+
+<div class="modal" id="wordModal" hidden>
+  <div class="modal-box">
+    <div class="modal-head">
+      <span>📝 换成课本上的单词</span>
+      <button class="modal-x" id="closeModal" title="关闭">✕</button>
+    </div>
+    <p class="modal-tip">
+      每行一个词，直接从课本 / PDF / 表格粘贴即可。支持这些写法自动识别：<br>
+      <code>apple 苹果</code> <code>apple,苹果</code> <code>苹果 apple</code> <code>apple</code><br>
+      行首的序号、音标、词性、emoji 都会自动去掉；只有英文也行，只是没有中文提示。
+    </p>
+    <textarea id="wordInput" spellcheck="false" placeholder="apple 苹果&#10;banana 香蕉&#10;orange 橙子&#10;…"></textarea>
+    <div class="parse-info" id="parseInfo"></div>
+    <div class="modal-actions">
+      <button class="primary" id="applyWords">✅ 保存并开始</button>
+      <button id="fillExample">填入示例</button>
+      <button id="restoreDefault">恢复内置词库</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="sentenceModal" hidden>
+  <div class="modal-box">
+    <div class="modal-head">
+      <span>✏️ 句子题库</span>
+      <button class="modal-x" id="closeSentenceModal" title="关闭">✕</button>
+    </div>
+    <p class="modal-tip">
+      每行一个句子，用 <code>[方括号]</code> 括住要填的词，程序自动挖成空。<br>
+      格式：<code>I like [apples] very much. | 我非常喜欢苹果</code><br>
+      竖线后是中文意思（可省略）。孩子要拼的就是方括号里那个词。
+    </p>
+    <textarea id="sentenceInput" spellcheck="false" placeholder="I like [apples] very much. | 我非常喜欢苹果&#10;This is my [book]. | 这是我的书&#10;…"></textarea>
+    <div class="parse-info" id="sentenceParseInfo"></div>
+    <div class="modal-actions">
+      <button class="primary" id="applySentences">✅ 保存并开始</button>
+      <button id="fillSentenceExample">填入示例</button>
+      <button id="restoreDefaultSentences">恢复内置句子</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="parentModal" hidden>
+  <div class="modal-box">
+    <div class="modal-head">
+      <span id="parentModalTitle">🔒 家长管理</span>
+      <button class="modal-x" id="closeParentModal" title="关闭">✕</button>
+    </div>
+
+    <div id="parentGate">
+      <p class="modal-tip" id="gateTip">首次使用请先设置家长密码，之后只有输入密码才能改积分和奖品。</p>
+      <div class="gate-field">
+        <label for="parentPwd" id="parentPwdLabel">设置家长密码</label>
+        <input id="parentPwd" type="password" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="4-8 位数字">
+        <input id="parentPwd2" type="password" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="再输入一次密码">
+      </div>
+      <div class="gate-msg" id="gateMsg"></div>
+      <div class="modal-actions">
+        <button class="primary" id="unlockParentBtn">✅ 设置并进入</button>
+      </div>
+      <p class="modal-note">密码只保存在这台设备的浏览器里，不会上传。关闭窗口或页面刷新后会自动上锁。</p>
+    </div>
+
+    <div id="parentPanel" hidden>
+      <div class="parent-lockbar">
+        <span>🔓 已进入家长模式</span>
+        <button class="tiny-btn" id="lockParentBtn">🔒 锁定并退出</button>
+      </div>
+
+      <div class="parent-section">
+        <h3>⭐ 积分配置</h3>
+        <p class="modal-tip">设置孩子答对、答错和用提示时怎么加减星星。保存后立即生效。</p>
+        <div class="score-grid">
+          <label>答对一题基础星星<input id="scoreBase" type="number" min="1" max="10" step="1"></label>
+          <label>收服新精灵额外奖励<input id="scoreNew" type="number" min="0" max="5" step="1"></label>
+          <label>用提示后本题少得<input id="scoreHint" type="number" min="0" max="5" step="1"></label>
+          <label>答错一题扣星<input id="scoreWrong" type="number" min="0" max="5" step="1"></label>
+        </div>
+        <label class="check-row">
+          <input id="scoreCombo" type="checkbox"> 开启连击加成（3 / 5 / 8 连击分别 ×1.5 / ×2 / ×3）
+        </label>
+        <div class="modal-actions">
+          <button class="primary" id="saveScoreBtn">保存积分配置</button>
+          <button id="resetScoreBtn">恢复默认积分</button>
+        </div>
+      </div>
+
+      <div class="parent-section">
+        <h3>🎁 奖品配置</h3>
+        <p class="modal-tip">每行一个奖励：图标、名称、需要多少星。兑换后会出现"待兑现"，家长给完奖励再点"已给奖励"。</p>
+        <div id="rewardRows"></div>
+        <div class="modal-actions">
+          <button id="addRewardRow">＋ 加一个奖励</button>
+          <button class="primary" id="saveRewards">✅ 保存奖品</button>
+          <button id="resetRewards">恢复默认</button>
+        </div>
+      </div>
+
+      <div class="parent-section">
+        <h3>🔑 修改家长密码</h3>
+        <div class="gate-field">
+          <label for="oldParentPwd">当前密码</label>
+          <input id="oldParentPwd" type="password" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="输入当前密码">
+          <label for="newParentPwd1">新密码</label>
+          <input id="newParentPwd1" type="password" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="4-8 位数字">
+          <label for="newParentPwd2">再输入一次新密码</label>
+          <input id="newParentPwd2" type="password" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="确认新密码">
+        </div>
+        <div class="gate-msg" id="changePwdMsg"></div>
+        <div class="modal-actions">
+          <button id="changePwdBtn">修改密码</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+  <script src="js/polyfills.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/game.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/app.js"></script>
+
+</body>
+</html>
