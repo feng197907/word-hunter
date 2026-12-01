@@ -365,27 +365,41 @@ var CONFUSABLE = {
   y: "iu", z: "sx"
 };
 
+// 带空格或连字符的词（post office / twenty-third / hard-working）：
+// 非字母位自动占位，孩子只需要点字母
+function isLetterChar(ch) {
+  return /[a-z]/i.test(ch);
+}
+function answerLetters(en) {
+  var out = "";
+  var s = String(en || "");
+  for (var i = 0; i < s.length; i += 1) {
+    if (isLetterChar(s.charAt(i))) out += s.charAt(i);
+  }
+  return out;
+}
 // 干扰字母不再随机取 a-z：优先取「本册里长度相近的其他词的字母」和「形近字母」
 // 这样孩子必须真的记住拼写，而不是把答案的字母随便换个顺序
 function decoyPool(answer) {
   var pool = [];
+  var base = answerLetters(answer);
   var i;
   var k;
   for (i = 0; i < WORDS.length; i += 1) {
-    var w = WORDS[i].en;
-    if (!w || w === answer) continue;
-    if (Math.abs(w.length - answer.length) > 1) continue;
+    var w = answerLetters(WORDS[i].en);
+    if (!w || w === base) continue;
+    if (Math.abs(w.length - base.length) > 1) continue;
     for (k = 0; k < w.length; k += 1) pool.push(w.charAt(k));
   }
-  for (i = 0; i < answer.length; i += 1) {
-    var conf = CONFUSABLE[answer.charAt(i)];
+  for (i = 0; i < base.length; i += 1) {
+    var conf = CONFUSABLE[base.charAt(i)];
     if (!conf) continue;
     for (k = 0; k < conf.length; k += 1) pool.push(conf.charAt(k));
   }
   return shuffle(pool);
 }
 function makeTiles(answer, extra) {
-  var letters = answer.split("");
+  var letters = answerLetters(answer).split("");
   var pool = decoyPool(answer);
   var decoys = [];
   var i;
@@ -483,23 +497,35 @@ function render() {
   dailyPill.title = hasTask ? "今日任务进度：把家长勾选的题做完就算完成" : countsNow ? "今天的练习目标" : "这个题型不计入今日目标，换成勾选的题型才有进度";
   var hintText = state.hintMsg;
   if (!hintText && state.round === 1 && !isSentence && !isListen) {
-    hintText = "第一关送分：按顺序点 " + task.en.split("").join(" → ") + " 就能收服它！";
+    hintText = "第一关送分：按顺序点 " + answerLetters(task.en).split("").join(" → ") + " 就能收服它！";
   }
   document.getElementById("hintbox").textContent = hintText;
   var slots = document.getElementById("slots");
   slots.innerHTML = "";
+  var slotAnswer = task.en;
+  var letterI = 0;
   var _loop = function _loop(i) {
+    var ch = slotAnswer.charAt(i);
     var s = document.createElement("div");
+    if (!isLetterChar(ch)) {
+      // 空格 / 连字符：直接摆在原位，不用点
+      s.className = ch === "-" ? "slot fixed fixed-hyphen" : "slot fixed";
+      s.textContent = ch === " " ? "\u00a0" : ch;
+      s.title = "这一位不用点，自动填好";
+      slots.appendChild(s);
+      return;
+    }
+    var li = letterI;
     s.className = "slot";
-    if (i < state.picked.length) {
+    if (li < state.picked.length) {
       s.classList.add("filled");
-      s.textContent = state.tiles[state.picked[i]].ch;
+      s.textContent = state.tiles[state.picked[li]].ch;
       s.title = "点一下退回这个字母";
       s.addEventListener("click", function () {
-        return undoAt(i);
+        return undoAt(li);
       });
-    } else if (i === state.picked.length) {
-      if (i === state.badPos) {
+    } else if (li === state.picked.length) {
+      if (li === state.badPos) {
         s.classList.add("bad");
         s.innerHTML = '<span class="ghost">?</span>';
       } else {
@@ -508,8 +534,9 @@ function render() {
     }
     slots.appendChild(s);
   };
-  for (var i = 0; i < task.en.length; i++) {
+  for (var i = 0; i < slotAnswer.length; i++) {
     _loop(i);
+    if (isLetterChar(slotAnswer.charAt(i))) letterI += 1;
   }
   var box = document.getElementById("letters");
   box.innerHTML = "";
@@ -708,7 +735,7 @@ function pick(id) {
   t.used = true;
   state.picked.push(id);
   render();
-  if (state.picked.length === currentTask().en.length) {
+  if (state.picked.length === answerLetters(currentTask().en).length) {
     state.locked = true;
     setTimeout(check, 220);
   }
@@ -733,7 +760,7 @@ function check() {
       return x.id === id;
     }).ch;
   }).join("");
-  if (typed === task.en) {
+  if (typed === answerLetters(task.en)) {
     var rec = state.caught[task.key] || {
       times: 0,
       lastRound: -20
@@ -804,7 +831,8 @@ function check() {
   } else {
     // 逐位比对：定位到第一个拼错的字母，只退回它和它后面的，不整词清空
     var pos = 0;
-    while (pos < typed.length && pos < task.en.length && typed.charAt(pos) === task.en.charAt(pos)) pos += 1;
+    var ansLetters = answerLetters(task.en);
+    while (pos < typed.length && pos < ansLetters.length && typed.charAt(pos) === ansLetters.charAt(pos)) pos += 1;
     state.badPos = pos;
     state.locked = false;
     var back = state.picked.splice(pos, state.picked.length - pos);
@@ -842,7 +870,7 @@ function giveHint() {
   if (state.locked) return;
   var task = currentTask();
   var pos = state.picked.length;
-  var ch = task.en[pos];
+  var ch = answerLetters(task.en).charAt(pos);
   if (!ch) return;
   var target = state.tiles.find(function (t) {
     return !t.used && t.ch === ch;
