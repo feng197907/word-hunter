@@ -3,6 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- 发音接口（百度/有道）会看 Referer，带外站 Referer 会返回空音频，这里统一不发 -->
+<meta name="referrer" content="no-referrer">
 <title>单词猎手 · Word Hunter</title>
   <style>
   :root {
@@ -7043,6 +7045,42 @@ if ("speechSynthesis" in window) {
   document.addEventListener("mousedown", ttUnlock, true);
 }
 var TT_AUDIO = null;
+var TT_LAST_TEXT = null;
+// 播放彻底失败时的提示：把"被浏览器拦了"和"声音/网络有问题"分开说，别让人瞎猜
+function ttFail(err) {
+  if (err && err.name === "NotAllowedError") {
+    if (!TT_WARNED) {
+      TT_WARNED = true;
+      toast("浏览器拦了自动播放：右键标签页看看是否静音，点一下页面我再放一次", "oops");
+    }
+    ttRetryOnGesture();
+    return;
+  }
+  if (TT_WARNED) return;
+  TT_WARNED = true;
+  toast("没听到声音？检查一下系统音量，或换个网络再试", "oops");
+}
+// 下次点击/触摸时自动补播一次，避免"点了一次没声就再也点不出来"
+function ttRetryOnGesture() {
+  var once = function (evt) {
+    document.removeEventListener("click", once, true);
+    document.removeEventListener("touchstart", once, true);
+    // 点的是"听一听"按钮本身：按钮自己会读，别叠着放两遍
+    var el = evt && evt.target;
+    while (el && el !== document.body) {
+      if (el.id === "listenBtn") return;
+      el = el.parentNode;
+    }
+    if (!TT_LAST_TEXT) return;
+    var t = TT_LAST_TEXT;
+    TT_WARNED = false;
+    setTimeout(function () {
+      speak(t, true);
+    }, 0);
+  };
+  document.addEventListener("click", once, true);
+  document.addEventListener("touchstart", once, true);
+}
 // 兜底发音：本地语音引擎不出声时，直接播在线音频
 function ttSpeakFallback(str, onFail) {
   if (!str) return false;
@@ -7054,32 +7092,75 @@ function ttSpeakFallback(str, onFail) {
       } catch (e0) {}
       TT_AUDIO = null;
     }
-    var a = new Audio("https://dict.youdao.com/dictvoice?type=2&audio=" + encodeURIComponent(str));
-    TT_AUDIO = a;
-    a.volume = 1;
-    var p = a.play();
-    if (p && typeof p.catch === "function") {
-      p.catch(function () {
-        if (typeof onFail === "function") {
-          onFail();
-          return;
-        }
-        if (!TT_WARNED) {
-          TT_WARNED = true;
-          toast("没听到声音？检查一下系统音量，或装一个英文语音包", "oops");
-        }
-      });
-    }
+    ttPlayQueue(ttAudioUrls(str), 0, onFail);
     return true;
   } catch (e) {
     return false;
   }
 }
+// 要读的文本先洗干净：下划线换成目标词、压掉多余空格、去掉标点前的空格
+function ttCleanText(s) {
+  var t = s === undefined || s === null ? "" : String(s);
+  t = t.replace(/_+/g, " ");
+  t = t.replace(/\s+/g, " ");
+  t = t.replace(/\s+([,.!?;:])/g, "$1");
+  t = t.trim();
+  return t;
+}
+// 发音源队列：整句走百度（有道对随便一句常返回 500），单词走有道词典音（更准）
+function ttAudioUrls(text) {
+  var t = ttCleanText(text);
+  if (!t) return [];
+  var enc = encodeURIComponent(t);
+  var youdao = "https://dict.youdao.com/dictvoice?type=2&audio=" + enc;
+  var baidu = "https://fanyi.baidu.com/gettts?lan=en&text=" + enc + "&spd=3&source=web";
+  var isSentence = t.indexOf(" ") >= 0;
+  return isSentence ? [baidu, youdao] : [youdao, baidu];
+}
+function ttPlayQueue(urls, i, onFail) {
+  if (i >= urls.length) {
+    if (typeof onFail === "function") onFail();
+    return;
+  }
+  var done = false;
+  var a;
+  try {
+    a = new Audio(urls[i]);
+  } catch (e) {
+    ttPlayQueue(urls, i + 1, onFail);
+    return;
+  }
+  TT_AUDIO = a;
+  a.volume = 1;
+  var next = function () {
+    if (done) return;
+    done = true;
+    ttPlayQueue(urls, i + 1, onFail);
+  };
+  var stop = function (err) {
+    if (done) return;
+    done = true;
+    if (typeof onFail === "function") onFail(err);
+  };
+  a.onerror = next;
+  var p = a.play();
+  if (p && typeof p.catch === "function") {
+    p.catch(function (err) {
+      // 被自动播放策略拦住时换源也没用，直接交给上层提示
+      if (err && err.name === "NotAllowedError") {
+        stop(err);
+        return;
+      }
+      next();
+    });
+  }
+}
 function speak(text, quiet) {
   var str = text === undefined || text === null ? "" : String(text);
   if (!str) return false;
+  TT_LAST_TEXT = str;
   if (!("speechSynthesis" in window) || typeof SpeechSynthesisUtterance === "undefined") {
-    if (ttSpeakFallback(str)) return true;
+    if (ttSpeakFallback(str, ttFail)) return true;
     if (!quiet && !TT_WARNED) {
       TT_WARNED = true;
       toast("这个浏览器不支持朗读，换 Chrome / Edge 试试", "oops");
@@ -7091,7 +7172,11 @@ function speak(text, quiet) {
   // 是网络音色，国内请求不到 Google TTS，队列一直挂着，不报错也不出声）。
   // 这种情况直接播在线音频；音频也放不出来，再退回合成器试一次。
   if (TT_VOICES.length && !ttHasUsableVoice()) {
-    if (ttSpeakFallback(str, function () {
+    if (ttSpeakFallback(str, function (err) {
+      if (err && err.name === "NotAllowedError") {
+        ttFail(err);
+        return;
+      }
       ttSpeakSynth(str, quiet);
     })) return true;
   }
@@ -7116,11 +7201,8 @@ function ttSpeakSynth(str, quiet) {
       try {
         synth.cancel();
       } catch (e1) {}
-      ttSpeakFallback(str, function () {
-        if (!quiet && !TT_WARNED) {
-          TT_WARNED = true;
-          toast("没听到声音？检查一下系统音量，或装一个英文语音包", "oops");
-        }
+      ttSpeakFallback(str, function (err) {
+        if (!quiet) ttFail(err);
       });
     };
     var play = function () {

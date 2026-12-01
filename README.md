@@ -132,9 +132,11 @@ npm run build
 ## 朗读与发音
 
 - 只用**本地合成**的音色（`localService !== false` 的英文音色）。Chrome 在国区常见的 `Google US English` 是**网络音色**，要向 Google 的 TTS 服务取音频，国内请求不到，表现就是"点了没声、也不报错，队列一直挂着"——这是本机实测出的根因（22 个音色里只有 3 个本地中文音色，英文全是网络音色）。
-- 没有本地英文音色时，直接在点击当下播在线音频 `dict.youdao.com/dictvoice?type=2`（美音），不等合成器。
+- 没有本地英文音色时，直接在点击当下播在线音频，不等合成器。
+- **发音源分工**（`ttAudioUrls`）：单词走 `dict.youdao.com/dictvoice?type=2`（词典录音，最准）；整句走 `fanyi.baidu.com/gettts`（有道对任意句子常返回 `500 returned null audio`，实测"Nice to see you apple."必挂，"I like playing football." 才过，不能靠）。每类都带备用源，一个失败自动换下一个。
+- 页头加了 `<meta name="referrer" content="no-referrer">`：百度的发音接口带外站 Referer 会返回 0 字节空音频。
 - 有本地音色时才走 `speechSynthesis`：启动时缓存音色列表、`cancel()` 后隔 60ms 再播、`paused` 先 `resume()`；1 秒还没开口就判为"假播放"，切在线音频。
-- 在线音频也放不出来（断网）时才弹一次提示（`TT_WARNED` 保证只提示一次）。
+- 播不出来时按原因给不同提示（`ttFail`）：被自动播放策略拦（`NotAllowedError`）提示取消静音，并在下一次点击时自动补播一次；其余情况提示查音量/网络。
 - 想让发音离线、更跟手：给系统装一个英语语音包（Windows：设置 → 时间和语言 → 语言 → 添加英语 → 语音），装完重开浏览器就会走本地合成。
 
 ## 阅读闯关
