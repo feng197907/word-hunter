@@ -142,6 +142,157 @@ function fillDailyInputs() {
   document.getElementById("dailyUseWord").checked = !!SCORE.dailyWord;
   document.getElementById("dailyUseSentence").checked = !!SCORE.dailySentence;
 }
+/* 每日任务：家长在词库/句库里勾选具体内容，孩子端只练勾的这些 */
+var taskWordList = document.getElementById("taskWordList");
+var taskSentenceList = document.getElementById("taskSentenceList");
+var taskCountEl = document.getElementById("taskCount");
+function taskEditorStats() {
+  var w = 0;
+  var s = 0;
+  for (var i = 0; i < WORDS.length; i += 1) {
+    if (TASK.words.indexOf(WORDS[i].en) >= 0) w += 1;
+  }
+  for (var j = 0; j < SENTENCES.length; j += 1) {
+    if (TASK.sentences.indexOf(SENTENCES[j].text) >= 0) s += 1;
+  }
+  return {
+    w: w,
+    s: s,
+    total: w + s
+  };
+}
+function updateTaskCount() {
+  var st = taskEditorStats();
+  taskCountEl.textContent = "已选 " + st.w + " 个单词 · " + st.s + " 个句子，共 " + st.total + " 题";
+  taskCountEl.classList.toggle("none", st.total === 0);
+}
+function toggleTaskWord(en, btn) {
+  var i = TASK.words.indexOf(en);
+  if (i >= 0) {
+    TASK.words.splice(i, 1);
+    btn.classList.remove("on");
+  } else {
+    TASK.words.push(en);
+    btn.classList.add("on");
+  }
+  updateTaskCount();
+}
+function toggleTaskSent(text, row) {
+  var i = TASK.sentences.indexOf(text);
+  var on;
+  if (i >= 0) {
+    TASK.sentences.splice(i, 1);
+    on = false;
+  } else {
+    TASK.sentences.push(text);
+    on = true;
+  }
+  row.classList.toggle("on", on);
+  var tick = row.querySelector(".tk");
+  if (tick) tick.textContent = on ? "✓" : "";
+  updateTaskCount();
+}
+function renderTaskEditor() {
+  if (!taskWordList || !taskSentenceList) return;
+  // 词库/句库改过之后，清单里已经不存在的内容自动剔除
+  TASK.words = TASK.words.filter(function (en) {
+    return findWordIndex(en) >= 0;
+  });
+  TASK.sentences = TASK.sentences.filter(function (t) {
+    return findSentenceIndex(t) >= 0;
+  });
+  taskWordList.innerHTML = "";
+  WORDS.forEach(function (w) {
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "task-chip" + (TASK.words.indexOf(w.en) >= 0 ? " on" : "");
+    btn.textContent = w.en + (w.zh ? " " + w.zh : "");
+    btn.title = w.en + (w.zh ? " · " + w.zh : "");
+    btn.addEventListener("click", function () {
+      toggleTaskWord(w.en, btn);
+    });
+    taskWordList.appendChild(btn);
+  });
+  var wordHint = document.getElementById("taskWordHint");
+  if (wordHint) wordHint.textContent = WORDS.length ? "共 " + WORDS.length + " 个，点一下选中" : "这一册还没有单词";
+  taskSentenceList.innerHTML = "";
+  SENTENCES.forEach(function (s) {
+    var on = TASK.sentences.indexOf(s.text) >= 0;
+    var row = document.createElement("button");
+    row.type = "button";
+    row.className = "task-sent" + (on ? " on" : "");
+    var full = s.text.replace("___", s.answer);
+    row.innerHTML = '<span class="tk">' + (on ? "✓" : "") + "</span>" + '<span class="st">' + esc(full) + (s.zh ? "<em>" + esc(s.zh) + "</em>" : "") + "</span>";
+    row.addEventListener("click", function () {
+      toggleTaskSent(s.text, row);
+    });
+    taskSentenceList.appendChild(row);
+  });
+  var sentHint = document.getElementById("taskSentHint");
+  if (sentHint) sentHint.textContent = SENTENCES.length ? "共 " + SENTENCES.length + " 句，点一下选中" : "这一册还没有句子";
+  updateTaskCount();
+}
+// 保存清单后统一收尾：清掉已不在清单里的完成记录，退出任务模式，重渲染孩子端
+function applyTaskChange() {
+  TASK.words = TASK.words.filter(function (en) {
+    return findWordIndex(en) >= 0;
+  });
+  TASK.sentences = TASK.sentences.filter(function (t) {
+    return findSentenceIndex(t) >= 0;
+  });
+  TASK.savedAt = Date.now();
+  persistTask();
+  var keep = [];
+  var items = taskItems();
+  for (var i = 0; i < items.length; i += 1) {
+    if (state.taskDone.indexOf(items[i].key) >= 0) keep.push(items[i].key);
+  }
+  state.taskDone = keep;
+  state.taskMode = false;
+  state.taskQueue = [];
+  state.taskSkipUsed = [];
+  if (!taskActive()) state.taskFinishedDate = "";
+  save();
+  render();
+  renderTaskEditor();
+}
+function saveTaskConfig() {
+  if (!parentUnlocked) {
+    toast("请先解锁家长模式", "oops");
+    return;
+  }
+  applyTaskChange();
+  var st = taskEditorStats();
+  if (!st.total) {
+    toast("还没勾任何内容，孩子端会回到按数量达标", "oops");
+    return;
+  }
+  toast("今日任务已保存：" + st.w + " 个单词 + " + st.s + " 个句子，共 " + st.total + " 题", "good");
+}
+function clearTaskConfig() {
+  if (!parentUnlocked) {
+    toast("请先解锁家长模式", "oops");
+    return;
+  }
+  TASK.words = [];
+  TASK.sentences = [];
+  applyTaskChange();
+  toast("已清空今日任务，回到按数量达标", "good");
+}
+function selectAllWords(on) {
+  TASK.words = [];
+  if (on) {
+    for (var i = 0; i < WORDS.length; i += 1) TASK.words.push(WORDS[i].en);
+  }
+  renderTaskEditor();
+}
+function selectAllSentences(on) {
+  TASK.sentences = [];
+  if (on) {
+    for (var i = 0; i < SENTENCES.length; i += 1) TASK.sentences.push(SENTENCES[i].text);
+  }
+  renderTaskEditor();
+}
 function fillPushInputs() {
   document.getElementById("pushEnabled").checked = !!PUSH.enabled;
   document.getElementById("pushChannel").value = PUSH.channel === "pushplus" ? "pushplus" : "serverchan";
@@ -162,6 +313,7 @@ function showParentPanel() {
   parentModalTitle.textContent = "🔓 家长管理（已解锁）";
   fillScoreInputs();
   fillDailyInputs();
+  renderTaskEditor();
   fillPushInputs();
   renderRewardRowsForEdit();
   updateParentButton();
@@ -420,6 +572,20 @@ document.getElementById("unlockParentBtn").addEventListener("click", unlockParen
 document.getElementById("saveScoreBtn").addEventListener("click", saveScoreConfig);
 document.getElementById("resetScoreBtn").addEventListener("click", resetScoreConfig);
 document.getElementById("saveDailyBtn").addEventListener("click", saveDailyConfig);
+document.getElementById("saveTaskBtn").addEventListener("click", saveTaskConfig);
+document.getElementById("clearTaskBtn").addEventListener("click", clearTaskConfig);
+document.getElementById("taskAllWords").addEventListener("click", function () {
+  return selectAllWords(true);
+});
+document.getElementById("taskNoWords").addEventListener("click", function () {
+  return selectAllWords(false);
+});
+document.getElementById("taskAllSents").addEventListener("click", function () {
+  return selectAllSentences(true);
+});
+document.getElementById("taskNoSents").addEventListener("click", function () {
+  return selectAllSentences(false);
+});
 document.getElementById("savePushBtn").addEventListener("click", savePushConfig);
 document.getElementById("testPushBtn").addEventListener("click", testPush);
 document.getElementById("addRewardRow").addEventListener("click", function () {

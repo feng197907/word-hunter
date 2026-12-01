@@ -33,11 +33,24 @@ function topMissWords(n) {
 function buildDailyReport() {
   var d = new Date();
   var lines = [];
+  var items = taskItems();
+  var taskNum = items.length;
+  var taskDoneNum = taskDoneCount();
+  var taskOk = taskNum > 0 && taskDoneNum >= taskNum;
   lines.push("日期：" + (d.getMonth() + 1) + "月" + d.getDate() + "日 " + pad2(d.getHours()) + ":" + pad2(d.getMinutes()));
   lines.push("教材：" + (TEXTBOOKS[state.book] ? TEXTBOOKS[state.book].label : state.book));
   lines.push("");
   lines.push("今日练习：单词 " + state.dailyWords + " 个 · 句子 " + state.dailySentences + " 句");
-  lines.push("目标进度：" + state.dailyCount + " / " + SCORE.dailyGoal + "（" + dailyScopeText() + "）");
+  if (taskNum) {
+    var wc = 0;
+    var sc = 0;
+    for (var t = 0; t < items.length; t += 1) {
+      if (items[t].kind === "sentence") sc += 1;else wc += 1;
+    }
+    lines.push("今日任务：" + taskDoneNum + " / " + taskNum + " 题（" + wc + " 词 · " + sc + " 句）" + (taskOk ? " · 全部完成 ✅" : ""));
+  } else {
+    lines.push("目标进度：" + state.dailyCount + " / " + SCORE.dailyGoal + "（" + dailyScopeText() + "）");
+  }
   lines.push("获得星星：+" + state.dailyStars + " ⭐（累计 " + state.stars + "）");
   lines.push("最高连击：" + state.dailyBest + " 连");
   if (state.dailyNew > 0) lines.push("新收服精灵：" + state.dailyNew + " 只");
@@ -48,9 +61,9 @@ function buildDailyReport() {
     lines.push("要多练：" + parts.join("、"));
   }
   lines.push("");
-  lines.push("—— 单词猎手 · 孩子已完成今日目标 ——");
+  lines.push(taskOk ? "—— 单词猎手 · 今日任务全部完成 ——" : "—— 单词猎手 · 孩子已完成今日目标 ——");
   return {
-    title: "🎯 单词猎手 · 今日目标达成",
+    title: taskOk ? "🎯 单词猎手 · 今日任务完成" : "🎯 单词猎手 · 今日目标达成",
     text: lines.join("\n")
   };
 }

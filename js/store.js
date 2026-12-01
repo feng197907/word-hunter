@@ -304,3 +304,121 @@ function loadWords() {
     // 词库损坏时回退内置词库
   }
 }
+
+// 每日任务：家长从当前册的词库/句库里勾选具体内容，孩子点「完成当日任务」逐题做完
+// 清单按册存，切换教材各管各的；单词存 en，句子存挖空后的模板文本（两者都是稳定标识）
+var TASK_KEY = "wordHunter_task_v1";
+var TASK = {
+  words: [],
+  sentences: [],
+  savedAt: 0
+};
+function taskStoreKey() {
+  return TASK_KEY + "_" + (state.book || "4上");
+}
+function loadTask() {
+  TASK = {
+    words: [],
+    sentences: [],
+    savedAt: 0
+  };
+  try {
+    var raw = localStorage.getItem(taskStoreKey());
+    if (!raw) return;
+    var d = JSON.parse(raw);
+    if (!d || typeof d !== "object") return;
+    TASK.words = Array.isArray(d.words) ? d.words.filter(function (w) {
+      return typeof w === "string" && w.length > 0;
+    }) : [];
+    TASK.sentences = Array.isArray(d.sentences) ? d.sentences.filter(function (s) {
+      return typeof s === "string" && s.length > 0;
+    }) : [];
+    TASK.savedAt = d.savedAt || 0;
+  } catch (e) {
+    TASK = {
+      words: [],
+      sentences: [],
+      savedAt: 0
+    };
+  }
+}
+function persistTask() {
+  try {
+    localStorage.setItem(taskStoreKey(), JSON.stringify(TASK));
+  } catch (e) {
+    // 存储不可用时本次会话仍生效
+  }
+}
+
+// 清单里的词句可能已经被家长从词库删掉，出题前按现有词库过滤一遍
+function taskItems() {
+  var out = [];
+  var i;
+  var j;
+  for (i = 0; i < TASK.words.length; i += 1) {
+    for (j = 0; j < WORDS.length; j += 1) {
+      if (WORDS[j].en === TASK.words[i]) {
+        out.push({
+          kind: "word",
+          key: "w:" + WORDS[j].en,
+          en: WORDS[j].en,
+          zh: WORDS[j].zh,
+          emoji: WORDS[j].emoji
+        });
+        break;
+      }
+    }
+  }
+  for (i = 0; i < TASK.sentences.length; i += 1) {
+    for (j = 0; j < SENTENCES.length; j += 1) {
+      if (SENTENCES[j].text === TASK.sentences[i]) {
+        out.push({
+          kind: "sentence",
+          key: "s:" + SENTENCES[j].text,
+          text: SENTENCES[j].text,
+          answer: SENTENCES[j].answer
+        });
+        break;
+      }
+    }
+  }
+  return out;
+}
+function taskActive() {
+  return TASK.words.length > 0 || TASK.sentences.length > 0;
+}
+function findWordIndex(en) {
+  for (var i = 0; i < WORDS.length; i += 1) {
+    if (WORDS[i].en === en) return i;
+  }
+  return -1;
+}
+function findSentenceIndex(text) {
+  for (var i = 0; i < SENTENCES.length; i += 1) {
+    if (SENTENCES[i].text === text) return i;
+  }
+  return -1;
+}
+// 队列里存的是 key，出题时要还原成词库/句库里的下标
+function itemByKey(key) {
+  var k = String(key || "");
+  if (k.slice(0, 2) === "w:") {
+    var wi = findWordIndex(k.slice(2));
+    if (wi < 0) return null;
+    return {
+      kind: "word",
+      key: k,
+      idx: wi
+    };
+  }
+  if (k.slice(0, 2) === "s:") {
+    var si = findSentenceIndex(k.slice(2));
+    if (si < 0) return null;
+    return {
+      kind: "sentence",
+      key: k,
+      idx: si
+    };
+  }
+  return null;
+}

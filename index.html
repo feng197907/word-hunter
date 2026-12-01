@@ -22,6 +22,15 @@
     </div>
   </header>
 
+  <div class="task-banner" id="taskBanner" hidden>
+    <div class="tb-main">
+      <div class="tb-title" id="taskBannerTitle">📋 今日任务</div>
+      <div class="tb-sub" id="taskBannerSub">共 0 题</div>
+      <div class="tb-bar"><i id="taskBarFill"></i></div>
+    </div>
+    <button class="tb-go" id="taskGoBtn">▶️ 完成当日任务</button>
+  </div>
+
   <div class="card game-card" id="gameCard">
     <div class="top-row">
       <div class="prompt" id="prompt">第 1 关 · 拼出它的英文名字，收服这只小精灵</div>
@@ -67,7 +76,7 @@
 <div class="daily-overlay" id="dailyDone" hidden>
   <div class="daily-card">
     <div class="daily-emoji">🎉</div>
-    <h2>今天的目标完成啦！</h2>
+    <h2 id="dailyDoneTitle">今天的目标完成啦！</h2>
     <p id="dailyDoneText">精灵们都记住你了。</p>
     <div class="daily-stats" id="dailyStats"></div>
     <div class="daily-actions">
@@ -170,19 +179,44 @@
       </div>
 
       <div class="parent-section">
-        <h3>🎯 每日目标</h3>
-        <p class="modal-tip">孩子完成多少个就算今天达标。只有勾选的题型计入进度；没勾的题型照常出题、照常给星星，只是不推进目标。</p>
-        <label class="check-row">
-          <input id="dailyUseWord" type="checkbox"> 单词题计入（听写模式也算单词）
-        </label>
-        <label class="check-row">
-          <input id="dailyUseSentence" type="checkbox"> 句子填空题计入
-        </label>
-        <div class="score-grid">
-          <label>每天完成多少个<input id="scoreDaily" type="number" min="3" max="40" step="1"></label>
+        <h3>🎯 每日任务</h3>
+        <p class="modal-tip">在下面的词库和句库里勾选今天要练的内容。孩子在首页点「▶️ 完成当日任务」，就只练你勾的这几题，全部做完自动把成绩发到你微信。</p>
+        <div class="task-toolbar">
+          <span class="task-count" id="taskCount">已选 0 题</span>
+          <button class="tiny-btn" id="taskAllWords">全选单词</button>
+          <button class="tiny-btn" id="taskNoWords">清空单词</button>
+          <button class="tiny-btn" id="taskAllSents">全选句子</button>
+          <button class="tiny-btn" id="taskNoSents">清空句子</button>
+        </div>
+        <div class="task-group">
+          <div class="task-group-head">单词 <small id="taskWordHint"></small></div>
+          <div class="task-chips" id="taskWordList"></div>
+        </div>
+        <div class="task-group">
+          <div class="task-group-head">句子 <small id="taskSentHint"></small></div>
+          <div class="task-sents" id="taskSentenceList"></div>
         </div>
         <div class="modal-actions">
-          <button class="primary" id="saveDailyBtn">保存每日目标</button>
+          <button class="primary" id="saveTaskBtn">✅ 保存今日任务</button>
+          <button id="clearTaskBtn">清空今日任务</button>
+        </div>
+        <p class="modal-note">任务清单按册保存，换教材不会串。今天做完后，明天同一份清单自动重置、再做一遍；想换内容随时回来改。</p>
+
+        <div class="task-fallback">
+          <div class="task-fallback-head">一个都没勾时：按数量达标</div>
+          <p class="modal-tip">上面没勾任何内容时，孩子端退回"练够多少个算完成"的老规则，自由出题。</p>
+          <div class="score-grid">
+            <label>每天完成多少个<input id="scoreDaily" type="number" min="3" max="40" step="1"></label>
+          </div>
+          <label class="check-row">
+            <input id="dailyUseWord" type="checkbox"> 单词题计入（听写模式也算单词）
+          </label>
+          <label class="check-row">
+            <input id="dailyUseSentence" type="checkbox"> 句子填空题计入
+          </label>
+          <div class="modal-actions">
+            <button id="saveDailyBtn">保存数量目标</button>
+          </div>
         </div>
       </div>
 

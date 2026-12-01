@@ -338,6 +338,79 @@
     border-radius: 8px; padding: 6px 10px; font-size: 12px; font-weight: 700; cursor: pointer;
   }
   .mode-bar button.active { background: var(--surface); color: var(--brand-deep); box-shadow: 0 1px 3px rgba(27,36,64,.10); }
+  /* 任务模式下题型由家长勾选的清单决定，切换栏收起 */
+  .mode-bar.gone { display: none; }
+
+  /* 今日任务入口条：孩子一眼能看到今天还剩几题 */
+  .task-banner {
+    display: flex; align-items: center; gap: 14px;
+    margin-bottom: 14px; padding: 12px 14px;
+    border: 1px solid var(--cyan); border-radius: 16px;
+    background: linear-gradient(180deg, var(--surface), var(--cyan-soft));
+    box-shadow: 0 6px 18px rgba(2,132,199,.10);
+  }
+  .task-banner[hidden] { display: none; }
+  .task-banner.on {
+    border-color: var(--brand); background: linear-gradient(180deg, #fff, var(--brand-soft));
+    box-shadow: 0 6px 18px rgba(79,70,229,.14);
+  }
+  .task-banner.finished { border-color: var(--mint); background: linear-gradient(180deg, #fff, var(--mint-soft)); box-shadow: 0 6px 18px rgba(16,185,129,.12); }
+  .tb-main { flex: 1; min-width: 0; }
+  .tb-title { font-size: 14px; font-weight: 800; color: var(--ink); }
+  .tb-sub { margin-top: 2px; font-size: 12px; font-weight: 600; color: var(--ink-2); }
+  .tb-bar { height: 6px; margin-top: 8px; border-radius: 999px; background: rgba(27,36,64,.08); overflow: hidden; }
+  .tb-bar i { display: block; height: 100%; width: 0; border-radius: 999px; background: linear-gradient(90deg, var(--cyan), var(--brand)); transition: width .35s var(--ease-out); }
+  .task-banner.finished .tb-bar i { background: linear-gradient(90deg, var(--mint), var(--mint-deep)); }
+  .tb-go {
+    flex: 0 0 auto; min-height: 44px; padding: 0 16px; border-radius: 12px;
+    border: 1px solid var(--brand-deep); background: linear-gradient(180deg, #6366F1, var(--brand)); color: #fff;
+    font-size: 13px; font-weight: 800; cursor: pointer; box-shadow: 0 3px 0 var(--brand-deep); white-space: nowrap;
+    font-family: var(--font);
+  }
+  .tb-go:hover { filter: brightness(1.05); }
+  .tb-go:active { transform: translateY(1px); box-shadow: 0 2px 0 var(--brand-deep); }
+
+  /* 家长面板：每日任务勾选 */
+  .task-toolbar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 4px 0 10px; }
+  .task-count { flex: 1 1 100%; margin-right: 0; }
+  .task-count { font-size: 12px; font-weight: 800; color: var(--mint-deep); }
+  .task-toolbar .tiny-btn { flex: 0 0 auto; }
+  .task-count.none { color: var(--ink-2); }
+  .task-group { margin-bottom: 12px; }
+  .task-group-head { font-size: 12px; font-weight: 800; color: var(--ink-2); margin-bottom: 6px; }
+  .task-group-head small { font-weight: 600; color: var(--ink-3); }
+  .task-chips {
+    display: flex; flex-wrap: wrap; gap: 6px; max-height: 190px; overflow: auto;
+    padding: 8px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2);
+  }
+  .task-chip {
+    border: 1px solid var(--line); background: var(--surface); color: var(--ink-2);
+    border-radius: 999px; padding: 7px 11px; font-size: 12px; font-weight: 700; cursor: pointer;
+    font-family: var(--font); line-height: 1.3;
+  }
+  .task-chip.on { border-color: var(--brand); background: var(--brand-soft); color: var(--brand-deep); }
+  .task-chip:active { transform: translateY(1px); }
+  .task-sents {
+    display: flex; flex-direction: column; gap: 6px; max-height: 220px; overflow: auto;
+    padding: 8px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2);
+  }
+  .task-sent {
+    display: flex; align-items: flex-start; gap: 8px; text-align: left;
+    border: 1px solid var(--line); background: var(--surface); border-radius: 10px;
+    padding: 8px 10px; font-size: 12px; font-weight: 600; color: var(--ink-2);
+    cursor: pointer; font-family: var(--font);
+  }
+  .task-sent.on { border-color: var(--brand); background: var(--brand-soft); color: var(--brand-deep); }
+  .task-sent .tk {
+    flex: 0 0 18px; width: 18px; height: 18px; border-radius: 5px; border: 1px solid var(--line);
+    background: var(--surface); display: inline-flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 800; line-height: 1; margin-top: 1px;
+  }
+  .task-sent.on .tk { border-color: var(--brand); background: var(--brand); color: #fff; }
+  .task-sent .st { flex: 1; min-width: 0; line-height: 1.5; overflow-wrap: anywhere; }
+  .task-sent .st em { display: block; font-style: normal; font-weight: 500; color: var(--ink-3); font-size: 11px; margin-top: 2px; }
+  .task-fallback { margin-top: 14px; padding: 12px; border: 1px dashed var(--line); border-radius: 12px; background: var(--surface-2); }
+  .task-fallback-head { font-size: 12px; font-weight: 800; color: var(--ink-2); margin-bottom: 6px; }
   .sentence-text { font-size: 20px !important; font-weight: 700; letter-spacing: .01em !important; line-height: 1.55; color: var(--ink); }
   .blank {
     display: inline-block; min-width: 62px; padding: 0 8px 2px; margin: 0 2px;
@@ -480,6 +553,9 @@
     .stat-row { font-size: 12px; }
     .daily-share button { min-height: 44px; font-size: 12px; }
     .parent-lockbar { font-size: 12px; }
+    .task-banner { flex-direction: column; align-items: stretch; gap: 10px; padding: 12px; }
+    .tb-go { width: 100%; }
+    .task-chips, .task-sents { max-height: 160px; }
     .toast { bottom: 16px; font-size: 14px; padding: 10px 14px; border-radius: 14px; }
     .section-title { font-size: 16px; }
   }

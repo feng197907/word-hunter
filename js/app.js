@@ -13,6 +13,7 @@ try {
 initBookSelect();
 loadWords();
 loadSentences();
+loadTask();
 loadScore();
 loadRewards();
 loadPush();

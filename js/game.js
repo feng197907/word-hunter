@@ -30,7 +30,15 @@ var state = {
   sentenceIdx: -1,
   skipWarmup: false,
   book: "4上",
-  caughtByBook: {}
+  caughtByBook: {},
+  // 今日任务：家长勾选的清单，孩子一题一题做完
+  taskMode: false,
+  taskQueue: [],
+  taskDone: [],
+  taskTotalCount: 0,
+  taskDate: "",
+  taskFinishedDate: "",
+  taskSkipUsed: []
 };
 function load() {
   try {
@@ -51,6 +59,13 @@ function load() {
     state.dailyNew = data.dailyNew || 0;
     state.dailyBest = data.dailyBest || 0;
     state.dailyPushed = data.dailyPushed || "";
+    state.taskDone = Array.isArray(data.taskDone) ? data.taskDone : [];
+    state.taskQueue = Array.isArray(data.taskQueue) ? data.taskQueue : [];
+    state.taskTotalCount = data.taskTotalCount || 0;
+    state.taskDate = data.taskDate || "";
+    state.taskFinishedDate = data.taskFinishedDate || "";
+    state.taskSkipUsed = Array.isArray(data.taskSkipUsed) ? data.taskSkipUsed : [];
+    state.taskMode = false; // 刷新后回到自由练习，孩子点任务按钮再继续
     state.mode = data.mode || "word";
     state.skipWarmup = !!data.skipWarmup || state.mode !== "word";
     state.book = TEXTBOOKS[data.book] ? data.book : "4上";
@@ -85,6 +100,12 @@ function save() {
       dailyNew: state.dailyNew,
       dailyBest: state.dailyBest,
       dailyPushed: state.dailyPushed,
+      taskDone: state.taskDone,
+      taskQueue: state.taskQueue,
+      taskTotalCount: state.taskTotalCount,
+      taskDate: state.taskDate,
+      taskFinishedDate: state.taskFinishedDate,
+      taskSkipUsed: state.taskSkipUsed,
       mode: state.mode,
       skipWarmup: state.skipWarmup,
       book: state.book
@@ -112,6 +133,13 @@ function syncDaily() {
     state.dailyNew = 0;
     state.dailyBest = 0;
     state.dailyPushed = "";
+    // 任务清单本身保留（家长不用每天重设），但今天的完成记录清零，明天重新做一遍
+    state.taskDone = [];
+    state.taskQueue = [];
+    state.taskSkipUsed = [];
+    state.taskDate = t;
+    state.taskMode = false;
+    state.taskFinishedDate = "";
   }
 }
 
@@ -128,6 +156,11 @@ function switchBook(key) {
   SENTENCES = TEXTBOOKS[key].sentences.slice();
   loadWords(); // 加载该册自定义词库（若有）
   loadSentences();
+  loadTask(); // 任务清单也按册走
+  state.taskMode = false;
+  state.taskQueue = [];
+  state.taskDone = [];
+  state.taskSkipUsed = [];
   document.getElementById("bookSelect").value = key;
   try {
     localStorage.setItem(BOOK_KEY, key);
@@ -204,7 +237,86 @@ function warmupIndex() {
   return state.warmupOrder[state.round % state.warmupOrder.length];
 }
 
+// 今日任务：清单里还没做完的题（按家长勾选顺序）
+function taskPendingItems() {
+  var items = taskItems();
+  var out = [];
+  for (var i = 0; i < items.length; i += 1) {
+    if (state.taskDone.indexOf(items[i].key) < 0) out.push(items[i]);
+  }
+  return out;
+}
+function taskDoneCount() {
+  var items = taskItems();
+  var n = 0;
+  for (var i = 0; i < items.length; i += 1) {
+    if (state.taskDone.indexOf(items[i].key) >= 0) n += 1;
+  }
+  return n;
+}
+function taskAllFinished() {
+  var items = taskItems();
+  return items.length > 0 && taskDoneCount() >= items.length;
+}
+// 当前这一题在任务清单里的 key（单词用 w:，句子用 s:）
+function currentRoundKey() {
+  if (state.kind === "sentence") {
+    var s = SENTENCES[state.sentenceIdx];
+    return s ? "s:" + s.text : "";
+  }
+  var w = WORDS[state.idx];
+  return w ? "w:" + w.en : "";
+}
+function startTask() {
+  syncDaily();
+  var pending = taskPendingItems();
+  if (!pending.length) {
+    if (taskAllFinished()) toast("今天的任务已经做完啦，明天再来 ✨", "good");else {
+      toast("家长还没勾今日任务，先去「家长管理 → 每日任务」选几题", "oops");
+      openParentModal();
+    }
+    return;
+  }
+  var shuffled = shuffle(pending);
+  var keys = [];
+  for (var i = 0; i < shuffled.length; i += 1) keys.push(shuffled[i].key);
+  state.taskMode = true;
+  state.taskQueue = keys;
+  state.taskTotalCount = taskItems().length;
+  state.taskDate = todayKey();
+  state.skipWarmup = true;
+  state.round = 0;
+  state.combo = 0;
+  save();
+  newRound();
+  toast("今日任务开始：共 " + keys.length + " 题，做完就完成啦", "good");
+}
+function exitTask() {
+  state.taskMode = false;
+  state.taskQueue = [];
+  state.round = 0;
+  state.combo = 0;
+  save();
+  newRound();
+  toast("已退出今日任务，随便练练吧", "good");
+}
+
 function pickNext() {
+  // 今日任务模式：严格按家长勾选的清单出题，做完一题从队列里去掉一题
+  if (state.taskMode) {
+    while (state.taskQueue.length) {
+      var item = itemByKey(state.taskQueue[0]);
+      if (!item) {
+        state.taskQueue.shift(); // 这个词/句已经被家长从词库删掉了，直接跳过
+        continue;
+      }
+      return {
+        kind: item.kind,
+        idx: item.idx
+      };
+    }
+    state.taskMode = false; // 队列空了就退回自由练习，别把孩子卡在空题上
+  }
   // 前 3 关为单词热身：随机抽 3 个，但保证第一次一定赢；切换过题型后立即按新题型出题
   if (state.round < 3 && !state.skipWarmup) return {
     kind: "word",
@@ -295,7 +407,7 @@ function newRound() {
   state.idx = next.idx;
   if (next.kind === "sentence") state.sentenceIdx = next.idx;
   state.round++;
-  var warmup = state.round <= 3;
+  var warmup = !state.taskMode && state.round <= 3;
   var extra = warmup ? 0 : Math.min(3, 1 + Math.floor((state.round - 3) / 8));
   state.tiles = makeTiles(currentTask().en, extra);
   state.picked = [];
@@ -317,9 +429,17 @@ function render() {
   document.getElementById("modeBar").querySelectorAll("button").forEach(function (b) {
     b.classList.toggle("active", b.getAttribute("data-mode") === state.mode);
   });
+  // 任务模式下题型由家长勾选决定，隐藏题型切换栏，省得孩子把任务做乱
+  document.getElementById("modeBar").classList.toggle("gone", state.taskMode);
   var promptText;
-  if (isSentence) promptText = "补全句子，拼出空格里的词";else if (isListen) promptText = "只听读音，拼出这个单词";else if (state.round <= 3) promptText = "先热个身，拼出来就行";else promptText = "拼出它的英文名字，收服这只小精灵";
-  document.getElementById("prompt").textContent = "第 " + state.round + " 关 · " + promptText;
+  if (isSentence) promptText = "补全句子，拼出空格里的词";else if (isListen) promptText = "只听读音，拼出这个单词";else if (state.round <= 3 && !state.skipWarmup) promptText = "先热个身，拼出来就行";else promptText = "拼出它的英文名字，收服这只小精灵";
+  if (state.taskMode) {
+    var finishTotal = Math.max(taskItems().length, taskDoneCount() + state.taskQueue.length);
+    var finishPos = Math.min(taskDoneCount() + 1, finishTotal);
+    document.getElementById("prompt").textContent = "📋 今日任务 · 第 " + finishPos + " / " + finishTotal + " 题";
+  } else {
+    document.getElementById("prompt").textContent = "第 " + state.round + " 关 · " + promptText;
+  }
   document.getElementById("creatureFace").textContent = isListen ? "🎧" : task.emoji;
   var zhWord = document.getElementById("zhWord");
   var sentText = document.getElementById("sentenceText");
@@ -349,14 +469,18 @@ function render() {
   document.getElementById("starCount").textContent = state.stars;
   document.getElementById("comboCount").textContent = state.combo;
   document.getElementById("comboPill").classList.toggle("hot", state.combo >= 3);
-  document.getElementById("dailyCount").textContent = state.dailyCount;
-  document.getElementById("dailyGoal").textContent = SCORE.dailyGoal;
+  // 有任务清单时，右上角进度直接显示任务进度（做完勾选的题就算完成）
+  var hasTask = taskActive();
+  var taskDoneN = taskDoneCount();
+  var taskTotalN = taskItems().length;
+  document.getElementById("dailyCount").textContent = hasTask ? taskDoneN : state.dailyCount;
+  document.getElementById("dailyGoal").textContent = hasTask ? taskTotalN : SCORE.dailyGoal;
   var dailyPill = document.getElementById("dailyPill");
-  dailyPill.classList.toggle("done", state.dailyDone);
+  dailyPill.classList.toggle("done", hasTask ? taskDoneN >= taskTotalN : state.dailyDone);
   // 当前题型没被家长勾选时，进度不会动，得让孩子看得见原因
   var countsNow = isSentence ? SCORE.dailySentence : SCORE.dailyWord;
-  dailyPill.classList.toggle("off", !countsNow && !state.dailyDone);
-  dailyPill.title = countsNow ? "今天的练习目标" : "这个题型不计入今日目标，换成勾选的题型才有进度";
+  dailyPill.classList.toggle("off", !hasTask && !countsNow && !state.dailyDone);
+  dailyPill.title = hasTask ? "今日任务进度：把家长勾选的题做完就算完成" : countsNow ? "今天的练习目标" : "这个题型不计入今日目标，换成勾选的题型才有进度";
   var hintText = state.hintMsg;
   if (!hintText && state.round === 1 && !isSentence && !isListen) {
     hintText = "第一关送分：按顺序点 " + task.en.split("").join(" → ") + " 就能收服它！";
@@ -400,13 +524,25 @@ function render() {
     box.appendChild(b);
   });
   // 跳过的词：连续跳 2 次后锁住「换一只」，必须拼完才能过
-  var skipRec = state.caught[task.key];
-  var skipLocked = !!(skipRec && skipRec.skips >= 2);
   var skipBtn = document.getElementById("skipBtn");
-  skipBtn.disabled = skipLocked;
-  skipBtn.textContent = skipLocked ? "🔒 跑不掉了" : "⏭️ 换一只";
+  if (state.taskMode) {
+    // 任务清单必须做完：实在卡住只能「先放一放」一次，这道题会被排到队尾
+    var skipKey = currentRoundKey();
+    var usedSkip = state.taskSkipUsed.indexOf(skipKey) >= 0;
+    var lastOne = state.taskQueue.length <= 1;
+    skipBtn.disabled = usedSkip || lastOne;
+    skipBtn.textContent = lastOne ? "🔒 最后一题" : usedSkip ? "🔒 放过了" : "⏭️ 先放一放";
+    skipBtn.title = lastOne ? "这是今日任务的最后一题，拼完就完成啦" : usedSkip ? "这道题已经放过一次，这次要拼完" : "想不出来可以先放到最后";
+  } else {
+    var skipRec = state.caught[task.key];
+    var skipLocked = !!(skipRec && skipRec.skips >= 2);
+    skipBtn.disabled = skipLocked;
+    skipBtn.textContent = skipLocked ? "🔒 跑不掉了" : "⏭️ 换一只";
+    skipBtn.title = "";
+  }
   renderAlbum();
   renderRewards();
+  renderTaskBanner();
 }
 function renderAlbum() {
   var album = document.getElementById("album");
@@ -489,6 +625,45 @@ function renderRewards() {
     hist.appendChild(row);
   });
 }
+// 首页任务入口条：家长没勾任务时整条隐藏，勾了就一直是孩子看得见的"今日待办"
+function renderTaskBanner() {
+  var el = document.getElementById("taskBanner");
+  if (!el) return;
+  var items = taskItems();
+  if (!items.length) {
+    el.hidden = true;
+    return;
+  }
+  el.hidden = false;
+  var total = items.length;
+  var done = taskDoneCount();
+  var wCount = 0;
+  var sCount = 0;
+  for (var i = 0; i < items.length; i += 1) {
+    if (items[i].kind === "sentence") sCount += 1;else wCount += 1;
+  }
+  var finished = done >= total;
+  var pct = total ? Math.round(done * 100 / total) : 0;
+  var titleEl = document.getElementById("taskBannerTitle");
+  var subEl = document.getElementById("taskBannerSub");
+  var barEl = document.getElementById("taskBarFill");
+  var goBtn = document.getElementById("taskGoBtn");
+  if (state.taskMode) {
+    titleEl.textContent = "📋 今日任务进行中";
+    subEl.textContent = "已完成 " + done + " / " + total + " 题 · 坚持一下就到啦";
+  } else if (finished) {
+    titleEl.textContent = "🎉 今日任务已完成";
+    subEl.textContent = "共 " + total + " 题（" + wCount + " 词 · " + sCount + " 句）· 明天再来";
+  } else {
+    titleEl.textContent = "📋 今日任务";
+    subEl.textContent = "共 " + total + " 题（" + wCount + " 词 · " + sCount + " 句），做完自动发成绩";
+  }
+  if (barEl) barEl.style.width = pct + "%";
+  el.classList.toggle("on", !!state.taskMode);
+  el.classList.toggle("finished", finished);
+  if (state.taskMode) goBtn.textContent = "⏸ 先退出";else if (finished) goBtn.textContent = "✨ 已做完";else if (done > 0) goBtn.textContent = "▶️ 继续做 · 还剩 " + (total - done);else goBtn.textContent = "▶️ 完成当日任务";
+}
+
 function esc(s) {
   return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
     return {
@@ -586,8 +761,36 @@ function check() {
     if (isNew) state.dailyNew += 1;
     if (sentenceTask) state.dailySentences += 1;else state.dailyWords += 1;
     if (countsToday) state.dailyCount += 1;
-    var goalReached = !state.dailyDone && SCORE.dailyGoal > 0 && state.dailyCount >= SCORE.dailyGoal;
-    if (goalReached) state.dailyDone = true;
+    // 任务清单：答对一题就划掉一题，清单全部做完才算完成
+    var roundKey = currentRoundKey();
+    var inTaskList = false;
+    if (taskActive() && roundKey) {
+      var listItems = taskItems();
+      for (var li = 0; li < listItems.length; li += 1) {
+        if (listItems[li].key === roundKey) {
+          inTaskList = true;
+          break;
+        }
+      }
+    }
+    if (inTaskList && state.taskDone.indexOf(roundKey) < 0) state.taskDone.push(roundKey);
+    if (state.taskMode && roundKey) {
+      var qi = state.taskQueue.indexOf(roundKey);
+      if (qi >= 0) state.taskQueue.splice(qi, 1);
+    }
+    var goalReached = false;
+    if (taskActive()) {
+      if (taskAllFinished() && !state.dailyDone) {
+        state.dailyDone = true;
+        state.taskFinishedDate = state.dailyDate;
+        state.taskMode = false;
+        state.taskQueue = [];
+        goalReached = true;
+      }
+    } else if (!state.dailyDone && SCORE.dailyGoal > 0 && state.dailyCount >= SCORE.dailyGoal) {
+      state.dailyDone = true;
+      goalReached = true;
+    }
     save();
     render();
     document.getElementById("creatureFace").classList.remove("pop");
@@ -689,6 +892,20 @@ document.getElementById("resetBtn").addEventListener("click", function () {
 });
 document.getElementById("skipBtn").addEventListener("click", function () {
   if (state.locked) return;
+  // 任务模式：只能"先放一放"，把这道题排到队尾，不能跳过不做
+  if (state.taskMode) {
+    var tkey = currentRoundKey();
+    if (state.taskQueue.length <= 1 || state.taskSkipUsed.indexOf(tkey) >= 0) return;
+    state.taskSkipUsed.push(tkey);
+    var ti = state.taskQueue.indexOf(tkey);
+    if (ti >= 0) state.taskQueue.splice(ti, 1);
+    state.taskQueue.push(tkey);
+    state.combo = 0;
+    save();
+    toast("先放一放，这道题待会儿再拼 ⏭️");
+    newRound();
+    return;
+  }
   var task = currentTask();
   var rec = state.caught[task.key] || { times: 0, lastRound: -20, misses: 0 };
   if ((rec.skips || 0) >= 2) return; // 已锁：必须拼完
@@ -707,6 +924,10 @@ var lastReport = null;
 
 function renderDailyStats() {
   var rows = [];
+  if (taskActive()) {
+    var items = taskItems();
+    rows.push(["今日任务", taskDoneCount() + " / " + items.length + " 题"]);
+  }
   rows.push(["今日练习", "单词 " + state.dailyWords + " 个 · 句子 " + state.dailySentences + " 句"]);
   rows.push(["获得星星", "+" + state.dailyStars + " ⭐"]);
   rows.push(["最高连击", state.dailyBest + " 连"]);
@@ -748,8 +969,22 @@ function pushDailyReport(auto) {
 }
 
 function showDailyDone() {
+  var viaTask = taskActive() && taskAllFinished();
   lastReport = buildDailyReport();
-  document.getElementById("dailyDoneText").textContent = "今天拼对 " + state.dailyCount + " 个（" + dailyScopeText() + "），目标完成。精灵们都记住你了。";
+  var titleEl = document.getElementById("dailyDoneTitle");
+  if (titleEl) titleEl.textContent = viaTask ? "今天的任务全部做完啦！" : "今天的目标完成啦！";
+  var textEl = document.getElementById("dailyDoneText");
+  if (viaTask) {
+    var items = taskItems();
+    var wNum = 0;
+    var sNum = 0;
+    for (var i = 0; i < items.length; i += 1) {
+      if (items[i].kind === "sentence") sNum += 1;else wNum += 1;
+    }
+    textEl.textContent = "家长勾的 " + items.length + " 题（" + wNum + " 个单词 · " + sNum + " 个句子）全部练完了。精灵们都记住你了。";
+  } else {
+    textEl.textContent = "今天拼对 " + state.dailyCount + " 个（" + dailyScopeText() + "），目标完成。精灵们都记住你了。";
+  }
   renderDailyStats();
   var msg = document.getElementById("dailyPushMsg");
   if (msg) {
@@ -764,6 +999,17 @@ function showDailyDone() {
 }
 document.getElementById("dailyContinue").addEventListener("click", function () {
   dailyDoneEl.hidden = true;
+});
+document.getElementById("taskGoBtn").addEventListener("click", function () {
+  if (state.taskMode) {
+    exitTask();
+    return;
+  }
+  if (taskAllFinished()) {
+    toast("今天的任务已经做完啦，明天再来 ✨", "good");
+    return;
+  }
+  startTask();
 });
 document.getElementById("dailyRest").addEventListener("click", function () {
   dailyDoneEl.hidden = true;
