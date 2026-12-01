@@ -100,12 +100,95 @@ function verifyParentPin(pin) {
   var data = readParentPin();
   return !!(data && pinDigest(pin, data.salt) === data.hash);
 }
+function writeParentPin(data) {
+  localStorage.setItem(PARENT_KEY, JSON.stringify(data));
+}
 function setParentPin(pin) {
+  var old = readParentPin();
   var salt = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
-  localStorage.setItem(PARENT_KEY, JSON.stringify({
+  var data = {
     salt: salt,
     hash: pinDigest(pin, salt)
-  }));
+  };
+  // 改密码不影响找回码：已生成过的继续有效
+  if (old && old.recSalt && old.recHash) {
+    data.recSalt = old.recSalt;
+    data.recHash = old.recHash;
+    data.recAt = old.recAt || 0;
+  }
+  writeParentPin(data);
+}
+
+/* ---------- 找回码：忘记密码时的唯一自救通道 ---------- */
+// 去掉容易看错的 0/O/1/I，8 位约 1.1 万亿种组合
+var REC_ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
+var REC_LEN = 8;
+var REC_MAX_FAIL = 5;
+var REC_LOCK_MS = 10 * 60 * 1000;
+function makeRecoveryCode() {
+  var out = "";
+  for (var i = 0; i < REC_LEN; i += 1) {
+    out += REC_ALPHABET.charAt(Math.floor(Math.random() * REC_ALPHABET.length));
+  }
+  return out;
+}
+function formatRecoveryCode(code) {
+  var c = String(code || "");
+  return c.length === REC_LEN ? c.slice(0, 4) + "-" + c.slice(4) : c;
+}
+function normalizeRecoveryCode(input) {
+  return String(input || "").toUpperCase().replace(/[^0-9A-Z]/g, "");
+}
+function setRecoveryCode(code) {
+  var data = readParentPin();
+  if (!data) return false;
+  var salt = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  data.recSalt = salt;
+  data.recHash = pinDigest(code, salt);
+  data.recAt = Date.now();
+  data.recFails = 0;
+  data.recUntil = 0;
+  writeParentPin(data);
+  return true;
+}
+function hasRecoveryCode() {
+  var data = readParentPin();
+  return !!(data && data.recSalt && data.recHash);
+}
+function recoveryCodeAt() {
+  var data = readParentPin();
+  return data && data.recAt ? data.recAt : 0;
+}
+function recoveryLockLeft() {
+  var data = readParentPin();
+  if (!data || !data.recUntil) return 0;
+  var left = data.recUntil - Date.now();
+  return left > 0 ? left : 0;
+}
+function verifyRecoveryCode(code) {
+  var data = readParentPin();
+  var c = normalizeRecoveryCode(code);
+  if (!data || !data.recSalt || c.length !== REC_LEN) return false;
+  return pinDigest(c, data.recSalt) === data.recHash;
+}
+// 连错 5 次锁 10 分钟，防孩子拿着键盘乱试
+function noteRecoveryFail() {
+  var data = readParentPin();
+  if (!data) return 0;
+  data.recFails = (data.recFails || 0) + 1;
+  if (data.recFails >= REC_MAX_FAIL) {
+    data.recUntil = Date.now() + REC_LOCK_MS;
+    data.recFails = 0;
+  }
+  writeParentPin(data);
+  return recoveryLockLeft();
+}
+function clearRecoveryFail() {
+  var data = readParentPin();
+  if (!data || (!data.recFails && !data.recUntil)) return;
+  data.recFails = 0;
+  data.recUntil = 0;
+  writeParentPin(data);
 }
 function isValidPin(pin) {
   return /^\d{4,8}$/.test(String(pin || ""));

@@ -151,7 +151,56 @@
       <div class="modal-actions">
         <button class="primary" id="unlockParentBtn">✅ 设置并进入</button>
       </div>
+      <button class="gate-link" id="forgotBtn" hidden>忘记密码？用找回码重置</button>
       <p class="modal-note">密码只保存在这台设备的浏览器里，不会上传。关闭窗口或页面刷新后会自动上锁。</p>
+    </div>
+
+    <div id="parentRecover" hidden>
+      <p class="modal-tip">找回码是设置密码时生成的那串 8 位码，只在这台设备的浏览器里有效。</p>
+      <div id="recStep1">
+        <div class="gate-field">
+          <label for="recCode">找回码</label>
+          <input id="recCode" type="text" maxlength="9" autocomplete="off" placeholder="XXXX-XXXX，字母不分大小写">
+        </div>
+        <div class="gate-msg" id="recMsg"></div>
+        <div class="modal-actions">
+          <button class="primary" id="recVerifyBtn">验证找回码</button>
+          <button id="recBackBtn">← 返回密码登录</button>
+        </div>
+      </div>
+      <div id="recStep2" hidden>
+        <p class="rec-ok">✅ 找回码正确，设置一个新密码</p>
+        <div class="gate-field">
+          <label for="recNew1">新密码</label>
+          <input id="recNew1" type="password" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="4-8 位数字">
+          <label for="recNew2">再输入一次</label>
+          <input id="recNew2" type="password" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="确认新密码">
+        </div>
+        <div class="gate-msg" id="recMsg2"></div>
+        <div class="modal-actions">
+          <button class="primary" id="recSaveBtn">保存新密码并进入</button>
+        </div>
+      </div>
+      <button class="gate-link gate-link-warn" id="recFallbackBtn">连找回码也没有？重置家长模式</button>
+      <div id="recFallback" hidden>
+        <p class="modal-tip">只能重置家长模式：清掉家长密码，积分规则、奖品、每日任务恢复默认；孩子的星星和已收服的精灵不受影响。确认请在下框输入 <code>重置家长</code>。</p>
+        <div class="gate-field">
+          <input id="recResetWord" type="text" autocomplete="off" placeholder="输入：重置家长">
+        </div>
+        <div class="gate-msg" id="recResetMsg"></div>
+        <div class="modal-actions">
+          <button id="recResetBtn">确认重置家长模式</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="recCard" hidden>
+      <p class="modal-tip" id="recCardTip">这串码只显示这一次，请抄在纸上或截图保存。忘记密码时只能靠它。</p>
+      <div class="rec-code-big" id="recCardCode">--------</div>
+      <div class="modal-actions">
+        <button id="recCardCopy">📋 复制找回码</button>
+        <button class="primary" id="recCardDone">我已抄好，继续</button>
+      </div>
     </div>
 
     <div id="parentPanel" hidden>
@@ -258,7 +307,15 @@
       </div>
 
       <div class="parent-section">
-        <h3>🔑 修改家长密码</h3>
+        <h3>🔑 密码与找回码</h3>
+        <div class="rec-box" id="recBox">
+          <div class="rec-box-line">
+            <span class="rec-box-label">找回码</span>
+            <span class="rec-box-state" id="recBoxState">还没设置</span>
+          </div>
+          <button class="tiny-btn" id="recGenBtn">生成新的找回码</button>
+        </div>
+        <p class="modal-tip">忘记密码时用它重置。为了安全，码只在生成时显示一次，这里存的是摘要、看不到原文；重新生成后旧码立即失效。</p>
         <div class="gate-field">
           <label for="oldParentPwd">当前密码</label>
           <input id="oldParentPwd" type="password" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="输入当前密码">

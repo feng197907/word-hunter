@@ -245,6 +245,35 @@
   .gate-field input:focus { outline: none; border-color: var(--brand-deep); box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--brand-deep); }
   .gate-msg { min-height: 20px; font-size: 12px; font-weight: 700; color: var(--coral-deep); }
   .modal-note { margin: 12px 0 0; font-size: 12px; font-weight: 500; color: var(--ink-2); line-height: 1.6; }
+  /* 找回密码 */
+  .gate-link {
+    display: inline-block; margin-top: 12px; padding: 4px 2px; border: 0; background: none;
+    font-family: var(--font); font-size: 13px; font-weight: 700; color: var(--brand-deep);
+    text-decoration: underline; text-underline-offset: 3px; cursor: pointer;
+  }
+  .gate-link:hover { color: var(--brand); }
+  .gate-link-warn { color: var(--ink-2); font-weight: 600; font-size: 12px; }
+  .rec-ok {
+    margin: 6px 0 10px; padding: 8px 10px; border-radius: 10px;
+    background: var(--mint-soft); border: 1px solid var(--mint);
+    font-size: 13px; font-weight: 800; color: var(--mint-deep);
+  }
+  .rec-code-big {
+    margin: 6px 0 4px; padding: 16px 12px; text-align: center;
+    background: var(--brand-soft); border: 1px dashed var(--brand); border-radius: 14px;
+    font-size: 24px; font-weight: 800; letter-spacing: .16em;
+    color: var(--brand-deep); word-break: break-all;
+  }
+  .rec-box {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    background: var(--surface-2); border: 1px solid var(--line); border-radius: 12px;
+    padding: 10px 12px; margin: 2px 0 10px;
+  }
+  .rec-box-line { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .rec-box-label { font-size: 12px; font-weight: 800; color: var(--ink-2); }
+  .rec-box-state { font-size: 13px; font-weight: 800; color: var(--ink-2); }
+  .rec-box-state.ok { color: var(--mint-deep); }
+  .rec-box-state.warn { color: var(--coral-deep); }
   .parent-lockbar {
     display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
     background: var(--mint-soft); border: 1px solid var(--mint); border-radius: 12px;

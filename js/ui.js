@@ -86,6 +86,23 @@ var gateMsg = document.getElementById("gateMsg");
 var gateTip = document.getElementById("gateTip");
 var parentPwdLabel = document.getElementById("parentPwdLabel");
 var unlockParentBtn = document.getElementById("unlockParentBtn");
+/* 找回密码相关 */
+var parentRecover = document.getElementById("parentRecover");
+var recStep1 = document.getElementById("recStep1");
+var recStep2 = document.getElementById("recStep2");
+var recCodeInput = document.getElementById("recCode");
+var recMsg = document.getElementById("recMsg");
+var recMsg2 = document.getElementById("recMsg2");
+var recNew1 = document.getElementById("recNew1");
+var recNew2 = document.getElementById("recNew2");
+var recCard = document.getElementById("recCard");
+var recCardCode = document.getElementById("recCardCode");
+var recCardTip = document.getElementById("recCardTip");
+var recFallback = document.getElementById("recFallback");
+var recResetWord = document.getElementById("recResetWord");
+var recResetMsg = document.getElementById("recResetMsg");
+var forgotBtn = document.getElementById("forgotBtn");
+var recCardReturn = "gate";
 var rewardRows = document.getElementById("rewardRows");
 function loadRewards() {
   try {
@@ -120,6 +137,7 @@ function refreshParentGate() {
   parentPwdLabel.textContent = has ? "家长密码" : "设置家长密码";
   parentPwd2.hidden = has;
   unlockParentBtn.textContent = has ? "🔓 解锁配置" : "✅ 设置并进入";
+  forgotBtn.hidden = !has;
   parentPwd.value = "";
   parentPwd2.value = "";
   gateMsg.textContent = "";
@@ -128,7 +146,170 @@ function refreshParentGate() {
 function showGate() {
   parentGate.hidden = false;
   parentPanel.hidden = true;
+  parentRecover.hidden = true;
+  recCard.hidden = true;
   parentModalTitle.textContent = "🔒 家长管理";
+}
+
+/* ---------- 找回密码：找回码 / 兜底重置 ---------- */
+function showRecoverView() {
+  var left = recoveryLockLeft();
+  parentGate.hidden = true;
+  recCard.hidden = true;
+  parentRecover.hidden = false;
+  recStep1.hidden = false;
+  recStep2.hidden = true;
+  recFallback.hidden = true;
+  recCodeInput.value = "";
+  recMsg.textContent = "";
+  recMsg2.textContent = "";
+  recResetWord.value = "";
+  recResetMsg.textContent = "";
+  parentModalTitle.textContent = "🔑 找回家长密码";
+  if (!hasRecoveryCode()) {
+    recMsg.textContent = "这台设备还没生成过找回码，只能用下面的「重置家长模式」。";
+  } else if (left > 0) {
+    recMsg.textContent = "试错次数太多了，" + Math.ceil(left / 60000) + " 分钟后再试。";
+  }
+  setTimeout(function () {
+    try {
+      recCodeInput.focus();
+    } catch (e) {}
+  }, 0);
+}
+function showRecoveryCard(code, from) {
+  recCardReturn = from || "gate";
+  parentGate.hidden = true;
+  parentPanel.hidden = true;
+  parentRecover.hidden = true;
+  recCard.hidden = false;
+  recCardCode.textContent = formatRecoveryCode(code);
+  recCardTip.textContent = from === "panel" ? "新的找回码已生成，旧的立即失效。请抄下来或截图，关掉就看不到了。" : "这串码只在生成时显示一次，请抄在纸上或截图保存。忘记密码时只能靠它，关掉就看不到了。";
+  parentModalTitle.textContent = "🔑 请保存找回码";
+}
+function verifyRecoveryStep() {
+  var left = recoveryLockLeft();
+  if (left > 0) {
+    recMsg.textContent = "试错次数太多了，" + Math.ceil(left / 60000) + " 分钟后再试。";
+    return;
+  }
+  if (!hasRecoveryCode()) {
+    recMsg.textContent = "这台设备没有找回码记录，只能用下面的重置。";
+    return;
+  }
+  var code = normalizeRecoveryCode(recCodeInput.value);
+  if (code.length !== REC_LEN) {
+    recMsg.textContent = "找回码是 8 位（字母 + 数字），中间有没有横杠都行。";
+    recCodeInput.focus();
+    return;
+  }
+  if (!verifyRecoveryCode(code)) {
+    var wait = noteRecoveryFail();
+    recCodeInput.value = "";
+    recMsg.textContent = wait > 0 ? "连错 " + REC_MAX_FAIL + " 次，锁 10 分钟后再试。" : "找回码不对，再看看抄下来的那串。";
+    recCodeInput.focus();
+    return;
+  }
+  clearRecoveryFail();
+  recStep1.hidden = true;
+  recStep2.hidden = false;
+  recNew1.value = "";
+  recNew2.value = "";
+  recMsg2.textContent = "";
+  recNew1.focus();
+}
+function saveRecoveredPin() {
+  var p1 = recNew1.value.trim();
+  var p2 = recNew2.value.trim();
+  if (!isValidPin(p1)) {
+    recMsg2.textContent = "请输入 4-8 位数字密码。";
+    recNew1.focus();
+    return;
+  }
+  if (p1 !== p2) {
+    recMsg2.textContent = "两次输入的密码不一致。";
+    recNew2.focus();
+    return;
+  }
+  try {
+    setParentPin(p1);
+  } catch (e) {
+    recMsg2.textContent = "浏览器不允许保存密码，请检查隐私设置。";
+    return;
+  }
+  parentUnlocked = true;
+  recNew1.value = "";
+  recNew2.value = "";
+  recCodeInput.value = "";
+  showParentPanel();
+  toast("密码已重置，找回码保持不变", "good");
+}
+// 兜底：连找回码也没有，重置家长模式（清密码和配置，孩子的星星不受影响）
+function doResetParentMode() {
+  if (recResetWord.value.trim() !== "重置家长") {
+    recResetMsg.textContent = "请先在下框输入「重置家长」四个字。";
+    recResetWord.focus();
+    return;
+  }
+  var kill = [];
+  try {
+    localStorage.removeItem(PARENT_KEY);
+    localStorage.removeItem(SCORE_KEY);
+    localStorage.removeItem(REWARDS_KEY);
+    localStorage.removeItem(PUSH_KEY);
+    for (var i = 0; i < localStorage.length; i += 1) {
+      var k = localStorage.key(i);
+      if (k && k.indexOf(TASK_KEY) === 0) kill.push(k);
+    }
+    for (var j = 0; j < kill.length; j += 1) localStorage.removeItem(kill[j]);
+  } catch (e) {
+    recResetMsg.textContent = "浏览器不允许修改存储，请检查隐私设置。";
+    return;
+  }
+  SCORE = JSON.parse(JSON.stringify(DEFAULT_SCORE));
+  REWARDS = DEFAULT_REWARDS.slice();
+  PUSH = Object.assign({}, DEFAULT_PUSH);
+  loadTask();
+  state.taskMode = false;
+  state.taskQueue = [];
+  state.taskSkipUsed = [];
+  state.taskFinishedDate = "";
+  save();
+  parentUnlocked = false;
+  taskDirty = false;
+  render();
+  showGate();
+  refreshParentGate();
+  toast("家长模式已重置，请重新设置密码", "good");
+}
+function fillRecoveryBox() {
+  var stateEl = document.getElementById("recBoxState");
+  var genBtn = document.getElementById("recGenBtn");
+  if (hasRecoveryCode()) {
+    var at = recoveryCodeAt();
+    var d = at ? new Date(at) : new Date();
+    stateEl.textContent = "已设置（" + (d.getMonth() + 1) + "月" + d.getDate() + "日生成）";
+    stateEl.className = "rec-box-state ok";
+    genBtn.textContent = "重新生成";
+  } else {
+    stateEl.textContent = "还没设置，忘密码就只能重置";
+    stateEl.className = "rec-box-state warn";
+    genBtn.textContent = "生成找回码";
+  }
+}
+function genRecoveryCodeFromPanel() {
+  if (!parentUnlocked) {
+    toast("请先解锁家长模式", "oops");
+    return;
+  }
+  if (hasRecoveryCode() && !window.confirm("重新生成后，旧的找回码立即失效。确定要换一串新的吗？")) return;
+  var code = makeRecoveryCode();
+  if (!setRecoveryCode(code)) {
+    toast("生成失败，请刷新页面再试", "oops");
+    return;
+  }
+  fillRecoveryBox();
+  showRecoveryCard(code, "panel");
 }
 function fillScoreInputs() {
   document.getElementById("scoreBase").value = SCORE.base;
@@ -320,12 +501,15 @@ function renderRewardRowsForEdit() {
 }
 function showParentPanel() {
   parentGate.hidden = true;
+  parentRecover.hidden = true;
+  recCard.hidden = true;
   parentPanel.hidden = false;
   parentModalTitle.textContent = "🔓 家长管理（已解锁）";
   fillScoreInputs();
   fillDailyInputs();
   renderTaskEditor();
   fillPushInputs();
+  fillRecoveryBox();
   renderRewardRowsForEdit();
   updateParentButton();
 }
@@ -363,8 +547,21 @@ function unlockParent() {
     parentUnlocked = true;
     parentPwd.value = "";
     parentPwd2.value = "";
-    showParentPanel();
-    toast("家长密码已设置，已进入家长模式", "good");
+    // 首次设密码顺手生成找回码，逼家长当场抄下来，免得以后忘了没法救
+    var freshCode = makeRecoveryCode();
+    var codeOk = false;
+    try {
+      codeOk = setRecoveryCode(freshCode);
+    } catch (e2) {
+      codeOk = false;
+    }
+    if (codeOk) {
+      showRecoveryCard(freshCode, "gate");
+      toast("家长密码已设置，先把找回码记下来", "good");
+    } else {
+      showParentPanel();
+      toast("家长密码已设置，已进入家长模式", "good");
+    }
     return;
   }
   if (!verifyParentPin(pin)) {
@@ -383,9 +580,15 @@ function lockParent() {
   var unsavedTask = taskDirty;
   parentUnlocked = false;
   parentModal.hidden = true;
+  parentRecover.hidden = true;
+  recCard.hidden = true;
+  recFallback.hidden = true;
   parentPwd.value = "";
   parentPwd2.value = "";
   gateMsg.textContent = "";
+  if (recCodeInput) recCodeInput.value = "";
+  if (recResetWord) recResetWord.value = "";
+  if (recResetMsg) recResetMsg.textContent = "";
   document.getElementById("oldParentPwd").value = "";
   document.getElementById("newParentPwd1").value = "";
   document.getElementById("newParentPwd2").value = "";
@@ -593,6 +796,49 @@ parentModal.addEventListener("click", function (e) {
 });
 document.getElementById("lockParentBtn").addEventListener("click", lockParent);
 document.getElementById("unlockParentBtn").addEventListener("click", unlockParent);
+/* 找回密码入口与流程 */
+forgotBtn.addEventListener("click", showRecoverView);
+document.getElementById("recBackBtn").addEventListener("click", function () {
+  showGate();
+  refreshParentGate();
+});
+document.getElementById("recVerifyBtn").addEventListener("click", verifyRecoveryStep);
+document.getElementById("recSaveBtn").addEventListener("click", saveRecoveredPin);
+document.getElementById("recFallbackBtn").addEventListener("click", function () {
+  recFallback.hidden = !recFallback.hidden;
+  if (!recFallback.hidden) recResetWord.focus();
+});
+document.getElementById("recResetBtn").addEventListener("click", doResetParentMode);
+document.getElementById("recGenBtn").addEventListener("click", genRecoveryCodeFromPanel);
+document.getElementById("recCardCopy").addEventListener("click", function () {
+  if (copyText(recCardCode.textContent)) toast("找回码已复制，粘贴到备忘录里存好", "good");else toast("复制失败，请长按文字手动抄下", "oops");
+});
+document.getElementById("recCardDone").addEventListener("click", function () {
+  recCard.hidden = true;
+  if (recCardReturn === "panel" && parentUnlocked) {
+    parentPanel.hidden = false;
+    parentModalTitle.textContent = "🔓 家长管理（已解锁）";
+    fillRecoveryBox();
+    return;
+  }
+  if (parentUnlocked) {
+    showParentPanel();
+  } else {
+    showGate();
+    refreshParentGate();
+  }
+});
+[recCodeInput, recResetWord].forEach(function (input) {
+  input.addEventListener("keydown", function (e) {
+    if (e.key !== "Enter") return;
+    if (input === recCodeInput) verifyRecoveryStep();else doResetParentMode();
+  });
+});
+[recNew1, recNew2].forEach(function (input) {
+  input.addEventListener("keydown", function (e) {
+    if (e.key === "Enter") saveRecoveredPin();
+  });
+});
 [parentPwd, parentPwd2].forEach(function (input) {
   input.addEventListener("keydown", function (e) {
     if (e.key === "Enter") unlockParent();
