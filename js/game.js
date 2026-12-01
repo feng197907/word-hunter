@@ -3,12 +3,19 @@ var state = {
   stars: 0,
   combo: 0,
   bestCombo: 0,
+  // 连续天数：只要当天答对过一题就算来过；断了只归 1，不扣星星
+  streak: 0,
+  bestStreak: 0,
+  streakDate: "",
   caught: {},
   round: 0,
   idx: -1,
   picked: [],
-  hintUsed: false,
   hintCount: 0,
+  // 出题两段式：新词先认读（recognize），再进拼写（spell）
+  stage: "spell",
+  recogOpts: [],
+  recogTries: 0,
   wrongOnce: false,
   // 同一题错到第 3 次就直接给答案，别让孩子在一个词上耗到烦
   wrongCount: 0,
@@ -20,6 +27,7 @@ var state = {
   dailyDone: false,
   dailyWords: 0,
   dailySentences: 0,
+  dailyRead: 0,
   dailyStars: 0,
   dailyNew: 0,
   dailyBest: 0,
@@ -41,8 +49,9 @@ var state = {
   taskDate: "",
   taskFinishedDate: "",
   taskSkipUsed: [],
-  // 阅读闯关：记录已读完的篇目 id
-  readDone: {}
+  // 阅读闯关：readDone 记已读完的篇目，readRedo 记答错过、下次该重读的篇目
+  readDone: {},
+  readRedo: {}
 };
 function load() {
   try {
@@ -51,6 +60,9 @@ function load() {
     var data = JSON.parse(raw);
     state.stars = data.stars || 0;
     state.bestCombo = data.bestCombo || 0;
+    state.streak = data.streak || 0;
+    state.bestStreak = data.bestStreak || 0;
+    state.streakDate = data.streakDate || "";
     state.caught = data.caught || {};
     state.redeems = Array.isArray(data.redeems) ? data.redeems : [];
     state.totalEarned = data.totalEarned || 0;
@@ -59,6 +71,7 @@ function load() {
     state.dailyDone = !!data.dailyDone;
     state.dailyWords = data.dailyWords || 0;
     state.dailySentences = data.dailySentences || 0;
+    state.dailyRead = data.dailyRead || 0;
     state.dailyStars = data.dailyStars || 0;
     state.dailyNew = data.dailyNew || 0;
     state.dailyBest = data.dailyBest || 0;
@@ -70,6 +83,7 @@ function load() {
     state.taskFinishedDate = data.taskFinishedDate || "";
     state.taskSkipUsed = Array.isArray(data.taskSkipUsed) ? data.taskSkipUsed : [];
     state.readDone = data.readDone && _typeof(data.readDone) === "object" ? data.readDone : {};
+    state.readRedo = data.readRedo && _typeof(data.readRedo) === "object" ? data.readRedo : {};
     state.taskMode = false; // 刷新后回到自由练习，孩子点任务按钮再继续
     state.mode = data.mode || "word";
     state.skipWarmup = !!data.skipWarmup || state.mode !== "word";
@@ -93,6 +107,9 @@ function save() {
     localStorage.setItem(STORAGE_KEY, JSON.stringify({
       stars: state.stars,
       bestCombo: state.bestCombo,
+      streak: state.streak,
+      bestStreak: state.bestStreak,
+      streakDate: state.streakDate,
       caught: state.caught,
       redeems: state.redeems,
       totalEarned: state.totalEarned,
@@ -101,6 +118,7 @@ function save() {
       dailyDone: state.dailyDone,
       dailyWords: state.dailyWords,
       dailySentences: state.dailySentences,
+      dailyRead: state.dailyRead,
       dailyStars: state.dailyStars,
       dailyNew: state.dailyNew,
       dailyBest: state.dailyBest,
@@ -112,6 +130,7 @@ function save() {
       taskFinishedDate: state.taskFinishedDate,
       taskSkipUsed: state.taskSkipUsed,
       readDone: state.readDone,
+      readRedo: state.readRedo,
       mode: state.mode,
       skipWarmup: state.skipWarmup,
       book: state.book
@@ -127,14 +146,14 @@ function todayKey() {
   return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate();
 }
 // 每天零点后自动重置今日进度
-function syncDaily() {
-  var t = todayKey();
+function syncDaily() {  var t = todayKey();
   if (state.dailyDate !== t) {
     state.dailyDate = t;
     state.dailyCount = 0;
     state.dailyDone = false;
     state.dailyWords = 0;
     state.dailySentences = 0;
+    state.dailyRead = 0;
     state.dailyStars = 0;
     state.dailyNew = 0;
     state.dailyBest = 0;
@@ -147,6 +166,90 @@ function syncDaily() {
     state.taskMode = false;
     state.taskFinishedDate = "";
   }
+}
+// 推进今日目标的统一入口：拼写和阅读都从这里计数，
+// 免得两边各写一套"够了没有"的判定，出现一个完成、一个没完成
+function bumpDaily(step) {
+  var n = step > 0 ? step : 0;
+  if (!n) return false;
+  syncDaily();
+  state.dailyCount += n;
+  if (!state.dailyDone && SCORE.dailyGoal > 0 && state.dailyCount >= SCORE.dailyGoal) {
+    state.dailyDone = true;
+    return true;
+  }
+  return false;
+}
+
+// 连续天数：当天答对过一题就算"来过"。断签只把计数归 1，不扣星也不清图鉴，
+// 孩子请假一天回来还是能接着玩，惩罚感留给学校就够了
+function yesterdayKey() {
+  var d = new Date(Date.now() - 86400000);
+  return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate();
+}
+function touchStreak() {
+  var t = todayKey();
+  if (state.streakDate === t) return;
+  var kept = state.streakDate === yesterdayKey();
+  state.streak = kept ? (state.streak || 0) + 1 : 1;
+  state.streakDate = t;
+  if (state.streak > (state.bestStreak || 0)) state.bestStreak = state.streak;
+  if (state.streak >= 2) toast("📆 已经连着来 " + state.streak + " 天了", "good");
+}
+function renderStreak() {
+  var el = document.getElementById("streakCount");
+  if (!el) return;
+  el.textContent = String(state.streak || 0);
+  var pill = document.getElementById("streakPill");
+  if (pill) pill.title = "连续练习天数（今天来过就算）· 最长 " + (state.bestStreak || 0) + " 天";
+}
+
+// 音效：单文件要能离线打开，所以不引任何音频文件，用振荡器现场合成三声短音。
+// 答对一声上行、答错一声下行、连击升级多一个高音，比只有文字提示更容易被记住
+var SFX_CTX = null;
+var SFX_MUTED = false;
+var SFX_KEY = "wordHunter_sfx_v1";
+function loadSfx() {
+  try {
+    SFX_MUTED = localStorage.getItem(SFX_KEY) === "off";
+  } catch (e) {}
+}
+function toggleSfx() {
+  SFX_MUTED = !SFX_MUTED;
+  try {
+    localStorage.setItem(SFX_KEY, SFX_MUTED ? "off" : "on");
+  } catch (e) {}
+  var btn = document.getElementById("sfxToggle");
+  if (btn) {
+    btn.textContent = SFX_MUTED ? "🔇" : "🔔";
+    btn.title = SFX_MUTED ? "音效已关，点一下打开" : "音效已开，点一下静音";
+  }
+  if (!SFX_MUTED) sfx("ok");
+}
+function sfx(kind) {
+  if (SFX_MUTED) return;
+  try {
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    if (!SFX_CTX) SFX_CTX = new AC();
+    if (SFX_CTX.state === "suspended" && SFX_CTX.resume) SFX_CTX.resume();
+    var notes = kind === "no" ? [300, 210] : kind === "combo" ? [660, 880, 1320] : [660, 990];
+    var t0 = SFX_CTX.currentTime;
+    for (var i = 0; i < notes.length; i += 1) {
+      var osc = SFX_CTX.createOscillator();
+      var g = SFX_CTX.createGain();
+      osc.type = kind === "no" ? "triangle" : "sine";
+      osc.frequency.value = notes[i];
+      var at = t0 + i * 0.08;
+      g.gain.setValueAtTime(0.0001, at);
+      g.gain.exponentialRampToValueAtTime(kind === "no" ? 0.09 : 0.14, at + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, at + 0.17);
+      osc.connect(g);
+      g.connect(SFX_CTX.destination);
+      osc.start(at);
+      osc.stop(at + 0.2);
+    }
+  } catch (e) {}
 }
 
 // 切换教材册次：图鉴熟练度按册隔离，星星/兑换/连击记录全局共用
@@ -442,8 +545,15 @@ function newRound() {
   var warmup = !state.taskMode && state.round <= 3;
   var extra = warmup ? 0 : Math.min(3, 1 + Math.floor((state.round - 3) / 8));
   state.tiles = makeTiles(currentTask().en, extra);
+  // 新词第一次出现：先出"这个词什么意思"三选一，认过再拼。
+  // 一上来就默写陌生词，等于让孩子用拼写去猜一个从没见过的词，挫败感最高
+  var recNow = state.caught[currentTask().key];
+  // 听写模式不插认读：把单词亮出来就把听力题毁了，那个模式本来就是"只听不看"
+  var firstMeet = !state.taskMode && state.mode !== "listen" && state.round > 3 && state.kind === "word" && (!recNow || !recNow.times);
+  state.stage = firstMeet ? "recognize" : "spell";
+  state.recogOpts = firstMeet ? makeRecogOptions(currentTask()) : [];
+  state.recogTries = 0;
   state.picked = [];
-  state.hintUsed = false;
   state.hintCount = 0;
   state.wrongOnce = false;
   state.wrongCount = 0;
@@ -458,14 +568,111 @@ function newRound() {
     if (autoTask) speak(autoTask.en);
   }
 }
+// 认读题：正确释义 + 两个同册的干扰释义（不从别的册借，避免出现孩子没学过的意思）
+function makeRecogOptions(task) {
+  var out = [task.zh];
+  var seen = {};
+  seen[task.zh] = true;
+  var pool = shuffle(WORDS);
+  for (var i = 0; i < pool.length && out.length < 3; i += 1) {
+    var zh = pool[i].zh;
+    if (!zh || seen[zh] || pool[i].en === task.en) continue;
+    seen[zh] = true;
+    out.push(zh);
+  }
+  return shuffle(out);
+}
+
+function renderRecognize() {
+  var task = currentTask();
+  document.getElementById("readingBody").hidden = true;
+  document.getElementById("creatureRow").hidden = false;
+  document.getElementById("slots").hidden = true;
+  document.getElementById("letters").hidden = true;
+  document.getElementById("toolsRow").hidden = true;
+  document.getElementById("hintbox").hidden = true;
+  document.getElementById("recognizeBox").hidden = false;
+  // 中文释义就是这道题的答案，认读阶段先藏起来
+  document.getElementById("zhWord").style.display = "none";
+  document.getElementById("sentenceText").style.display = "none";
+  document.getElementById("hintZh").textContent = "认一次，接着就要把它拼出来";
+  document.getElementById("creatureFace").textContent = task.emoji;
+  document.getElementById("recWord").textContent = task.en;
+  var bar = document.getElementById("modeBar");
+  bar.classList.remove("gone");
+  bar.querySelectorAll("button").forEach(function (b) {
+    b.classList.toggle("active", b.getAttribute("data-mode") === state.mode);
+  });
+  document.getElementById("prompt").textContent = "第 " + state.round + " 关 · 先认一认这个新词";
+  var box = document.getElementById("recOpts");
+  box.innerHTML = "";
+  state.recogOpts.forEach(function (zh, i) {
+    var btn = document.createElement("button");
+    btn.className = "rec-opt";
+    btn.setAttribute("data-i", String(i));
+    btn.textContent = zh;
+    box.appendChild(btn);
+  });
+  document.getElementById("starCount").textContent = state.stars;
+  document.getElementById("comboCount").textContent = state.combo;
+  document.getElementById("comboPill").classList.toggle("hot", state.combo >= 3);
+  renderDailyPill("word");
+}
+
+function toSpell() {
+  if (state.stage !== "recognize") return;
+  state.stage = "spell";
+  render();
+}
+
+function answerRecog(i) {
+  if (state.stage !== "recognize") return;
+  var task = currentTask();
+  var opts = document.getElementById("recOpts").querySelectorAll(".rec-opt");
+  if (state.recogOpts[i] === task.zh) {
+    for (var k = 0; k < opts.length; k += 1) opts[k].disabled = true;
+    if (opts[i]) opts[i].classList.add("right");
+    toast("认对了！现在动手把它拼出来 👇", "good");
+    sfx("ok");
+    setTimeout(toSpell, 700);
+    return;
+  }
+  state.recogTries += 1;
+  if (opts[i]) {
+    opts[i].classList.add("wrong");
+    opts[i].disabled = true;
+  }
+  if (state.recogTries >= 2) {
+    // 两次都没认出来：直接把意思摆明，再进拼写。认读本来就不该卡人
+    for (var m = 0; m < opts.length; m += 1) {
+      opts[m].disabled = true;
+      if (state.recogOpts[m] === task.zh) opts[m].classList.add("right");
+    }
+    document.getElementById("hintZh").textContent = task.en + " = " + task.zh + "，记住它，接着拼一遍";
+    toast("记住：" + task.en + " 就是「" + task.zh + "」", "oops");
+    sfx("no");
+    setTimeout(toSpell, 1500);
+    return;
+  }
+  document.getElementById("hintZh").textContent = "这个不对，再看一眼上面的单词";
+  toast("不对，再想想", "oops");
+  sfx("no");
+}
+
 function render() {
   // 阅读模式界面是短文 + 选项，和拼写区完全两套，提前分流
   if (state.mode === "reading") {
     renderReading();
     return;
   }
+  // 新词首见：整块拼写区收起，先出认读题
+  if (state.stage === "recognize") {
+    renderRecognize();
+    return;
+  }
   // 从阅读模式切回拼写：把藏起来的拼写区还原
   document.getElementById("readingBody").hidden = true;
+  document.getElementById("recognizeBox").hidden = true;
   document.getElementById("creatureRow").hidden = false;
   document.getElementById("slots").hidden = false;
   document.getElementById("letters").hidden = false;
@@ -517,18 +724,7 @@ function render() {
   document.getElementById("starCount").textContent = state.stars;
   document.getElementById("comboCount").textContent = state.combo;
   document.getElementById("comboPill").classList.toggle("hot", state.combo >= 3);
-  // 有任务清单时，右上角进度直接显示任务进度（做完勾选的题就算完成）
-  var hasTask = taskActive();
-  var taskDoneN = taskDoneCount();
-  var taskTotalN = taskItems().length;
-  document.getElementById("dailyCount").textContent = hasTask ? taskDoneN : state.dailyCount;
-  document.getElementById("dailyGoal").textContent = hasTask ? taskTotalN : SCORE.dailyGoal;
-  var dailyPill = document.getElementById("dailyPill");
-  dailyPill.classList.toggle("done", hasTask ? taskDoneN >= taskTotalN : state.dailyDone);
-  // 当前题型没被家长勾选时，进度不会动，得让孩子看得见原因
-  var countsNow = isSentence ? SCORE.dailySentence : SCORE.dailyWord;
-  dailyPill.classList.toggle("off", !hasTask && !countsNow && !state.dailyDone);
-  dailyPill.title = hasTask ? "今日任务进度：把家长勾选的题做完就算完成" : countsNow ? "今天的练习目标" : "这个题型不计入今日目标，换成勾选的题型才有进度";
+  renderDailyPill(isSentence ? "sentence" : "word");
   var hintText = state.hintMsg;
   if (!hintText && state.round === 1 && !isSentence && !isListen) {
     hintText = "第一关送分：按顺序点 " + answerLetters(task.en).split("").join(" → ") + " 就能收服它！";
@@ -762,6 +958,7 @@ function toast(msg, kind) {
 }
 function pick(id) {
   if (state.locked) return;
+  if (state.stage === "recognize") return; // 认读阶段不接收字母输入
   var t = state.tiles.find(function (x) {
     return x.id === id;
   });
@@ -829,10 +1026,15 @@ function check() {
     rec.misses = Math.max(0, (rec.misses || 0) - 1);
     rec.skips = 0;
     state.caught[task.key] = rec;
-    state.combo += 1;
+    // 提示按次计费：第 1 次只给一个字母，算"帮了一把"；第 2 次直接把整词答案摆出来，
+    // 那就等于抄答案——本词不给星、不计目标和任务清单，连击也断，否则刷提示就能完成今日目标
+    var hints = state.hintCount || 0;
+    var answerShown = hints >= 2;
+    if (answerShown) state.combo = 0;else state.combo += 1;
     state.bestCombo = Math.max(state.bestCombo, state.combo);
     var mult = SCORE.comboBonus ? state.combo >= 8 ? 3 : state.combo >= 5 ? 2 : state.combo >= 3 ? 1.5 : 1 : 1;
-    var gain = Math.max(1, Math.round(SCORE.base * mult) + (isNew ? SCORE.newBonus : 0) - (state.hintUsed ? SCORE.hintPenalty : 0));
+    var gain = Math.max(0, Math.round(SCORE.base * mult) + (isNew ? SCORE.newBonus : 0) - hints * SCORE.hintPenalty);
+    if (answerShown) gain = 0;
     state.stars += gain;
     state.totalEarned += gain;
     state.badPos = -1;
@@ -843,9 +1045,11 @@ function check() {
     var countsToday = sentenceTask ? SCORE.dailySentence : SCORE.dailyWord;
     state.dailyStars += gain;
     state.dailyBest = Math.max(state.dailyBest, state.combo);
-    if (isNew) state.dailyNew += 1;
-    if (sentenceTask) state.dailySentences += 1;else state.dailyWords += 1;
-    if (countsToday) state.dailyCount += 1;
+    if (isNew && !answerShown) state.dailyNew += 1;
+    if (!answerShown) {
+      if (sentenceTask) state.dailySentences += 1;else state.dailyWords += 1;
+      if (countsToday) state.dailyCount += 1;
+    }
     // 任务清单：答对一题就划掉一题，清单全部做完才算完成
     var roundKey = currentRoundKey();
     var inTaskList = false;
@@ -858,10 +1062,19 @@ function check() {
         }
       }
     }
-    if (inTaskList && state.taskDone.indexOf(roundKey) < 0) state.taskDone.push(roundKey);
-    if (state.taskMode && roundKey) {
-      var qi = state.taskQueue.indexOf(roundKey);
-      if (qi >= 0) state.taskQueue.splice(qi, 1);
+    if (!answerShown) {
+      if (inTaskList && state.taskDone.indexOf(roundKey) < 0) state.taskDone.push(roundKey);
+      if (state.taskMode && roundKey) {
+        var qi = state.taskQueue.indexOf(roundKey);
+        if (qi >= 0) state.taskQueue.splice(qi, 1);
+      }
+    } else if (state.taskMode && roundKey && state.taskQueue.length > 1) {
+      // 看了答案不能算做过：排到队尾，过一会儿还要自己拼一遍
+      var ai = state.taskQueue.indexOf(roundKey);
+      if (ai >= 0) {
+        state.taskQueue.splice(ai, 1);
+        state.taskQueue.push(roundKey);
+      }
     }
     var goalReached = false;
     if (taskActive()) {
@@ -882,8 +1095,14 @@ function check() {
     void document.getElementById("creatureFace").offsetWidth;
     document.getElementById("creatureFace").classList.add("pop");
     speakTask(task);
+    touchStreak();
+    sfx(answerShown ? "no" : state.combo >= 3 ? "combo" : "ok");
     var tag = rec.times >= 3 ? "，已掌握！" : isNew ? "，新精灵！" : "，老朋友！";
-    toast("🎉 答对 " + task.en + tag + " +" + gain + "⭐", "good");
+    if (answerShown) {
+      toast("这题看了答案，先不记星也不算数——下次自己拼出来 ⭐", "oops");
+    } else {
+      toast("🎉 答对 " + task.en + tag + " +" + gain + "⭐", "good");
+    }
     if (goalReached) setTimeout(showDailyDone, 700);
     setTimeout(newRound, 1150);
   } else {
@@ -927,6 +1146,7 @@ function check() {
     card.classList.remove("shake");
     void card.offsetWidth;
     card.classList.add("shake");
+    sfx("no");
     toast(lost ? "第 " + (pos + 1) + " 个字母不对，扣 " + lost + " ⭐" : "第 " + (pos + 1) + " 个字母不对，重选这一位", "oops");
   }
 }
@@ -942,7 +1162,8 @@ function giveHint() {
   if (!target) return;
   state.hintCount = (state.hintCount || 0) + 1;
   var hintMsg = "第 " + (pos + 1) + " 个字母是 “" + ch + "”，点金色发光的那块。";
-  hintMsg += state.hintCount >= 2 ? "完整答案：" + task.en : "再点一次提示才会给完整答案。";
+  // 第二次提示等于抄答案，必须先讲清代价，别让孩子以为白给
+  hintMsg += state.hintCount >= 2 ? "完整答案：" + task.en + "。这题不记星、不算今日目标，拼完记得再自己来一遍。" : "再点一次提示会给完整答案，但这题就不记星了。";
   state.hintMsg = hintMsg;
   document.getElementById("hintbox").textContent = hintMsg;
   var btn = Array.from(document.querySelectorAll(".tile")).find(function (b) {
@@ -954,7 +1175,6 @@ function giveHint() {
       btn.classList.remove("hinted");
     }, 1600);
   }
-  state.hintUsed = true;
 }
 // ---------- 朗读（Web Speech API） ----------
 // 手机和电脑的语音引擎差别很大：要等 voices 加载完、要挑到英语音色、
@@ -1231,6 +1451,15 @@ document.getElementById("resetBtn").addEventListener("click", function () {
   state.picked = [];
   render();
 });
+// 认读选项用事件委托：选项每次重建，不用重复绑定
+document.getElementById("recOpts").addEventListener("click", function (e) {
+  var btn = e.target;
+  while (btn && btn !== this && !btn.classList.contains("rec-opt")) btn = btn.parentNode;
+  if (!btn || btn === this || btn.disabled) return;
+  answerRecog(parseInt(btn.getAttribute("data-i"), 10));
+});
+document.getElementById("sfxToggle").addEventListener("click", toggleSfx);
+
 document.getElementById("skipBtn").addEventListener("click", function () {
   if (state.locked) return;
   // 任务模式：只能"先放一放"，把这道题排到队尾，不能跳过不做
@@ -1263,13 +1492,29 @@ document.getElementById("skipBtn").addEventListener("click", function () {
 var dailyDoneEl = document.getElementById("dailyDone");
 var lastReport = null;
 
+// 顶栏目标胶囊：拼写、阅读共用一套显示，避免两处各写一份后进度对不上
+function renderDailyPill(scope) {
+  var hasTask = taskActive();
+  var taskDoneN = taskDoneCount();
+  var taskTotalN = taskItems().length;
+  document.getElementById("dailyCount").textContent = hasTask ? taskDoneN : state.dailyCount;
+  document.getElementById("dailyGoal").textContent = hasTask ? taskTotalN : SCORE.dailyGoal;
+  var dailyPill = document.getElementById("dailyPill");
+  dailyPill.classList.toggle("done", hasTask ? taskDoneN >= taskTotalN : state.dailyDone);
+  var kind = scope || (state.mode === "reading" ? "reading" : state.kind === "sentence" ? "sentence" : "word");
+  var countsNow = kind === "reading" ? SCORE.dailyReading !== false : kind === "sentence" ? SCORE.dailySentence : SCORE.dailyWord;
+  dailyPill.classList.toggle("off", !hasTask && !countsNow && !state.dailyDone);
+  dailyPill.title = hasTask ? "今日任务进度：把家长勾选的题做完就算完成" : countsNow ? "今天的练习目标" : "这个题型不计入今日目标，换成勾选的题型才有进度";
+  renderStreak();
+}
+
 function renderDailyStats() {
   var rows = [];
   if (taskActive()) {
     var items = taskItems();
     rows.push(["今日任务", taskDoneCount() + " / " + items.length + " 题"]);
   }
-  rows.push(["今日练习", "单词 " + state.dailyWords + " 个 · 句子 " + state.dailySentences + " 句"]);
+  rows.push(["今日练习", "单词 " + state.dailyWords + " 个 · 句子 " + state.dailySentences + " 句" + (state.dailyRead ? " · 阅读 " + state.dailyRead + " 题" : "")]);
   rows.push(["获得星星", "+" + state.dailyStars + " ⭐"]);
   rows.push(["最高连击", state.dailyBest + " 连"]);
   if (state.dailyNew > 0) rows.push(["新收服", state.dailyNew + " 只精灵"]);

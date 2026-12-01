@@ -19,7 +19,8 @@ var DEFAULT_SCORE = {
   comboBonus: true,
   dailyGoal: 12,
   dailyWord: true,
-  dailySentence: true
+  dailySentence: true,
+  dailyReading: true
 };
 var SCORE = Object.assign({}, DEFAULT_SCORE);
 
@@ -206,30 +207,34 @@ function loadScore() {
       comboBonus: data.comboBonus !== false,
       dailyGoal: clampInt(data.dailyGoal, 3, 40, DEFAULT_SCORE.dailyGoal),
       dailyWord: data.dailyWord !== false,
-      dailySentence: data.dailySentence !== false
+      dailySentence: data.dailySentence !== false,
+      dailyReading: data.dailyReading !== false
     };
   } catch (e) {
     SCORE = Object.assign({}, DEFAULT_SCORE);
   }
 }
-// 奖励定价按"天"算：孩子每分钟约赚 15-25 星，一次玩 12 分钟约 200 星
-// 所以小奖励 = 1 天（200），中奖励 = 2-3 天（400/600），大奖励 = 1 周（1200）
+// 定价按"默认每日目标"算，不是按"孩子能玩多久"算：
+// 默认目标 12 词，连击涨起来后约 4 星/词，一天 ≈ 50 星（约 3 分钟）。
+// 所以小奖励 = 1 天（60），中奖励 = 3-4 天（180），大奖励 = 1 周半（900）。
+// 旧版按"一次玩 12 分钟 200 星"定价（200/400/600/1200），跟默认目标的赚钱速度差了 4 倍，
+// 按目标走的孩子要 4 天才能换到最便宜的那个，首发反馈太慢。
 var DEFAULT_REWARDS = [{
   icon: "📺",
   name: "看一集动画片",
-  cost: 200
+  cost: 60
 }, {
   icon: "🍦",
   name: "吃一个冰淇淋",
-  cost: 400
+  cost: 180
 }, {
   icon: "🎮",
   name: "玩游戏 30 分钟",
-  cost: 600
+  cost: 400
 }, {
   icon: "🎡",
   name: "周末去一次公园",
-  cost: 1200
+  cost: 900
 }];
 var REWARDS = DEFAULT_REWARDS.slice();
 var SENTENCES_KEY = "wordHunter_sentences_v1";

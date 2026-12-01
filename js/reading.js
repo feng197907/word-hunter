@@ -3198,7 +3198,15 @@ function readingDoneCount() {
 }
 function nextPassageIndex() {
   var done = readingDone();
-  for (var i = 0; i < READING.length; i += 1) {
+  var redo = state.readRedo || {};
+  var i;
+  // 先补"答错过"的篇目：同一篇里错过的题，比新开一篇更该先读；
+  // 从当前篇之后开始轮，避免同一篇没全对就永远卡在这一篇
+  for (i = 0; i < READING.length; i += 1) {
+    var j = (rd.idx + 1 + i + READING.length) % READING.length;
+    if (redo[READING[j].id] !== undefined) return j;
+  }
+  for (i = 0; i < READING.length; i += 1) {
     if (!done[READING[i].id]) return i;
   }
   // 全部读过了就从当前这篇往后轮
@@ -3254,6 +3262,7 @@ function renderReading() {
   document.getElementById("letters").hidden = true;
   document.getElementById("toolsRow").hidden = true;
   document.getElementById("hintbox").hidden = true;
+  document.getElementById("recognizeBox").hidden = true;
   var body = document.getElementById("readingBody");
   body.hidden = false;
   document.getElementById("rdLevel").textContent = RD_LEVEL_LABEL[p.level] || p.level;
@@ -3297,9 +3306,8 @@ function renderReading() {
   document.getElementById("starCount").textContent = state.stars;
   document.getElementById("comboCount").textContent = state.combo;
   document.getElementById("comboPill").classList.toggle("hot", state.combo >= 3);
-  document.getElementById("dailyCount").textContent = readingDoneCount();
-  document.getElementById("dailyGoal").textContent = READING.length;
-  document.getElementById("dailyPill").classList.toggle("done", readingDoneCount() >= READING.length);
+  // 右上角显示的还是"今天的目标进度"（阅读也算进去），篇目进度看 rdCount
+  renderDailyPill("reading");
   document.getElementById("dailyPill").classList.remove("off");
   document.getElementById("dailyPill").title = "已读完的篇数";
   renderReadingQuiz();
@@ -3386,18 +3394,28 @@ function answerReading(pick) {
     rd.correct += 1;
     state.combo += 1;
     if (state.combo > state.bestCombo) state.bestCombo = state.combo;
-    var base = SCORE.base || 1;
-    // 第一次就选对：正常给星（连击不断）；用到"再想想"：只给 1 星
+    var base = SCORE.base || 2;
+    // 第一次就选对：要读完短文才能答，比拼一个词重，所以单价给到 base + 2（默认 4 星）；
+    // 用到"再想想"才选对只给 1 星
     var retry = rd.tries > 0;
-    var gain = retry ? 1 : base + (SCORE.comboBonus && state.combo >= 3 ? 1 : 0);
+    var gain = retry ? 1 : base + 2 + (SCORE.comboBonus && state.combo >= 3 ? 1 : 0);
     state.stars += gain;
     state.totalEarned += gain;
+    // 阅读接进今日目标：答对一题算一题当量，通关再补 2 当量（见 finishPassage）
+    var goalHit = false;
+    if (!retry) {
+      state.dailyRead += 1;
+      if (SCORE.dailyReading !== false) goalHit = bumpDaily(1);
+    }
     if (retry) {
-      fb.textContent = "✅ 第二次选对了！＋" + gain + " ⭐　一次答对能拿 " + base + " ⭐，下次先圈出题干里的关键词。";
+      fb.textContent = "✅ 第二次选对了！＋" + gain + " ⭐　一次答对能拿 " + (base + 2) + " ⭐，下次先圈出题干里的关键词。";
     } else {
       fb.textContent = "✅ 答对了！+" + gain + " ⭐" + (state.combo >= 3 ? "　连击 " + state.combo : "");
     }
     fb.className = "rd-fb ok";
+    touchStreak();
+    sfx(state.combo >= 3 && !retry ? "combo" : "ok");
+    if (goalHit) setTimeout(showDailyDone, 900);
   } else {
     rd.tries += 1;
     rd.wrongPicks.push(pick);
@@ -3414,6 +3432,7 @@ function answerReading(pick) {
       fb.textContent = "❌ 这次还是不对，正确答案是 " + truth + "。把这篇再读一遍，答案就在里面。";
       fb.className = "rd-fb no";
     }
+    sfx("no");
   }
   markReadingAnswer();
   document.getElementById("starCount").textContent = state.stars;
@@ -3436,22 +3455,28 @@ function answerReading(pick) {
 }
 function finishPassage() {
   var p = READING[rd.idx];
+  var total = p.questions.length;
   rd.finished = true;
   if (!state.readDone) state.readDone = {};
+  if (!state.readRedo) state.readRedo = {};
   var firstTime = !state.readDone[p.id];
-  if (firstTime) {
-    state.readDone[p.id] = true;
-    // 首次读完一篇额外奖励，鼓励孩子把 10 篇都读完
-    var bonus = SCORE.newBonus || 1;
-    state.stars += bonus;
-    state.totalEarned += bonus;
-  }
+  if (firstTime) state.readDone[p.id] = true;
+  // 通关奖励按正确率给：全对明显更多，孩子才有动力回头重读，而不是点完就走
+  var bonus = rd.correct === total ? 10 : rd.correct >= total - 1 ? 6 : 3;
+  if (firstTime) bonus += 2; // 首读额外鼓励，推动把新篇目铺开
+  rd.bonus = bonus;
+  state.stars += bonus;
+  state.totalEarned += bonus;
+  // 没全对就标记成"该重读"，下次从这里先出；全对则清掉标记
+  if (rd.correct === total) delete state.readRedo[p.id];else state.readRedo[p.id] = rd.correct;
+  var goalHit = false;
+  if (SCORE.dailyReading !== false) goalHit = bumpDaily(2);
   save();
   renderReadingQuiz();
   document.getElementById("starCount").textContent = state.stars;
   document.getElementById("rdCount").textContent = "第 " + readingDoneCount() + " / " + READING.length + " 篇已读";
-  document.getElementById("dailyCount").textContent = readingDoneCount();
-  document.getElementById("dailyPill").classList.toggle("done", readingDoneCount() >= READING.length);
+  renderDailyPill("reading");
+  if (goalHit) setTimeout(showDailyDone, 900);
 }
 function renderReadingResult() {
   var p = READING[rd.idx];
@@ -3473,6 +3498,10 @@ function renderReadingResult() {
   sub.className = "rd-done-sub";
   sub.textContent = tip + "　已读完 " + readingDoneCount() + " / " + READING.length + " 篇";
   box.appendChild(sub);
+  var reward = document.createElement("div");
+  reward.className = "rd-done-sub";
+  reward.textContent = "通关奖励 +" + (rd.bonus || 0) + " ⭐" + (rd.correct === total ? "（全对最高档）" : "　全对能拿 +12 ⭐");
+  box.appendChild(reward);
   var actions = document.createElement("div");
   actions.className = "rd-done-actions";
   var b1 = document.createElement("button");

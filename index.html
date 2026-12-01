@@ -17,9 +17,11 @@
       <div class="pill star">⭐ <span id="starCount">0</span></div>
       <div class="pill combo" id="comboPill">🔥 <span id="comboCount">0</span> 连击</div>
       <div class="pill daily" id="dailyPill" title="今天的练习目标">🎯 <span id="dailyCount">0</span>/<span id="dailyGoal">12</span></div>
+      <div class="pill streak" id="streakPill" title="连续练习天数">📆 <span id="streakCount">0</span> 天</div>
       <select class="book-select" id="bookSelect" title="选择教材册次"></select>
       <button class="edit-words" id="editWordsBtn">📝 换课本单词</button>
       <button class="edit-words" id="editSentencesBtn">✏️ 句子题库</button>
+      <button class="edit-words sfx-toggle" id="sfxToggle" title="音效已开，点一下静音">🔔</button>
       <button class="edit-words" id="editRewardsBtn">🔒 家长管理</button>
     </div>
   </header>
@@ -52,6 +54,14 @@
         <div class="zh" id="hintZh">点下面的字母，按顺序拼出来</div>
         <button class="listen" id="listenBtn">🔊 听一听读音</button>
       </div>
+    </div>
+
+    <!-- 新词首见：先认一认再拼，别一上来就默写 -->
+    <div class="recognize" id="recognizeBox" hidden>
+      <div class="rec-tag">👀 第一次见，先认一认</div>
+      <div class="rec-word" id="recWord">apple</div>
+      <div class="rec-sub">它是什么意思？</div>
+      <div class="rec-opts" id="recOpts"></div>
     </div>
 
     <div class="slots" id="slots"></div>
@@ -285,6 +295,9 @@
           </label>
           <label class="check-row">
             <input id="dailyUseSentence" type="checkbox"> 句子填空题计入
+          </label>
+          <label class="check-row">
+            <input id="dailyUseReading" type="checkbox"> 阅读闯关计入（一篇按 7 题算：答对 5 题 + 通关 2 题）
           </label>
           <div class="modal-actions">
             <button id="saveDailyBtn">保存数量目标并关闭</button>

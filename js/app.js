@@ -14,6 +14,7 @@ initBookSelect();
 loadWords();
 loadSentences();
 loadTask();
+loadSfx();
 loadScore();
 loadRewards();
 loadPush();
@@ -24,4 +25,11 @@ try {
 } catch (e) {
   // 忽略
 }
+(function () {
+  var btn = document.getElementById("sfxToggle");
+  if (btn) {
+    btn.textContent = SFX_MUTED ? "🔇" : "🔔";
+    btn.title = SFX_MUTED ? "音效已关，点一下打开" : "音效已开，点一下静音";
+  }
+})();
 newRound();

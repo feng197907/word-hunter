@@ -113,14 +113,18 @@ function loadRewards() {
       return r && typeof r.name === "string" && typeof r.cost === "number";
     })) {
       REWARDS = arr;
-      // 旧默认价 20/40/60/100 的兑换率严重失衡（去公园只要 7 分钟），一次性迁到按天计价
-      if (!localStorage.getItem(PRICE_KEY) && REWARDS.map(function (r) {
+      // 定价迁移：只改"还是老默认价"的存档，家长自己改过的价格一律不动
+      // v1 默认 20/40/60/100（按分钟计价，去公园只要 7 分钟）
+      // v2 默认 200/400/600/1200（按 12 分钟 200 星算，比默认目标快 4 倍）
+      var prices = REWARDS.map(function (r) {
         return r.cost;
-      }).join(",") === "20,40,60,100") {
+      }).join(",");
+      var migrate = localStorage.getItem(PRICE_KEY) !== "3" && (prices === "20,40,60,100" || prices === "200,400,600,1200");
+      if (migrate) {
         REWARDS = DEFAULT_REWARDS.slice();
         localStorage.setItem(REWARDS_KEY, JSON.stringify(REWARDS));
       }
-      localStorage.setItem(PRICE_KEY, "1");
+      localStorage.setItem(PRICE_KEY, "3");
     }
   } catch (e) {
     // 配置损坏时回退默认
@@ -357,6 +361,7 @@ function doResetProgress() {
     state.dailyCount = 0;
     state.dailyWords = 0;
     state.dailySentences = 0;
+    state.dailyRead = 0;
     state.dailyStars = 0;
     state.dailyNew = 0;
     state.dailyBest = 0;
@@ -370,7 +375,10 @@ function doResetProgress() {
     state.taskMode = false;
     state.combo = 0;
   }
-  if (picked.indexOf(3) >= 0) state.readDone = {};
+  if (picked.indexOf(3) >= 0) {
+    state.readDone = {};
+    state.readRedo = {};
+  }
   if (picked.indexOf(4) >= 0) state.redeems = [];
   if (picked.indexOf(1) >= 0) state.caught = state.caughtByBook[state.book] || {};
   save();
@@ -425,6 +433,7 @@ function fillDailyInputs() {
   document.getElementById("scoreDaily").value = SCORE.dailyGoal;
   document.getElementById("dailyUseWord").checked = !!SCORE.dailyWord;
   document.getElementById("dailyUseSentence").checked = !!SCORE.dailySentence;
+  document.getElementById("dailyUseReading").checked = SCORE.dailyReading !== false;
 }
 /* 每日任务：家长在词库/句库里勾选具体内容，孩子端只练勾的这些 */
 var taskWordList = document.getElementById("taskWordList");
@@ -750,7 +759,8 @@ function saveDailyConfig() {
   }
   var useWord = document.getElementById("dailyUseWord").checked;
   var useSentence = document.getElementById("dailyUseSentence").checked;
-  if (!useWord && !useSentence) {
+  var useReading = document.getElementById("dailyUseReading").checked;
+  if (!useWord && !useSentence && !useReading) {
     toast("至少勾一种题型，否则每天的目标永远完成不了", "oops");
     return;
   }
@@ -760,6 +770,7 @@ function saveDailyConfig() {
   }
   SCORE.dailyWord = useWord;
   SCORE.dailySentence = useSentence;
+  SCORE.dailyReading = useReading;
   SCORE.dailyGoal = clampInt(document.getElementById("scoreDaily").value, 3, 40, DEFAULT_SCORE.dailyGoal);
   persistScore();
   fillDailyInputs();
@@ -1093,6 +1104,7 @@ document.addEventListener("keydown", function (e) {
   if (!modal.hidden || !parentModal.hidden || !sentenceModal.hidden) return;
   if (state.locked) return;
   if (state.mode === "reading") return; // 阅读关靠点选项，键盘不接管
+  if (state.stage === "recognize") return; // 认读关也只能点选项，别让键盘先把字母点进去
   if (/^[a-zA-Z]$/.test(e.key)) {
     var ch = e.key.toLowerCase();
     var t = state.tiles.find(function (x) {

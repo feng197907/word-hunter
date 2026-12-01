@@ -6,12 +6,13 @@ function pad2(n) {
 
 // 家长勾选了哪些题型计入每日目标
 function dailyScopeText() {
-  var w = SCORE.dailyWord;
-  var s = SCORE.dailySentence;
-  if (w && s) return "单词和句子都计入";
-  if (w) return "只计单词";
-  if (s) return "只计句子";
-  return "还没选计入题型";
+  var parts = [];
+  if (SCORE.dailyWord) parts.push("单词");
+  if (SCORE.dailySentence) parts.push("句子");
+  if (SCORE.dailyReading !== false) parts.push("阅读");
+  if (!parts.length) return "还没选计入题型";
+  if (parts.length === 1) return "只计" + parts[0];
+  return parts.join("、") + "都计入";
 }
 
 // 错得最多的几个词，家长最关心的其实是这个
@@ -40,7 +41,7 @@ function buildDailyReport() {
   lines.push("日期：" + (d.getMonth() + 1) + "月" + d.getDate() + "日 " + pad2(d.getHours()) + ":" + pad2(d.getMinutes()));
   lines.push("教材：" + (TEXTBOOKS[state.book] ? TEXTBOOKS[state.book].label : state.book));
   lines.push("");
-  lines.push("今日练习：单词 " + state.dailyWords + " 个 · 句子 " + state.dailySentences + " 句");
+  lines.push("今日练习：单词 " + state.dailyWords + " 个 · 句子 " + state.dailySentences + " 句" + (state.dailyRead ? " · 阅读 " + state.dailyRead + " 题" : ""));
   if (taskNum) {
     var wc = 0;
     var sc = 0;

@@ -50,6 +50,9 @@
   .pill.star { color: var(--ink); }
   .pill.star span { font-size: 20px; font-weight: 800; color: var(--gold); line-height: 1; }
   .pill.combo { color: var(--mint-deep); }
+  .pill.streak { color: var(--ink-2); }
+  .pill.streak span { font-size: 16px; font-weight: 800; color: var(--ink); }
+  .sfx-toggle { font-size: 17px; padding: 8px 10px; }
   .pill.combo.hot {
     border-color: var(--gold); background: var(--gold-soft); color: var(--gold-deep);
     box-shadow: 0 0 0 3px rgba(217,119,6,.10), 0 6px 16px rgba(217,119,6,.18);
@@ -115,8 +118,31 @@
   }
   .listen:hover { background: #BAE6FD; }
   .listen:active { transform: translateY(1px); }
-  .slots { display: flex; gap: 8px; flex-wrap: wrap; margin: 14px 0 18px; min-height: 54px; }
-  .slot {
+  /* 新词首见：认读小关卡 */
+  .recognize { margin: 6px 0 18px; }
+  .rec-tag {
+    display: inline-block; font-size: 12px; font-weight: 800; color: var(--brand-deep);
+    background: var(--brand-soft); border-radius: 999px; padding: 4px 10px; margin-bottom: 10px;
+  }
+  .rec-word {
+    font-size: 34px; font-weight: 800; letter-spacing: .01em; color: var(--ink);
+    text-align: center; padding: 12px 8px 2px; word-break: break-word;
+  }
+  .rec-sub { text-align: center; font-size: 13px; font-weight: 700; color: var(--ink-2); margin: 6px 0 12px; }
+  .rec-opts { display: flex; flex-direction: column; gap: 8px; }
+  .rec-opt {
+    text-align: center; font-family: var(--font); font-size: 16px; font-weight: 700;
+    padding: 13px 14px; min-height: 50px; border-radius: 12px;
+    border: 1.5px solid var(--line); background: var(--surface); color: var(--ink);
+    cursor: pointer; transition: border-color .15s var(--ease-out), background .15s var(--ease-out);
+  }
+  .rec-opt:hover:not(:disabled) { border-color: var(--brand); background: var(--brand-soft); }
+  .rec-opt:disabled { cursor: default; }
+  .rec-opt.right { border-color: var(--mint); background: var(--mint-soft); color: var(--mint-deep); }
+  .rec-opt.wrong { border-color: var(--coral); background: var(--coral-soft); color: var(--coral-deep); text-decoration: line-through; }
+  .recognize[hidden] { display: none !important; }
+
+  .slots { display: flex; gap: 8px; flex-wrap: wrap; margin: 14px 0 18px; min-height: 54px; }  .slot {
     width: 46px; height: 54px; border-radius: 12px;
     border: 1.5px dashed #CBD5E8; background: #FAFBFF;
     display: flex; align-items: center; justify-content: center;
@@ -559,18 +585,25 @@
     .logo { font-size: 18px; }
     .logo-icon { width: 36px; height: 36px; border-radius: 10px; font-size: 20px; }
     .hud { flex: 1 1 100%; justify-content: flex-start; gap: 6px; }
+    /* 顶栏塞了目标、连续天数、册次和四个按钮：不许缩，塞不下就换行，
+       否则 flex 会先把每一项压窄，最后的册次选择被挤出屏幕 */
+    .pill, .book-select, #bookSelect, .edit-words { flex: 0 0 auto; }
     .pill { padding: 0 8px; }
     .edit-words {
       font-size: 0; width: 44px; height: 44px; min-height: 44px; padding: 0;
       border-radius: 50%; display: grid; place-items: center;
     }
     .edit-words::before { font-size: 19px; line-height: 1; }
+    /* 音效按钮是纯图标，不能被 font-size:0 一起吃掉 */
+    .edit-words.sfx-toggle { font-size: 19px; }
     #editWordsBtn { margin-left: 0; padding-left: 0; border-left: none; }
     #editWordsBtn::before { content: "📝"; }
     #editSentencesBtn::before { content: "✏️"; }
     #editRewardsBtn::before { content: "🔒"; }
     #editRewardsBtn.unlocked::before { content: "🔓"; }
-    .pill.combo { font-size: 0; gap: 4px; }
+    .pill.combo, .pill.streak { font-size: 0; gap: 4px; }
+    .pill.streak::before { content: "📆"; font-size: 17px; line-height: 1; }
+    #streakCount { font-size: 18px; font-weight: 800; }
     .pill.combo::before { content: "🔥"; font-size: 17px; line-height: 1; }
     #comboCount { font-size: 18px; font-weight: 800; }
     .book-select, #bookSelect { max-width: 104px; }
