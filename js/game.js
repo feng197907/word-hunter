@@ -38,7 +38,9 @@ var state = {
   taskTotalCount: 0,
   taskDate: "",
   taskFinishedDate: "",
-  taskSkipUsed: []
+  taskSkipUsed: [],
+  // 阅读闯关：记录已读完的篇目 id
+  readDone: {}
 };
 function load() {
   try {
@@ -65,6 +67,7 @@ function load() {
     state.taskDate = data.taskDate || "";
     state.taskFinishedDate = data.taskFinishedDate || "";
     state.taskSkipUsed = Array.isArray(data.taskSkipUsed) ? data.taskSkipUsed : [];
+    state.readDone = data.readDone && _typeof(data.readDone) === "object" ? data.readDone : {};
     state.taskMode = false; // 刷新后回到自由练习，孩子点任务按钮再继续
     state.mode = data.mode || "word";
     state.skipWarmup = !!data.skipWarmup || state.mode !== "word";
@@ -106,6 +109,7 @@ function save() {
       taskDate: state.taskDate,
       taskFinishedDate: state.taskFinishedDate,
       taskSkipUsed: state.taskSkipUsed,
+      readDone: state.readDone,
       mode: state.mode,
       skipWarmup: state.skipWarmup,
       book: state.book
@@ -277,6 +281,13 @@ function startTask() {
     }
     return;
   }
+  // 任务清单只含单词和句子：人在阅读关时先切回拼写模式，否则出题逻辑会打架
+  if (state.mode === "reading") {
+    state.mode = "word";
+    try {
+      localStorage.setItem(MODE_KEY, "word");
+    } catch (e) {/* 忽略 */}
+  }
   var shuffled = shuffle(pending);
   var keys = [];
   for (var i = 0; i < shuffled.length; i += 1) keys.push(shuffled[i].key);
@@ -415,6 +426,11 @@ function makeTiles(answer, extra) {
   });
 }
 function newRound() {
+  // 阅读模式不走拼写出题：一篇短文 5 道题，由阅读模块自己推进
+  if (state.mode === "reading") {
+    if (rd.idx < 0) newPassage();else renderReading();
+    return;
+  }
   if (state.round === 0) state.warmupOrder = [];
   var next = pickNext();
   state.kind = next.kind;
@@ -437,6 +453,18 @@ function newRound() {
   if (state.mode === "listen") speak(currentTask().en);
 }
 function render() {
+  // 阅读模式界面是短文 + 选项，和拼写区完全两套，提前分流
+  if (state.mode === "reading") {
+    renderReading();
+    return;
+  }
+  // 从阅读模式切回拼写：把藏起来的拼写区还原
+  document.getElementById("readingBody").hidden = true;
+  document.getElementById("creatureRow").hidden = false;
+  document.getElementById("slots").hidden = false;
+  document.getElementById("letters").hidden = false;
+  document.getElementById("toolsRow").hidden = false;
+  document.getElementById("hintbox").hidden = false;
   var task = currentTask();
   var isSentence = state.kind === "sentence";
   var isListen = state.mode === "listen" && !isSentence;

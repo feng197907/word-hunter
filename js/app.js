@@ -20,7 +20,7 @@ loadPush();
 updateParentButton();
 try {
   var savedMode = localStorage.getItem(MODE_KEY);
-  if (savedMode === "word" || savedMode === "listen" || savedMode === "sentence" || savedMode === "mixed") state.mode = savedMode;
+  if (savedMode === "word" || savedMode === "listen" || savedMode === "sentence" || savedMode === "mixed" || savedMode === "reading") state.mode = savedMode;
 } catch (e) {
   // 忽略
 }

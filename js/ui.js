@@ -959,6 +959,8 @@ document.getElementById("modeBar").addEventListener("click", function (e) {
     render();
     return;
   }
+  // 阅读闯关和今日任务清单是两套进度，进阅读前先退出任务模式，免得两边互相打架
+  if (state.mode === "reading" && state.taskMode) exitTask();
   try {
     localStorage.setItem(MODE_KEY, state.mode);
   } catch (err) {
@@ -975,15 +977,17 @@ document.getElementById("modeBar").addEventListener("click", function (e) {
     word: "只练单词",
     listen: "听写模式，只听读音",
     sentence: "只练句子",
-    mixed: "单词句子混合"
+    mixed: "单词句子混合",
+    reading: "阅读闯关，读完答 5 道题"
   };
   // 切到家长没勾选的题型时，明确告诉孩子"这题不推进今日目标"，免得他以为进度坏了
-  var notCounted = state.kind === "sentence" ? !SCORE.dailySentence : !SCORE.dailyWord;
+  var notCounted = state.mode === "reading" ? false : state.kind === "sentence" ? !SCORE.dailySentence : !SCORE.dailyWord;
   toast("已切换：" + (modeNames[state.mode] || "") + (notCounted ? "（这个题型不计入今日目标）" : ""));
 });
 document.addEventListener("keydown", function (e) {
   if (!modal.hidden || !parentModal.hidden || !sentenceModal.hidden) return;
   if (state.locked) return;
+  if (state.mode === "reading") return; // 阅读关靠点选项，键盘不接管
   if (/^[a-zA-Z]$/.test(e.key)) {
     var ch = e.key.toLowerCase();
     var t = state.tiles.find(function (x) {

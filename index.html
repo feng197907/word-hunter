@@ -39,9 +39,10 @@
         <button data-mode="listen">🎧 听写</button>
         <button data-mode="sentence">✏️ 句子</button>
         <button data-mode="mixed">🔀 混合</button>
+        <button data-mode="reading">📖 阅读</button>
       </div>
     </div>
-    <div class="creature">
+    <div class="creature" id="creatureRow">
       <div class="creature-face" id="creatureFace">🍎</div>
       <div class="word-info">
         <h1 id="zhWord">苹果</h1>
@@ -54,13 +55,32 @@
     <div class="slots" id="slots"></div>
     <div class="letters" id="letters"></div>
 
-    <div class="tools">
+    <div class="tools" id="toolsRow">
       <button class="tool" id="hintBtn">💡 提示一下</button>
       <button class="tool" id="undoBtn">↩️ 退一个</button>
       <button class="tool" id="skipBtn">⏭️ 换一只</button>
       <button class="tool" id="resetBtn">🔄 重来</button>
     </div>
     <div class="hintbox" id="hintbox"></div>
+
+    <!-- 阅读闯关：短文 + 选择题 / 判断题 -->
+    <div class="reading-body" id="readingBody" hidden>
+      <div class="rd-top">
+        <span class="rd-level" id="rdLevel">基础篇</span>
+        <span class="rd-count" id="rdCount">第 1 / 10 篇</span>
+      </div>
+      <h2 class="rd-title" id="rdTitle">About me</h2>
+      <div class="rd-title-zh" id="rdTitleZh">关于我</div>
+      <div class="rd-paper" id="rdPaper"></div>
+      <div class="rd-words" id="rdWords"></div>
+      <div class="rd-quiz" id="rdQuiz">
+        <div class="rd-qnum" id="rdQnum">第 1 题 / 共 5 题</div>
+        <div class="rd-stem" id="rdStem"></div>
+        <div class="rd-opts" id="rdOpts"></div>
+        <div class="rd-fb" id="rdFb"></div>
+      </div>
+      <div class="rd-result" id="rdResult" hidden></div>
+    </div>
   </div>
 
   <div class="section-title">📒 我的精灵图鉴 <small id="albumCount">已收服 0 / 24</small></div>
@@ -340,6 +360,7 @@
   <script src="js/store.js"></script>
   <script src="js/push.js"></script>
   <script src="js/game.js"></script>
+  <script src="js/reading.js"></script>
   <script src="js/ui.js"></script>
   <script src="js/app.js"></script>
 
