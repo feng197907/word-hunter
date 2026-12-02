@@ -179,6 +179,10 @@ document.getElementById("modeBar").addEventListener("click", function (e) {
     battleStart();
     return;
   }
+  if (btn.getAttribute("data-mode") === "shop") {
+    shopOpen();
+    return;
+  }
   var prevMode = state.mode;
   state.mode = btn.getAttribute("data-mode");
   if (state.mode === "sentence" && !SENTENCES.length) {
@@ -217,6 +221,7 @@ document.addEventListener("keydown", function (e) {
   // 登录闸门盖着的时候，键盘归输入框，别把密码字母喂给后台的拼词题
   if (document.body.classList.contains("gated")) return;
   if (window.BATTLE && BATTLE.active) return;
+  if (!document.getElementById("skinLayer").hidden) return; // 换装屋盖着时，键盘不接拼词
   if (state.locked) return;
   if (state.mode === "reading") return; // 阅读关靠点选项，键盘不接管
   if (state.stage === "recognize") return; // 认读关也只能点选项，别让键盘先把字母点进去

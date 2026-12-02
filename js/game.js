@@ -58,6 +58,12 @@ var state = {
   battleDailyStars: 0,
   battleDailyDate: "",
   battlePlays: {},
+  // 换装：已拥有的皮肤（id → {at,price}）、当前装备、道具数量、累计花在皮肤上的星
+  // 注意：这几个字段必须同时写进 game.js 和 parent.js 的 save 白名单，漏一处就会「家长页存一下皮肤全没了」
+  skins: {},
+  skinUse: "fox",
+  skinSpent: 0,
+  items: {},
   // 错词特训：只练"还欠着错"的那几个词，不落盘（刷新就退出，避免卡在一个打不完的队列里）
   drillMode: false,
   drillQueue: [],
@@ -79,6 +85,10 @@ function load() {
     state.battleDailyStars = data.battleDailyStars || 0;
     state.battleDailyDate = data.battleDailyDate || "";
     state.battlePlays = data.battlePlays && typeof data.battlePlays === "object" ? data.battlePlays : {};
+    state.skins = data.skins && _typeof(data.skins) === "object" ? data.skins : {};
+    state.skinUse = data.skinUse || "fox";
+    state.skinSpent = data.skinSpent || 0;
+    state.items = data.items && _typeof(data.items) === "object" ? data.items : {};
     state.caught = data.caught || {};
     state.redeems = Array.isArray(data.redeems) ? data.redeems : [];
     state.totalEarned = data.totalEarned || 0;
@@ -151,6 +161,10 @@ function save() {
       battleDailyStars: state.battleDailyStars,
       battleDailyDate: state.battleDailyDate,
       battlePlays: state.battlePlays,
+      skins: state.skins,
+      skinUse: state.skinUse,
+      skinSpent: state.skinSpent,
+      items: state.items,
       mode: state.mode,
       skipWarmup: state.skipWarmup,
       book: state.book,
@@ -909,6 +923,8 @@ function answerRecog(i) {
 }
 
 function render() {
+  // Logo 跟着装备的皮肤走；放在最前面，阅读/认读模式提前 return 时也能同步
+  if (typeof shopSyncAvatar === "function") shopSyncAvatar();
   renderWrongRank();
   // 阅读模式界面是短文 + 选项，和拼写区完全两套，提前分流
   if (state.mode === "reading") {

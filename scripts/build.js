@@ -8,7 +8,7 @@ var path = require("path");
 var root = path.join(__dirname, "..");
 var css = fs.readFileSync(path.join(root, "css", "style.css"), "utf8");
 
-var ORDER_GAME = ["polyfills", "data", "store", "account", "push", "game", "battle", "battle-art", "reading", "ui", "app"];
+var ORDER_GAME = ["polyfills", "data", "store", "account", "push", "game", "battle", "battle-art", "shop", "reading", "ui", "app"];
 var ORDER_PARENT = ["polyfills", "data", "store", "account", "push", "parent"];
 var PAGES = [
   { src: "index.html", out: "word-hunter.html", order: ORDER_GAME },

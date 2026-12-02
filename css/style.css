@@ -1386,3 +1386,125 @@
     0%, 40% { transform: rotate(0deg); }
     70%, 100% { transform: rotate(-90deg); }
   }
+
+  /* ===== 换装小屋 =====
+     星星的第二条出口：皮肤永久、只换外观；提示券是唯一消耗品。
+     视觉沿用主界面的 surface / brand / gold 变量，不引入新配色。 */
+  .skin-layer {
+    position: fixed; inset: 0; z-index: 160;
+    background: var(--surface-2); color: var(--ink);
+    overflow-y: auto; overscroll-behavior: contain;
+  }
+  body.skin-open { overflow: hidden; }
+  .skin-shell { max-width: 1000px; margin: 0 auto; padding: 18px 16px 44px; }
+
+  .skin-top { display: flex; align-items: center; gap: 10px; }
+  .skin-heading { flex: 1 1 auto; min-width: 0; }
+  .skin-heading b { display: block; font-size: 20px; font-weight: 800; }
+  .skin-heading span { display: block; margin-top: 2px; font-size: 13px; font-weight: 600; color: var(--ink-2); }
+  .skin-wallet {
+    flex: 0 0 auto; padding: 8px 14px; border-radius: 14px;
+    background: var(--gold-soft); color: var(--gold-deep); font: 800 16px var(--font-num);
+  }
+
+  .skin-tabs {
+    display: flex; gap: 6px; margin: 14px 0 12px;
+    padding: 4px; border-radius: 12px; background: var(--surface-3);
+  }
+  .skin-tabs button {
+    flex: 1 1 0; min-height: 44px; border: none; border-radius: 9px;
+    background: transparent; color: var(--ink-2);
+    font: 700 14px var(--font); cursor: pointer;
+  }
+  .skin-tabs button.on { background: var(--surface); color: var(--brand-deep); box-shadow: 0 1px 3px rgba(27,36,64,.10); }
+
+  .skin-hero {
+    display: flex; align-items: center; gap: 14px;
+    padding: 14px 16px; border-radius: 20px;
+    background: linear-gradient(150deg, var(--brand-soft), var(--surface));
+    border: 1px solid var(--line);
+  }
+  .skin-hero-art { flex: 0 0 auto; width: 116px; height: 116px; }
+  .skin-hero-art svg { display: block; width: 100%; height: 100%; overflow: visible; }
+  .skin-hero-info { min-width: 0; }
+  .skin-hero-info b { display: block; font-size: 19px; font-weight: 800; }
+  .skin-hero-info span { display: block; margin-top: 4px; font-size: 13px; font-weight: 600; color: var(--ink-2); }
+  .skin-badge {
+    display: inline-block; margin-top: 8px; padding: 4px 10px; border-radius: 999px;
+    font: 700 13px var(--font); font-style: normal;
+    background: var(--surface-3); color: var(--ink-2);
+  }
+  .skin-badge.on { background: var(--gold-soft); color: var(--gold-deep); }
+  .skin-badge.own { background: var(--brand-soft); color: var(--brand-deep); }
+  .skin-hero-tip { margin-top: 8px; font-size: 13px; font-weight: 600; color: var(--ink-2); }
+
+  .skin-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
+  .skin-grid.items { grid-template-columns: 1fr; }
+  .skin-card {
+    padding: 10px; border-radius: 16px; text-align: center; cursor: pointer;
+    background: var(--surface); border: 1px solid var(--line);
+    transition: border-color .18s var(--ease-out), box-shadow .18s var(--ease-out);
+  }
+  .skin-card.view { border-color: var(--brand); box-shadow: 0 0 0 2px var(--brand-soft); }
+  .skin-card.using { border-color: var(--gold); }
+  .skin-card.pending { border-color: var(--coral, #E14B52); }
+  .skin-card.locked { opacity: .82; }
+  .skin-art {
+    display: flex; align-items: center; justify-content: center;
+    height: 92px; border-radius: 12px; background: var(--surface-2);
+  }
+  .skin-art svg { display: block; width: 84px; height: 84px; overflow: visible; }
+  .skin-meta { margin-top: 8px; }
+  .skin-meta b { display: block; font-size: 15px; font-weight: 800; }
+  .skin-meta span { display: block; margin-top: 2px; font-size: 13px; font-weight: 600; color: var(--ink-2); }
+  .skin-actions { display: flex; gap: 6px; margin-top: 8px; }
+  .skin-btn {
+    flex: 1 1 0; min-height: 42px; padding: 0 8px;
+    border: 1px solid var(--line); border-radius: 10px;
+    background: var(--surface); color: var(--ink);
+    font: 700 13px var(--font); cursor: pointer;
+  }
+  .skin-btn.buy { background: var(--brand); border-color: var(--brand); color: #fff; }
+  .skin-btn.buy.poor { background: var(--surface-3); border-color: var(--line); color: var(--ink-3); cursor: not-allowed; }
+  .skin-btn.buy.confirm { background: var(--coral, #E14B52); border-color: var(--coral, #E14B52); }
+  .skin-btn.on { background: var(--gold-soft); border-color: var(--gold-soft); color: var(--gold-deep); }
+  .skin-btn.ghost { background: transparent; color: var(--ink-2); }
+  .skin-btn:disabled { cursor: default; }
+
+  .skin-note { margin-top: 14px; font-size: 13px; font-weight: 600; color: var(--ink-2); line-height: 1.65; }
+  .skin-foot { margin-top: 18px; text-align: center; }
+  .skin-go {
+    min-height: 48px; padding: 0 22px; border: none; border-radius: 999px;
+    background: var(--brand); color: #fff; font: 800 15px var(--font); cursor: pointer;
+  }
+
+  .item-card { text-align: left; }
+  .item-face {
+    font-size: 34px; line-height: 1; text-align: center;
+    padding: 10px 0; border-radius: 12px; background: var(--surface-2);
+  }
+  .item-note { margin-top: 6px; font-size: 13px; font-weight: 600; color: var(--ink-2); line-height: 1.6; }
+
+  @media (max-width: 560px) {
+    .skin-shell { padding: 14px 12px 40px; }
+    .skin-heading b { font-size: 18px; }
+    .skin-hero { gap: 10px; padding: 12px; }
+    .skin-hero-art { width: 96px; height: 96px; }
+    .skin-hero-info b { font-size: 17px; }
+    .skin-art { height: 84px; }
+    .skin-art svg { width: 74px; height: 74px; }
+    .skin-card { padding: 8px; }
+    .skin-btn { min-height: 44px; }
+    /* 7 个模式按钮在 390px 上一行放不下：改成 4+3 两行，字号保持 13px，不为塞下而缩小 */
+    .mode-bar { flex-wrap: wrap; }
+    .mode-bar button { flex: 1 1 22%; font-size: 13px; padding: 9px 2px; min-height: 42px; }
+  }
+  @media (min-width: 601px) {
+    .skin-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .skin-grid.items { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .skin-art { height: 108px; }
+    .skin-art svg { width: 96px; height: 96px; }
+  }
+  @media (min-width: 1024px) {
+    .skin-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  }

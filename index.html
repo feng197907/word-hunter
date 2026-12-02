@@ -45,6 +45,7 @@
         <button data-mode="sentence">✏️ 句子</button>
         <button data-mode="mixed">🔀 混合</button>
         <button data-mode="battle">⚔️ 战斗</button>
+        <button data-mode="shop">🎨 换装</button>
         <button data-mode="reading">📖 阅读</button>
       </div>
     </div>
@@ -194,7 +195,7 @@
       <div class="battle-ground"></div>
 
       <div class="fighter hero" id="battleHero">
-        <div class="fighter-name">狐狸猎手 <span id="heroHpText">3/3</span></div>
+        <div class="fighter-name"><span id="heroName">狐狸猎手</span> <span id="heroHpText">3/3</span></div>
         <div class="hp-track"><i id="heroHpFill"></i></div>
         <div class="fighter-sprite">🦊</div>
         <div class="fighter-shadow"></div>
@@ -253,6 +254,44 @@
   </div>
 </div>
 
+<!-- 换装小屋：星星的出口之一。皮肤只换外观，不加任何战斗数值 -->
+<div class="skin-layer" id="skinLayer" hidden>
+  <div class="skin-shell">
+    <div class="skin-top">
+      <button class="battle-back" id="skinBack" type="button">← 返回</button>
+      <div class="skin-heading">
+        <b>🎨 换装小屋</b>
+        <span>买下就是永久的，不会掉</span>
+      </div>
+      <div class="skin-wallet"><b id="skinStars">⭐ 0</b></div>
+    </div>
+
+    <div class="skin-tabs" id="skinTabs">
+      <button type="button" class="on" data-tab="skin">👕 皮肤</button>
+      <button type="button" data-tab="item">🎫 道具</button>
+    </div>
+
+    <div class="skin-hero-wrap" id="skinHeroWrap">
+      <div class="skin-hero">
+        <div class="skin-hero-art" id="skinHeroArt"></div>
+        <div class="skin-hero-info">
+          <b id="skinHeroName">狐狸猎手</b>
+          <span id="skinHeroTag">初始伙伴 · 弓箭 · 默认皮肤</span>
+          <em class="skin-badge on" id="skinHeroBadge">✓ 使用中</em>
+        </div>
+      </div>
+      <div class="skin-hero-tip">点下面的卡片可以放大看，再决定买哪套</div>
+    </div>
+
+    <div class="skin-grid" id="skinGrid"></div>
+    <div class="skin-note" id="skinNote">皮肤只换外观，不影响血量、伤害和星星。</div>
+
+    <div class="skin-foot">
+      <button class="skin-go" id="skinGoBattle" type="button">⚔️ 去打一局，攒星星</button>
+    </div>
+  </div>
+</div>
+
 <!-- 登录闸门：没登录不进游戏。默认隐藏，由 acctBoot() 决定是否显示 -->
 <div class="acct-gate" id="acctGate" hidden>
   <div class="acct-card">
@@ -286,6 +325,7 @@
   <script src="js/game.js"></script>
   <script src="js/battle.js"></script>
   <script src="js/battle-art.js"></script>
+  <script src="js/shop.js"></script>
   <script src="js/reading.js"></script>
   <script src="js/ui.js"></script>
   <script src="js/app.js"></script>

@@ -26,8 +26,34 @@ function wrap(inner) {
   return '<svg class="art-svg" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' + artShadow() + inner + '</svg>';
 }
 
-/* 狐狸猎手：橙白狐狸 + 绿色猎装 + 弓 */
-function artHero() {
+/* 主角皮肤：5 套共用同一副骨架和 class 契约
+ * （.art-body / .art-arm-front / .art-arm-back / .art-weapon / .art-head / .art-eye / .art-mouth-*），
+ * 只换头、配色和武器。这样挥砍、受击、表情动画对每套皮肤都生效，不用为每套重写一套动画。
+ * id 与 js/shop.js 的 SKIN_LIST 一一对应；注意别和敌人 key（slime / owl）撞名。 */
+function heroTorso(fill, stroke, trim) {
+  return '<g class="art-body">' +
+    '<path d="M42 96 L38 66 Q38 56 48 54 L72 54 Q82 56 82 66 L78 96 Z" fill="' + fill + '" stroke="' + stroke + '" stroke-width="2.4"/>' +
+    '<path d="M46 62 L60 78 L74 62" fill="none" stroke="' + trim + '" stroke-width="3" opacity=".9"/>' +
+    '<path d="M50 94 L50 74 M70 94 L70 74" stroke="' + stroke + '" stroke-width="2" opacity=".5"/>' +
+    '<circle cx="60" cy="70" r="4.5" fill="#ffd45e" stroke="#c8902a" stroke-width="1.6"/>' +
+    '</g>';
+}
+function heroArms(front, back) {
+  return '<g class="art-arm art-arm-front"><path d="M76 62 Q90 66 94 78" fill="none" stroke="' + front + '" stroke-width="8" stroke-linecap="round"/><circle cx="94" cy="80" r="5" fill="#f7c9a3"/></g>' +
+    '<g class="art-arm art-arm-back"><path d="M44 62 Q32 68 30 80" fill="none" stroke="' + back + '" stroke-width="8" stroke-linecap="round"/></g>';
+}
+function heroStaff(wood, gem) {
+  return '<path class="art-weapon" d="M96 46 Q108 70 96 96" fill="none" stroke="' + wood + '" stroke-width="4" stroke-linecap="round"/>' +
+    '<circle class="art-weapon" cx="98" cy="42" r="7" fill="' + gem + '" stroke="#fff" stroke-width="1.6" opacity=".95"/>';
+}
+function heroSword(blade, guard) {
+  return '<path class="art-weapon" d="M93 92 L97 48 L100 38 L103 48 L107 92 Z" fill="' + blade + '" stroke="#8e9bb0" stroke-width="1.6" stroke-linejoin="round"/>' +
+    '<path class="art-weapon" d="M88 84 L112 84" stroke="' + guard + '" stroke-width="4.5" stroke-linecap="round"/>' +
+    '<path class="art-weapon" d="M100 92 L100 103" stroke="#8b5e34" stroke-width="5.5" stroke-linecap="round"/>';
+}
+
+/* 狐狸猎手：橙白狐狸 + 绿色猎装 + 弓（默认皮肤，人人都有） */
+function artHeroFox() {
   return wrap(
     '<g class="art-body">' +
       '<path d="M42 96 L38 66 Q38 56 48 54 L72 54 Q82 56 82 66 L78 96 Z" fill="#2f9e6f" stroke="#1d6b4a" stroke-width="2.4"/>' +
@@ -54,6 +80,100 @@ function artHero() {
     '</g>' + artSparkle(24, 40, "#ffe08a")
   );
 }
+
+/* 兔子法师：奶油兔 + 紫袍 + 星辉法杖 */
+function artHeroRabbit() {
+  return wrap(
+    heroTorso("#7b5cd6", "#57379f", "#efe7ff") +
+    heroArms("#7b5cd6", "#5f42b0") +
+    heroStaff("#8b5e34", "#ffe06a") +
+    '<g class="art-head">' +
+      '<ellipse cx="49" cy="24" rx="8.6" ry="20" fill="#fdf7ee" stroke="#d9c4a8" stroke-width="2.2" transform="rotate(-9 49 24)"/>' +
+      '<ellipse cx="49" cy="24" rx="4.4" ry="13" fill="#ffc2d1" transform="rotate(-9 49 24)"/>' +
+      '<ellipse cx="73" cy="24" rx="8.6" ry="20" fill="#fdf7ee" stroke="#d9c4a8" stroke-width="2.2" transform="rotate(9 73 24)"/>' +
+      '<ellipse cx="73" cy="24" rx="4.4" ry="13" fill="#ffc2d1" transform="rotate(9 73 24)"/>' +
+      '<ellipse cx="60" cy="54" rx="25" ry="23" fill="#fdf7ee" stroke="#d9c4a8" stroke-width="2.4"/>' +
+      artEye(50, 50, 5.2) + artEye(70, 50, 5.2) +
+      artCheek(41, 60) + artCheek(79, 60) +
+      '<circle cx="60" cy="58" r="3.2" fill="#ff9bb0"/>' +
+      artMouth(60, 64) +
+      '<path d="M36 34 L60 12 L84 34 Z" fill="#6b4fc4" stroke="#4a2f96" stroke-width="2.2" stroke-linejoin="round"/>' +
+      '<ellipse cx="60" cy="35" rx="27" ry="5" fill="#6b4fc4" stroke="#4a2f96" stroke-width="1.8"/>' +
+    '</g>' + artSparkle(24, 46, "#c9b6ff")
+  );
+}
+
+/* 熊猫武士：红甲 + 长剑 + 头巾 */
+function artHeroPanda() {
+  return wrap(
+    heroTorso("#c8402f", "#8f2519", "#ffe6c9") +
+    heroArms("#c8402f", "#9c2b1d") +
+    heroSword("#dfe7f2", "#ffd45e") +
+    '<g class="art-head">' +
+      '<circle cx="41" cy="28" r="11" fill="#20243a"/>' +
+      '<circle cx="79" cy="28" r="11" fill="#20243a"/>' +
+      '<ellipse cx="60" cy="52" rx="26" ry="24" fill="#fdfaf3" stroke="#d8cdbb" stroke-width="2.4"/>' +
+      '<ellipse cx="47" cy="50" rx="8.5" ry="9.5" fill="#20243a" transform="rotate(-14 47 50)"/>' +
+      '<ellipse cx="73" cy="50" rx="8.5" ry="9.5" fill="#20243a" transform="rotate(14 73 50)"/>' +
+      artEye(48, 50, 4.6) + artEye(72, 50, 4.6) +
+      '<ellipse cx="60" cy="60" rx="4.6" ry="3.4" fill="#20243a"/>' +
+      artCheek(39, 62) + artCheek(81, 62) +
+      artMouth(60, 66) +
+      '<path d="M34 33 Q60 24 86 33 L86 40 Q60 31 34 40 Z" fill="#e14b52" stroke="#a82d33" stroke-width="1.6"/>' +
+      '<path d="M86 35 L100 26 L96 44 Z" fill="#e14b52" stroke="#a82d33" stroke-width="1.4" stroke-linejoin="round"/>' +
+    '</g>' + artSparkle(96, 52, "#ffd45e")
+  );
+}
+
+/* 史莱姆骑士：怪物同款，绿果冻身体 + 铁头盔 + 小剑 */
+function artHeroSlimeKnight() {
+  return wrap(
+    '<g class="art-body">' +
+      '<path d="M30 100 Q26 64 60 58 Q94 64 90 100 Z" fill="#5ecf8b" stroke="#2f8f5b" stroke-width="2.6"/>' +
+      '<ellipse cx="44" cy="80" rx="8" ry="5" fill="#fff" opacity=".5" transform="rotate(-18 44 80)"/>' +
+      '<path d="M34 100 Q40 92 48 100 M72 100 Q80 90 88 100" fill="none" stroke="#2f8f5b" stroke-width="2" opacity=".45"/>' +
+      '<g class="art-arm art-arm-front"><path d="M84 80 Q94 74 100 82" fill="none" stroke="#4bbd7a" stroke-width="7" stroke-linecap="round"/><circle cx="101" cy="84" r="4.6" fill="#5ecf8b"/></g>' +
+      '<g class="art-arm art-arm-back"><path d="M36 80 Q26 76 22 86" fill="none" stroke="#3fa96c" stroke-width="7" stroke-linecap="round"/></g>' +
+      heroSword("#e6edf7", "#ffd45e") +
+    '</g>' +
+    '<g class="art-head">' +
+      '<path d="M38 56 Q60 34 82 56 L82 64 Q60 56 38 64 Z" fill="#cfd8e3" stroke="#8e9bb0" stroke-width="2.2"/>' +
+      '<rect x="56" y="36" width="8" height="16" rx="3" fill="#e14b52"/>' +
+      '<path d="M33 62 Q60 54 87 62" fill="none" stroke="#8e9bb0" stroke-width="2"/>' +
+      artEye(50, 76, 5.6) + artEye(70, 76, 5.6) +
+      artCheek(40, 86) + artCheek(80, 86) +
+      artMouth(60, 88) +
+    '</g>' + artSparkle(26, 50, "#bff5d4")
+  );
+}
+
+/* 猫头鹰法师：怪物同款，羽冠 + 尖顶帽 + 星尘法杖 */
+function artHeroOwlMage() {
+  return wrap(
+    heroTorso("#3f5a8f", "#26385c", "#cfe4ff") +
+    heroArms("#3f5a8f", "#2c4270") +
+    heroStaff("#6b4a2a", "#8fe9ff") +
+    '<g class="art-head">' +
+      '<path d="M34 42 L60 8 L86 42 Z" fill="#4b3f72" stroke="#2f2650" stroke-width="2.2" stroke-linejoin="round"/>' +
+      '<ellipse cx="60" cy="43" rx="32" ry="6" fill="#4b3f72" stroke="#2f2650" stroke-width="1.8"/>' +
+      '<path d="M42 58 L42 38 L58 47 Z" fill="#c9a06a" stroke="#8f6b3f" stroke-width="2" stroke-linejoin="round"/>' +
+      '<path d="M78 58 L78 38 L62 47 Z" fill="#c9a06a" stroke="#8f6b3f" stroke-width="2" stroke-linejoin="round"/>' +
+      '<ellipse cx="60" cy="60" rx="23" ry="20" fill="#d8b07a" stroke="#8f6b3f" stroke-width="2.2"/>' +
+      '<circle cx="50" cy="58" r="9.5" fill="#fff8e7" stroke="#8f6b3f" stroke-width="1.6"/>' +
+      '<circle cx="70" cy="58" r="9.5" fill="#fff8e7" stroke="#8f6b3f" stroke-width="1.6"/>' +
+      artEye(50, 58, 5) + artEye(70, 58, 5) +
+      '<path d="M60 64 L67 73 L53 73 Z" fill="#f6a23c" stroke="#c97a1e" stroke-width="1.6" stroke-linejoin="round"/>' +
+    '</g>' + artSparkle(22, 44, "#8fe9ff")
+  );
+}
+
+var HERO_ART = {
+  fox: artHeroFox(),
+  rabbit: artHeroRabbit(),
+  panda: artHeroPanda(),
+  slimeknight: artHeroSlimeKnight(),
+  owlmage: artHeroOwlMage()
+};
 
 /* 史莱姆：绿色果冻 body + 高光 + 苔藓 */
 function artSlime() {
@@ -189,7 +309,12 @@ function artRevenge() {
   );
 }
 
-BATTLE_ART.hero = artHero();
+BATTLE_ART.hero = HERO_ART.fox;
+BATTLE_ART.heroes = HERO_ART;
+/* 主角按装备的皮肤取图；id 不认识就退回狐狸，永远不返回空 */
+BATTLE_ART.heroSvg = function (id) {
+  return HERO_ART[id] || HERO_ART.fox;
+};
 BATTLE_ART.enemies = {
   slime: artSlime(), snail: artSnail(), mushroom: artMushroom(), ghost: artGhost(),
   scarecrow: artScarecrow(), jelly: artJelly(), owl: artOwl(), dragon: artDragon(), revenge: artRevenge()

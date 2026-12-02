@@ -46,6 +46,10 @@ var state = {
   battleDailyStars: 0,
   battleDailyDate: "",
   battlePlays: {},
+  skins: {},
+  skinUse: "fox",
+  skinSpent: 0,
+  items: {},
   savedAt: 0
 };
 
@@ -85,6 +89,10 @@ function loadState() {
     state.taskSkipUsed = Array.isArray(data.taskSkipUsed) ? data.taskSkipUsed : [];
     state.readDone = data.readDone && typeof data.readDone === "object" ? data.readDone : {};
     state.readRedo = data.readRedo && typeof data.readRedo === "object" ? data.readRedo : {};
+    state.skins = data.skins && typeof data.skins === "object" ? data.skins : {};
+    state.skinUse = data.skinUse || "fox";
+    state.skinSpent = data.skinSpent || 0;
+    state.items = data.items && typeof data.items === "object" ? data.items : {};
     state.taskMode = false;
     state.mode = data.mode || "word";
     state.skipWarmup = !!data.skipWarmup || state.mode !== "word";
@@ -139,6 +147,10 @@ function save() {
       battleDailyStars: state.battleDailyStars,
       battleDailyDate: state.battleDailyDate,
       battlePlays: state.battlePlays,
+      skins: state.skins,
+      skinUse: state.skinUse,
+      skinSpent: state.skinSpent,
+      items: state.items,
       mode: state.mode,
       skipWarmup: state.skipWarmup,
       book: state.book,
@@ -430,6 +442,18 @@ function fillResetStats() {
   set("rstStatRead", readDoneCount() + " 篇");
   set("rstStatRedeem", String(state.redeems.length));
   set("rstStatBattle", "第 " + (state.battleUnlocked || 1) + " 关 / " + (state.battleDailyStars || 0) + "⭐");
+  // 皮肤：家长最想知道的是「孩子把多少星星花在了虚拟外观上」
+  // 提示券数量放进 title，避免长文本在手机三列格里折成三行把整行撑高
+  var skinCount = 0;
+  for (var sk in state.skins) {
+    if (state.skins[sk]) skinCount += 1;
+  }
+  var tickets = (state.items && state.items.hint) || 0;
+  var skinEl = document.getElementById("rstStatSkin");
+  if (skinEl) {
+    skinEl.textContent = skinCount + " 套 / " + (state.skinSpent || 0) + "⭐";
+    skinEl.title = "已买 " + skinCount + " 套皮肤，共花 " + (state.skinSpent || 0) + " 星；还剩 " + tickets + " 张提示券";
+  }
 }
 // 重置学习数据：保留家长密码、找回码、积分配置、奖品配置和今日任务清单
 function doResetProgress() {
@@ -459,6 +483,9 @@ function doResetProgress() {
   }, {
     id: "rstChkBattle",
     label: "战斗进度"
+  }, {
+    id: "rstChkSkin",
+    label: "皮肤与道具"
   }];
   if (String(word.value || "").trim() !== "重置") {
     msg.textContent = "请在下面输入「重置」两个字再执行。";
@@ -525,6 +552,13 @@ function doResetProgress() {
     state.battleDailyStars = 0;
     state.battleDailyDate = todayKey();
     state.battlePlays = {};
+  }
+  /* 索引 8（皮肤与道具）：已花的星星不退，否则「买完重置再买」就成了套现漏洞 */
+  if (picked.indexOf(8) >= 0) {
+    state.skins = {};
+    state.skinUse = "fox";
+    state.skinSpent = 0;
+    state.items = {};
   }
   if (picked.indexOf(1) >= 0) state.caught = state.caughtByBook[state.book] || {};
   save();

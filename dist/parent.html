@@ -1396,6 +1396,128 @@
     70%, 100% { transform: rotate(-90deg); }
   }
 
+  /* ===== 换装小屋 =====
+     星星的第二条出口：皮肤永久、只换外观；提示券是唯一消耗品。
+     视觉沿用主界面的 surface / brand / gold 变量，不引入新配色。 */
+  .skin-layer {
+    position: fixed; inset: 0; z-index: 160;
+    background: var(--surface-2); color: var(--ink);
+    overflow-y: auto; overscroll-behavior: contain;
+  }
+  body.skin-open { overflow: hidden; }
+  .skin-shell { max-width: 1000px; margin: 0 auto; padding: 18px 16px 44px; }
+
+  .skin-top { display: flex; align-items: center; gap: 10px; }
+  .skin-heading { flex: 1 1 auto; min-width: 0; }
+  .skin-heading b { display: block; font-size: 20px; font-weight: 800; }
+  .skin-heading span { display: block; margin-top: 2px; font-size: 13px; font-weight: 600; color: var(--ink-2); }
+  .skin-wallet {
+    flex: 0 0 auto; padding: 8px 14px; border-radius: 14px;
+    background: var(--gold-soft); color: var(--gold-deep); font: 800 16px var(--font-num);
+  }
+
+  .skin-tabs {
+    display: flex; gap: 6px; margin: 14px 0 12px;
+    padding: 4px; border-radius: 12px; background: var(--surface-3);
+  }
+  .skin-tabs button {
+    flex: 1 1 0; min-height: 44px; border: none; border-radius: 9px;
+    background: transparent; color: var(--ink-2);
+    font: 700 14px var(--font); cursor: pointer;
+  }
+  .skin-tabs button.on { background: var(--surface); color: var(--brand-deep); box-shadow: 0 1px 3px rgba(27,36,64,.10); }
+
+  .skin-hero {
+    display: flex; align-items: center; gap: 14px;
+    padding: 14px 16px; border-radius: 20px;
+    background: linear-gradient(150deg, var(--brand-soft), var(--surface));
+    border: 1px solid var(--line);
+  }
+  .skin-hero-art { flex: 0 0 auto; width: 116px; height: 116px; }
+  .skin-hero-art svg { display: block; width: 100%; height: 100%; overflow: visible; }
+  .skin-hero-info { min-width: 0; }
+  .skin-hero-info b { display: block; font-size: 19px; font-weight: 800; }
+  .skin-hero-info span { display: block; margin-top: 4px; font-size: 13px; font-weight: 600; color: var(--ink-2); }
+  .skin-badge {
+    display: inline-block; margin-top: 8px; padding: 4px 10px; border-radius: 999px;
+    font: 700 13px var(--font); font-style: normal;
+    background: var(--surface-3); color: var(--ink-2);
+  }
+  .skin-badge.on { background: var(--gold-soft); color: var(--gold-deep); }
+  .skin-badge.own { background: var(--brand-soft); color: var(--brand-deep); }
+  .skin-hero-tip { margin-top: 8px; font-size: 13px; font-weight: 600; color: var(--ink-2); }
+
+  .skin-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
+  .skin-grid.items { grid-template-columns: 1fr; }
+  .skin-card {
+    padding: 10px; border-radius: 16px; text-align: center; cursor: pointer;
+    background: var(--surface); border: 1px solid var(--line);
+    transition: border-color .18s var(--ease-out), box-shadow .18s var(--ease-out);
+  }
+  .skin-card.view { border-color: var(--brand); box-shadow: 0 0 0 2px var(--brand-soft); }
+  .skin-card.using { border-color: var(--gold); }
+  .skin-card.pending { border-color: var(--coral, #E14B52); }
+  .skin-card.locked { opacity: .82; }
+  .skin-art {
+    display: flex; align-items: center; justify-content: center;
+    height: 92px; border-radius: 12px; background: var(--surface-2);
+  }
+  .skin-art svg { display: block; width: 84px; height: 84px; overflow: visible; }
+  .skin-meta { margin-top: 8px; }
+  .skin-meta b { display: block; font-size: 15px; font-weight: 800; }
+  .skin-meta span { display: block; margin-top: 2px; font-size: 13px; font-weight: 600; color: var(--ink-2); }
+  .skin-actions { display: flex; gap: 6px; margin-top: 8px; }
+  .skin-btn {
+    flex: 1 1 0; min-height: 42px; padding: 0 8px;
+    border: 1px solid var(--line); border-radius: 10px;
+    background: var(--surface); color: var(--ink);
+    font: 700 13px var(--font); cursor: pointer;
+  }
+  .skin-btn.buy { background: var(--brand); border-color: var(--brand); color: #fff; }
+  .skin-btn.buy.poor { background: var(--surface-3); border-color: var(--line); color: var(--ink-3); cursor: not-allowed; }
+  .skin-btn.buy.confirm { background: var(--coral, #E14B52); border-color: var(--coral, #E14B52); }
+  .skin-btn.on { background: var(--gold-soft); border-color: var(--gold-soft); color: var(--gold-deep); }
+  .skin-btn.ghost { background: transparent; color: var(--ink-2); }
+  .skin-btn:disabled { cursor: default; }
+
+  .skin-note { margin-top: 14px; font-size: 13px; font-weight: 600; color: var(--ink-2); line-height: 1.65; }
+  .skin-foot { margin-top: 18px; text-align: center; }
+  .skin-go {
+    min-height: 48px; padding: 0 22px; border: none; border-radius: 999px;
+    background: var(--brand); color: #fff; font: 800 15px var(--font); cursor: pointer;
+  }
+
+  .item-card { text-align: left; }
+  .item-face {
+    font-size: 34px; line-height: 1; text-align: center;
+    padding: 10px 0; border-radius: 12px; background: var(--surface-2);
+  }
+  .item-note { margin-top: 6px; font-size: 13px; font-weight: 600; color: var(--ink-2); line-height: 1.6; }
+
+  @media (max-width: 560px) {
+    .skin-shell { padding: 14px 12px 40px; }
+    .skin-heading b { font-size: 18px; }
+    .skin-hero { gap: 10px; padding: 12px; }
+    .skin-hero-art { width: 96px; height: 96px; }
+    .skin-hero-info b { font-size: 17px; }
+    .skin-art { height: 84px; }
+    .skin-art svg { width: 74px; height: 74px; }
+    .skin-card { padding: 8px; }
+    .skin-btn { min-height: 44px; }
+    /* 7 个模式按钮在 390px 上一行放不下：改成 4+3 两行，字号保持 13px，不为塞下而缩小 */
+    .mode-bar { flex-wrap: wrap; }
+    .mode-bar button { flex: 1 1 22%; font-size: 13px; padding: 9px 2px; min-height: 42px; }
+  }
+  @media (min-width: 601px) {
+    .skin-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .skin-grid.items { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .skin-art { height: 108px; }
+    .skin-art svg { width: 96px; height: 96px; }
+  }
+  @media (min-width: 1024px) {
+    .skin-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  }
+
 </style>
 </head>
 <body class="pp-body">
@@ -1641,6 +1763,7 @@
           <div class="reset-stat"><span>已读篇数</span><b id="rstStatRead">0</b></div>
           <div class="reset-stat"><span>兑换记录</span><b id="rstStatRedeem">0</b></div>
           <div class="reset-stat" title="已解锁关卡 / 今日已发战斗星"><span>战斗进度</span><b id="rstStatBattle">第 1 关 / 0⭐</b></div>
+          <div class="reset-stat" title="已买皮肤套数 / 累计花在皮肤上的星；剩余提示券数量见鼠标悬停说明"><span>皮肤道具</span><b id="rstStatSkin">0 套 / 0⭐</b></div>
         </div>
         <label class="check-row"><input id="rstChkStars" type="checkbox"> 积分：当前积分 + 累计获得一起清零</label>
         <label class="check-row"><input id="rstChkAlbum" type="checkbox"> 精灵图鉴：收集记录与熟练度（本册）</label>
@@ -1650,6 +1773,7 @@
         <label class="check-row"><input id="rstChkRedeem" type="checkbox"> 兑换记录：待兑现 / 已兑现的奖品</label>
         <label class="check-row"><input id="rstChkWrong" type="checkbox"> 错词排行：把还欠着的错词清零（图鉴里的精灵保留）</label>
         <label class="check-row"><input id="rstChkBattle" type="checkbox"> 战斗进度：解锁关卡回到第 1 关，今日战斗星额度与各关重复次数清零</label>
+        <label class="check-row"><input id="rstChkSkin" type="checkbox"> 皮肤与道具：买的皮肤和剩的提示券全部收回，主角换回狐狸（已花的星星不退）</label>
         <div class="gate-field">
           <label for="rstWord">确认：输入「重置」两个字</label>
           <input id="rstWord" type="text" autocomplete="off" spellcheck="false" placeholder="重置">
@@ -8898,6 +9022,10 @@ var state = {
   battleDailyStars: 0,
   battleDailyDate: "",
   battlePlays: {},
+  skins: {},
+  skinUse: "fox",
+  skinSpent: 0,
+  items: {},
   savedAt: 0
 };
 
@@ -8937,6 +9065,10 @@ function loadState() {
     state.taskSkipUsed = Array.isArray(data.taskSkipUsed) ? data.taskSkipUsed : [];
     state.readDone = data.readDone && typeof data.readDone === "object" ? data.readDone : {};
     state.readRedo = data.readRedo && typeof data.readRedo === "object" ? data.readRedo : {};
+    state.skins = data.skins && typeof data.skins === "object" ? data.skins : {};
+    state.skinUse = data.skinUse || "fox";
+    state.skinSpent = data.skinSpent || 0;
+    state.items = data.items && typeof data.items === "object" ? data.items : {};
     state.taskMode = false;
     state.mode = data.mode || "word";
     state.skipWarmup = !!data.skipWarmup || state.mode !== "word";
@@ -8991,6 +9123,10 @@ function save() {
       battleDailyStars: state.battleDailyStars,
       battleDailyDate: state.battleDailyDate,
       battlePlays: state.battlePlays,
+      skins: state.skins,
+      skinUse: state.skinUse,
+      skinSpent: state.skinSpent,
+      items: state.items,
       mode: state.mode,
       skipWarmup: state.skipWarmup,
       book: state.book,
@@ -9282,6 +9418,18 @@ function fillResetStats() {
   set("rstStatRead", readDoneCount() + " 篇");
   set("rstStatRedeem", String(state.redeems.length));
   set("rstStatBattle", "第 " + (state.battleUnlocked || 1) + " 关 / " + (state.battleDailyStars || 0) + "⭐");
+  // 皮肤：家长最想知道的是「孩子把多少星星花在了虚拟外观上」
+  // 提示券数量放进 title，避免长文本在手机三列格里折成三行把整行撑高
+  var skinCount = 0;
+  for (var sk in state.skins) {
+    if (state.skins[sk]) skinCount += 1;
+  }
+  var tickets = (state.items && state.items.hint) || 0;
+  var skinEl = document.getElementById("rstStatSkin");
+  if (skinEl) {
+    skinEl.textContent = skinCount + " 套 / " + (state.skinSpent || 0) + "⭐";
+    skinEl.title = "已买 " + skinCount + " 套皮肤，共花 " + (state.skinSpent || 0) + " 星；还剩 " + tickets + " 张提示券";
+  }
 }
 // 重置学习数据：保留家长密码、找回码、积分配置、奖品配置和今日任务清单
 function doResetProgress() {
@@ -9311,6 +9459,9 @@ function doResetProgress() {
   }, {
     id: "rstChkBattle",
     label: "战斗进度"
+  }, {
+    id: "rstChkSkin",
+    label: "皮肤与道具"
   }];
   if (String(word.value || "").trim() !== "重置") {
     msg.textContent = "请在下面输入「重置」两个字再执行。";
@@ -9377,6 +9528,13 @@ function doResetProgress() {
     state.battleDailyStars = 0;
     state.battleDailyDate = todayKey();
     state.battlePlays = {};
+  }
+  /* 索引 8（皮肤与道具）：已花的星星不退，否则「买完重置再买」就成了套现漏洞 */
+  if (picked.indexOf(8) >= 0) {
+    state.skins = {};
+    state.skinUse = "fox";
+    state.skinSpent = 0;
+    state.items = {};
   }
   if (picked.indexOf(1) >= 0) state.caught = state.caughtByBook[state.book] || {};
   save();

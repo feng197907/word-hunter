@@ -276,8 +276,17 @@ function battleRenderArt(enemyKey) {
   if (typeof BATTLE_ART === "undefined") return;
   var hero = battleEl("battleHero").querySelector(".fighter-sprite");
   var enemy = battleEl("battleEnemy").querySelector(".fighter-sprite");
-  if (hero) hero.innerHTML = BATTLE_ART.svg("hero");
+  // 主角按换装屋里装备的皮肤取图；名字也跟着换，不然会出现「叫狐狸其实是兔子」
+  if (hero) hero.innerHTML = BATTLE_ART.heroSvg(state.skinUse || "fox");
   if (enemy) enemy.innerHTML = BATTLE_ART.svg(enemyKey || "slime");
+  var nameEl = battleEl("heroName");
+  if (nameEl && typeof SKIN_LIST !== "undefined") {
+    var skin = null;
+    for (var i = 0; i < SKIN_LIST.length; i += 1) {
+      if (SKIN_LIST[i].id === (state.skinUse || "fox")) skin = SKIN_LIST[i];
+    }
+    nameEl.textContent = skin ? skin.name : "狐狸猎手";
+  }
 }
 function battleRenderStagePicker() {
   var box = battleEl("battleStagePicker");
@@ -370,6 +379,11 @@ function battleClose() {
   document.body.classList.remove("battle-tilt");
   battleReleaseOrientation();
   battleSetModeActive(false);
+}
+/* 换装屋底部「去打一局」：关掉商店直接进战斗，省得孩子还要自己找按钮 */
+function battleOpenFromShop() {
+  if (typeof BATTLE_STAGES === "undefined") return;
+  battleStart();
 }
 function battleSetupRevenge() {
   if (!BATTLE.revenge.length) {
@@ -505,7 +519,11 @@ function battleRenderQuestion() {
     input.disabled = false;
     battleEl("battleSpellSubmit").disabled = false;
     battleEl("battleSpellHintBtn").disabled = false;
-    battleEl("battleSpellHint").textContent = "想不起来？点提示扣 " + SCORE.hintPenalty + " ⭐，这一题也不算连击";
+    var hintTickets = (state.items && state.items.hint) || 0;
+    battleEl("battleSpellHintBtn").textContent = hintTickets > 0 ? "💡 给点提示（券 " + hintTickets + "）" : "💡 给点提示";
+    battleEl("battleSpellHint").textContent = hintTickets > 0
+      ? "想不起来？点提示会用掉 1 张提示券，不扣星、也不断连击"
+      : "想不起来？点提示扣 " + SCORE.hintPenalty + " ⭐，这一题也不算连击";
     setTimeout(function () {
       if (BATTLE.active && BATTLE.qType === "spell") input.focus();
     }, 60);
@@ -728,8 +746,17 @@ function battleSpellAnswer() {
 function battleSpellHint() {
   if (!BATTLE.active || BATTLE.locked || BATTLE.qType !== "spell") return;
   var en = BATTLE.current.en;
-  BATTLE.spellHinted = true;
-  battleEl("battleSpellHint").textContent = "提示：首字母 " + en.charAt(0) + "，共 " + en.length + " 个字母 · 本题 -" + SCORE.hintPenalty + "⭐，连击不加倍";
+  /* 有提示券就用券：免掉扣星和断连击。券要立刻落盘，否则刷新页面等于白嫖一张 */
+  var free = !!(state.items && state.items.hint > 0);
+  if (free) {
+    state.items.hint -= 1;
+    if (typeof save === "function") save();
+  }
+  BATTLE.spellHinted = !free;
+  battleEl("battleSpellHint").textContent = "提示：首字母 " + en.charAt(0) + "，共 " + en.length + " 个字母 · " +
+    (free
+      ? "用掉 1 张提示券（还剩 " + state.items.hint + " 张），本题不扣星"
+      : "本题 -" + SCORE.hintPenalty + "⭐，连击不加倍");
   battleEl("battleSpellHintBtn").disabled = true;
   sfx("ok");
 }
