@@ -80,6 +80,35 @@ function battleShowLayer() {
   battleEl("battleResult").hidden = true;
   document.body.classList.add("battle-open");
   battleSetModeActive(true);
+  battleSyncOrientation();
+}
+/* 竖屏约束：平板横屏时战斗排版会被压扁，先用遮罩挡住并提示转屏。
+   iOS Safari 不支持 screen.orientation.lock，所以遮罩是主手段，锁屏只是加分项。 */
+function battleNeedsPortrait() {
+  return window.innerWidth >= 600 && window.innerWidth > window.innerHeight;
+}
+function battleSyncOrientation() {
+  var cover = battleEl("battleRotate");
+  if (!cover) return;
+  var block = !!BATTLE.active && battleNeedsPortrait();
+  if (cover.hidden === !block) return;
+  cover.hidden = !block;
+  document.body.classList.toggle("battle-tilt", block);
+  /* 支持的浏览器上顺带把屏幕锁竖屏；iPad 会失败，靠遮罩兜底 */
+  if (block) battleTryLockPortrait();
+}
+function battleTryLockPortrait() {
+  try {
+    if (screen.orientation && typeof screen.orientation.lock === "function") {
+      var req = screen.orientation.lock("portrait");
+      if (req && typeof req["catch"] === "function") req["catch"](function () {});
+    }
+  } catch (e) { /* 不支持的浏览器直接跳过，由遮罩兜底 */ }
+}
+function battleReleaseOrientation() {
+  try {
+    if (screen.orientation && typeof screen.orientation.unlock === "function") screen.orientation.unlock();
+  } catch (e) { }
 }
 function battleEnemyMax(conf, questionCount) {
   var byRule = conf.hitCost > 1
@@ -196,6 +225,8 @@ function battleClose() {
   battleEl("battleLayer").hidden = true;
   battleEl("battleResult").hidden = true;
   document.body.classList.remove("battle-open");
+  document.body.classList.remove("battle-tilt");
+  battleReleaseOrientation();
   battleSetModeActive(false);
 }
 function battleSetupRevenge() {
@@ -509,6 +540,7 @@ function battleAnswer(value, isSpellQuestion) {
 }
 function battleSpellAnswer() {
   if (!BATTLE.active || BATTLE.locked || BATTLE.qType !== "spell") return;
+  if (!battleEl("battleRotate").hidden) return;
   var input = battleEl("battleSpellInput");
   var typed = String(input.value || "").trim();
   if (!typed) {
@@ -581,9 +613,19 @@ battleEl("battleSpellInput").addEventListener("keydown", function (e) {
 });
 document.addEventListener("keydown", function (e) {
   if (!BATTLE.active || BATTLE.locked || BATTLE.resultShown || BATTLE.qType === "spell") return;
+  if (!battleEl("battleRotate").hidden) return;
   var max = BATTLE.options.length;
   if (e.key === "1" || e.key === "2" || e.key === "3" || e.key === "4") {
     var index = Number(e.key) - 1;
     if (index < max && BATTLE.options[index]) battleAnswer(BATTLE.options[index]);
   }
+});
+/* 转屏 / 改窗口大小都要重新判断是否该挡竖屏提示 */
+window.addEventListener("resize", function () {
+  if (BATTLE.active) battleSyncOrientation();
+});
+window.addEventListener("orientationchange", function () {
+  setTimeout(function () {
+    if (BATTLE.active) battleSyncOrientation();
+  }, 160);
 });

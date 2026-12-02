@@ -1308,6 +1308,86 @@
     .battle-scenery { background-size: 100% 100%; }
   }
 
+  /* ===== 平板/中屏布局（iPad 竖屏 744~834px）=====
+     原来 540~1024 这段直接吃桌面样式：左右只剩 16px 边距、模式栏 12px、
+     答题区贴左留出半张卡空白。这里按平板阅读距离重新排一遍。 */
+  @media (min-width: 601px) and (max-width: 1023px) and (min-height: 600px) {
+    body { padding: 30px 34px 68px; }
+    header { margin-bottom: 18px; gap: 14px; }
+    .logo { font-size: 22px; }
+    .hud { gap: 10px; }
+    .pill { height: 40px; font-size: 14px; padding: 0 15px; }
+    .pill.star span { font-size: 21px; }
+    .edit-words { font-size: 14px; padding: 8px 12px; }
+    .book-select, #bookSelect { font-size: 13px; min-height: 40px; max-width: 136px; }
+
+    .card { padding: 26px 28px; border-radius: 22px; }
+    /* 平板宽度下题面与模式栏挤不下一行，改成整行等分的标签栏，避免右侧留一块空 */
+    .top-row { flex-direction: column; align-items: stretch; gap: 12px; margin-bottom: 16px; }
+    .prompt { font-size: 14px; }
+    .mode-bar { padding: 4px; border-radius: 12px; }
+    .mode-bar button { flex: 1 1 0; min-width: 0; font-size: 14px; padding: 9px 6px; border-radius: 9px; text-align: center; }
+
+    .creature { gap: 20px; margin-bottom: 20px; }
+    .creature-face { width: 120px; height: 120px; flex-basis: 120px; font-size: 62px; border-radius: 26px; }
+    .word-info h1 { font-size: 40px; }
+    .word-info .zh { font-size: 17px; }
+    .listen { font-size: 14px; min-height: 46px; }
+
+    /* 答题区居中：把原来整块空在右边的空白摊到两侧 */
+    .slots, .letters { justify-content: center; }
+    .slots { gap: 10px; margin: 16px 0 20px; }
+    .letters { gap: 12px; margin-bottom: 18px; }
+    .slot, .tile { width: 58px; height: 66px; font-size: 30px; border-radius: 14px; }
+    .slot.fixed { width: 22px; min-width: 22px; }
+    .slot.fixed.fixed-hyphen { width: 26px; min-width: 26px; }
+    .slot .ghost { font-size: 20px; }
+
+    .tools {
+      display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px; max-width: 640px; margin: 0 auto;
+    }
+    .tool { min-height: 48px; font-size: 14px; }
+    .hintbox { font-size: 14px; margin-top: 16px; }
+
+    .album { grid-template-columns: repeat(auto-fill, minmax(86px, 1fr)); gap: 12px; }
+    .card-slot { font-size: 12px; border-radius: 16px; }
+    .album-empty { font-size: 14px; }
+
+    /* 战斗：iPad 竖屏有更多竖向空间，战场加高、选项收窄居中，避免三个选项被拉得很散 */
+    .battle-field { height: 340px; flex-basis: 340px; }
+    .fighter-sprite { width: 150px; height: 150px; }
+    .enemy .fighter-sprite { width: 144px; height: 144px; }
+    .battle-quiz { padding: 20px 22px 28px; }
+    .battle-word { font-size: 48px; }
+    .battle-options { width: 100%; max-width: 680px; margin: 0 auto; }
+    .battle-option { min-height: 64px; font-size: 16px; }
+  }
+
+  /* ===== 战斗竖屏引导 =====
+     iPad 横屏时战斗排版会被压扁，挡住并提示转屏；iOS 不支持屏幕方向锁定，用遮罩兜底。 */
+  .battle-rotate {
+    position: fixed; inset: 0; z-index: 320;
+    display: flex; align-items: center; justify-content: center; padding: 24px;
+    background: rgba(14,20,38,.86);
+    -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+  }
+  .rotate-card {
+    width: 100%; max-width: 380px; padding: 30px 26px 28px;
+    background: var(--surface); border-radius: 22px; text-align: center;
+    box-shadow: 0 24px 60px rgba(11,16,36,.38);
+  }
+  .rotate-icon {
+    font-size: 58px; line-height: 1; margin-bottom: 14px;
+    animation: rotate-hint 2.6s var(--ease-out) infinite;
+  }
+  .rotate-card b { display: block; font-size: 21px; font-weight: 800; color: var(--ink); margin-bottom: 8px; }
+  .rotate-card p { margin: 0; font-size: 15px; font-weight: 600; color: var(--ink-2); line-height: 1.6; }
+  @keyframes rotate-hint {
+    0%, 40% { transform: rotate(0deg); }
+    70%, 100% { transform: rotate(-90deg); }
+  }
+
 </style>
 
 </head>
@@ -1540,6 +1620,15 @@
         <button class="primary" id="battleAgain" type="button">再打一关</button>
         <button id="battleExit" type="button">返回单词猎手</button>
       </div>
+    </div>
+  </div>
+
+  <!-- 竖屏引导：iPad / 平板横屏时挡住战斗，转回竖屏自动继续 -->
+  <div class="battle-rotate" id="battleRotate" hidden>
+    <div class="rotate-card">
+      <div class="rotate-icon" aria-hidden="true">📱</div>
+      <b>请把平板竖过来</b>
+      <p>战斗画面需要竖屏才能完整显示，转回竖屏就会自动继续。</p>
     </div>
   </div>
 </div>
@@ -10715,6 +10804,35 @@ function battleShowLayer() {
   battleEl("battleResult").hidden = true;
   document.body.classList.add("battle-open");
   battleSetModeActive(true);
+  battleSyncOrientation();
+}
+/* 竖屏约束：平板横屏时战斗排版会被压扁，先用遮罩挡住并提示转屏。
+   iOS Safari 不支持 screen.orientation.lock，所以遮罩是主手段，锁屏只是加分项。 */
+function battleNeedsPortrait() {
+  return window.innerWidth >= 600 && window.innerWidth > window.innerHeight;
+}
+function battleSyncOrientation() {
+  var cover = battleEl("battleRotate");
+  if (!cover) return;
+  var block = !!BATTLE.active && battleNeedsPortrait();
+  if (cover.hidden === !block) return;
+  cover.hidden = !block;
+  document.body.classList.toggle("battle-tilt", block);
+  /* 支持的浏览器上顺带把屏幕锁竖屏；iPad 会失败，靠遮罩兜底 */
+  if (block) battleTryLockPortrait();
+}
+function battleTryLockPortrait() {
+  try {
+    if (screen.orientation && typeof screen.orientation.lock === "function") {
+      var req = screen.orientation.lock("portrait");
+      if (req && typeof req["catch"] === "function") req["catch"](function () {});
+    }
+  } catch (e) { /* 不支持的浏览器直接跳过，由遮罩兜底 */ }
+}
+function battleReleaseOrientation() {
+  try {
+    if (screen.orientation && typeof screen.orientation.unlock === "function") screen.orientation.unlock();
+  } catch (e) { }
 }
 function battleEnemyMax(conf, questionCount) {
   var byRule = conf.hitCost > 1
@@ -10831,6 +10949,8 @@ function battleClose() {
   battleEl("battleLayer").hidden = true;
   battleEl("battleResult").hidden = true;
   document.body.classList.remove("battle-open");
+  document.body.classList.remove("battle-tilt");
+  battleReleaseOrientation();
   battleSetModeActive(false);
 }
 function battleSetupRevenge() {
@@ -11144,6 +11264,7 @@ function battleAnswer(value, isSpellQuestion) {
 }
 function battleSpellAnswer() {
   if (!BATTLE.active || BATTLE.locked || BATTLE.qType !== "spell") return;
+  if (!battleEl("battleRotate").hidden) return;
   var input = battleEl("battleSpellInput");
   var typed = String(input.value || "").trim();
   if (!typed) {
@@ -11216,11 +11337,21 @@ battleEl("battleSpellInput").addEventListener("keydown", function (e) {
 });
 document.addEventListener("keydown", function (e) {
   if (!BATTLE.active || BATTLE.locked || BATTLE.resultShown || BATTLE.qType === "spell") return;
+  if (!battleEl("battleRotate").hidden) return;
   var max = BATTLE.options.length;
   if (e.key === "1" || e.key === "2" || e.key === "3" || e.key === "4") {
     var index = Number(e.key) - 1;
     if (index < max && BATTLE.options[index]) battleAnswer(BATTLE.options[index]);
   }
+});
+/* 转屏 / 改窗口大小都要重新判断是否该挡竖屏提示 */
+window.addEventListener("resize", function () {
+  if (BATTLE.active) battleSyncOrientation();
+});
+window.addEventListener("orientationchange", function () {
+  setTimeout(function () {
+    if (BATTLE.active) battleSyncOrientation();
+  }, 160);
 });
 
 /* 战斗角色美术：内联 SVG 手绘卡通角色，离线可用（微信老 WebView 也支持）。
