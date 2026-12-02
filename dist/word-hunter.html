@@ -6428,7 +6428,8 @@ function syncPull(cb) {
     try {
       res = JSON.parse(txt);
     } catch (e) {}
-    if (!res || !res.ok) {
+    // 只认明确的失败；老版本接口直接吐快照、没有 ok 字段，也要能读
+    if (!res || res.ok === false) {
       SYNC.lastErr = "拉取失败";
       syncPaint();
       done();
