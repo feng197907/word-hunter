@@ -26,19 +26,21 @@ var BATTLE = {
   enemySprite: "🟢",
   stageConf: null,
   invert: false,
-  optionCount: 3
+  optionCount: 3,
+  qType: "choice",
+  spellHinted: false
 };
 
-/* hitCost = 答对几次造成 1 点伤害。反选关看中文选英文，迷雾关给 4 个选项。 */
+/* hitCost = 答对几次造成 1 点伤害；spell = 拼写题出现规则；deco = 场景装饰。 */
 var BATTLE_STAGES = [
-  { name: "森林入口", enemy: "苔藓史莱姆", sprite: "🟢", questions: 6, hitCost: 1, options: 3, invert: false, skill: "普通", tip: "答对一次，攻击一次" },
-  { name: "露珠草坡", enemy: "露珠蜗牛", sprite: "🐌", questions: 6, hitCost: 2, options: 3, invert: false, skill: "硬壳", tip: "答对 2 次才能打掉 1 格血" },
-  { name: "迷雾花田", enemy: "迷雾蘑菇", sprite: "🍄", questions: 6, hitCost: 1, options: 4, invert: false, skill: "迷雾", tip: "四个选项里找答案" },
-  { name: "旧书城堡", enemy: "墨水瓶幽灵", sprite: "👻", questions: 7, hitCost: 1, options: 3, invert: true, skill: "反选", tip: "看中文，选英文" },
-  { name: "风车草原", enemy: "旋风稻草人", sprite: "🌾", questions: 7, hitCost: 2, options: 4, invert: false, skill: "旋风护甲", tip: "两次答对破一次甲，还要防四个选项" },
-  { name: "糖果沼泽", enemy: "果冻双胞胎", sprite: "🍬", questions: 8, hitCost: 1, options: 4, invert: true, skill: "糖衣迷阵", tip: "看中文，从四个英文里选" },
-  { name: "月光峡谷", enemy: "夜行猫头鹰", sprite: "🦉", questions: 8, hitCost: 2, options: 3, invert: true, skill: "夜影", tip: "看中文选英文，两次答对才造成伤害" },
-  { name: "星光塔顶", enemy: "单词巨龙", sprite: "🐲", questions: 10, hitCost: 2, options: 4, invert: false, skill: "龙鳞 Boss", tip: "终极关：十题、四选项、厚龙鳞" }
+  { name: "森林入口", enemy: "苔藓史莱姆", sprite: "🟢", questions: 6, hitCost: 1, options: 3, invert: false, spell: "none", theme: "forest", deco: ["🌿", "🍃", "✨"], skill: "普通", tip: "答对一次，攻击一次" },
+  { name: "露珠草坡", enemy: "露珠蜗牛", sprite: "🐌", questions: 6, hitCost: 2, options: 3, invert: false, spell: "last", theme: "dew", deco: ["💧", "🌱", "✨"], skill: "硬壳", tip: "答对 2 次才能打掉 1 格血；最后是拼写题" },
+  { name: "迷雾花田", enemy: "迷雾蘑菇", sprite: "🍄", questions: 6, hitCost: 1, options: 4, invert: false, spell: "mix", theme: "mist", deco: ["🌫️", "🌸", "✨"], skill: "迷雾", tip: "四个选项里找答案，隔题要拼写" },
+  { name: "旧书城堡", enemy: "墨水瓶幽灵", sprite: "👻", questions: 7, hitCost: 1, options: 3, invert: true, spell: "mix", theme: "book", deco: ["📖", "🕯️", "✒️"], skill: "反选", tip: "看中文选英文，隔题要拼写" },
+  { name: "风车草原", enemy: "旋风稻草人", sprite: "🌾", questions: 7, hitCost: 2, options: 4, invert: false, spell: "half", theme: "wind", deco: ["🌬️", "🌾", "🍃"], skill: "旋风护甲", tip: "两次答对破一次甲，一半题目要拼写" },
+  { name: "糖果沼泽", enemy: "果冻双胞胎", sprite: "🍬", questions: 8, hitCost: 1, options: 4, invert: true, spell: "half", theme: "candy", deco: ["🍬", "✨", "🍭"], skill: "糖衣迷阵", tip: "看中文选英文，一半题目要拼写" },
+  { name: "月光峡谷", enemy: "夜行猫头鹰", sprite: "🦉", questions: 8, hitCost: 2, options: 3, invert: true, spell: "heavy", theme: "moon", deco: ["🌙", "⭐", "🦉"], skill: "夜影", tip: "反选 + 破甲，多数题目要拼写" },
+  { name: "星光塔顶", enemy: "单词巨龙", sprite: "🐲", questions: 10, hitCost: 2, options: 4, invert: false, spell: "boss", theme: "boss", deco: ["⭐", "🔥", "🐉"], skill: "龙鳞 Boss", tip: "终极关：十题、四选项、后半段拼写" }
 ];
 
 function battleEl(id) {
@@ -84,6 +86,32 @@ function battleEnemyMax(conf, questionCount) {
     ? Math.max(2, Math.floor(questionCount / conf.hitCost))
     : Math.max(2, questionCount - 2);
   return Math.max(1, Math.min(byRule, Math.floor(questionCount / conf.hitCost)));
+}
+/* 拼写题按题号固定出现，方便验收，也避免随机把孩子卡在同一类型上。 */
+function battleQuestionType(index, total, conf) {
+  var rule = conf.spell;
+  var spell = false;
+  if (rule === "last") spell = index >= total - 2;
+  else if (rule === "mix") spell = index % 3 === 2;
+  else if (rule === "half") spell = index % 2 === 1;
+  else if (rule === "heavy") spell = index % 3 !== 2;
+  else if (rule === "boss") spell = index >= total - 3 || index % 4 === 2;
+  return spell ? "spell" : "choice";
+}
+function battleNorm(str) {
+  return String(str || "").toLowerCase().replace(/[^a-z']/g, "");
+}
+function battleSetScene(conf) {
+  var field = battleEl("battleField");
+  field.className = "battle-field theme-" + conf.theme;
+  var deco = battleEl("battleDeco");
+  deco.innerHTML = "";
+  for (var i = 0; i < conf.deco.length; i += 1) {
+    var span = document.createElement("i");
+    span.className = "deco-" + (i + 1);
+    span.textContent = conf.deco[i];
+    deco.appendChild(span);
+  }
 }
 function battleRenderStagePicker() {
   var box = battleEl("battleStagePicker");
@@ -134,7 +162,10 @@ function battleStart() {
   BATTLE.enemyHp = BATTLE.enemyMax;
   BATTLE.wave = "main";
   BATTLE.qIndex = 0;
+  BATTLE.qType = "choice";
+  BATTLE.spellHinted = false;
   battleShowLayer();
+  battleSetScene(conf);
   battleEl("battleStageTitle").textContent = "第 " + BATTLE.stage + " 关 · " + conf.name;
   battleEl("battleStageSub").textContent = "「" + conf.skill + "」" + conf.tip;
   battleEl("enemyName").textContent = BATTLE.enemyName;
@@ -163,6 +194,9 @@ function battleSetupRevenge() {
   BATTLE.charge = 0;
   BATTLE.invert = false;
   BATTLE.optionCount = 3;
+  BATTLE.qType = "choice";
+  BATTLE.spellHinted = false;
+  battleSetScene({ theme: "revenge", deco: ["⚡", "👾", "⭐"] });
   BATTLE.enemyMax = BATTLE.revenge.length;
   BATTLE.enemyHp = BATTLE.enemyMax;
   BATTLE.enemyName = "错词复仇怪";
@@ -190,6 +224,10 @@ function battleNextQuestion() {
     battleFinish(BATTLE.wave === "revenge");
     return;
   }
+  BATTLE.qType = BATTLE.wave === "main"
+    ? battleQuestionType(BATTLE.qIndex, BATTLE.queue.length, BATTLE.stageConf)
+    : "choice";
+  BATTLE.spellHinted = false;
   BATTLE.options = battleMakeOptions(BATTLE.current);
   BATTLE.locked = false;
   battleRenderQuestion();
@@ -221,26 +259,46 @@ function battleRenderHud() {
 }
 function battleRenderQuestion() {
   var word = BATTLE.current;
-  battleEl("battlePrompt").textContent = BATTLE.invert ? "选出正确的英文" : "这个单词是什么意思？";
-  battleEl("battleWord").textContent = BATTLE.invert ? word.zh : word.en;
+  var isSpell = BATTLE.qType === "spell";
+  battleEl("battleType").textContent = isSpell ? "⌨️ 拼写题" : "☝️ 选择题";
+  battleEl("battleType").classList.toggle("spell", isSpell);
+  battleEl("battlePrompt").textContent = isSpell
+    ? "看中文，把英文单词拼出来"
+    : BATTLE.invert ? "选出正确的英文" : "这个单词是什么意思？";
+  battleEl("battleWord").textContent = isSpell || BATTLE.invert ? word.zh : word.en;
   battleEl("battleQuestionCount").textContent = BATTLE.wave === "main"
     ? "第 " + (BATTLE.qIndex + 1) + " / " + BATTLE.queue.length + " 题"
     : "复仇 " + (BATTLE.qIndex + 1) + " / " + BATTLE.revenge.length;
   battleEl("battleFeedback").textContent = "";
   battleEl("battleFeedback").className = "battle-feedback";
   var box = battleEl("battleOptions");
-  box.innerHTML = "";
-  box.className = "battle-options" + (BATTLE.options.length === 4 ? " four" : "");
-  for (var i = 0; i < BATTLE.options.length; i += 1) {
-    (function (zh, index) {
-      var btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "battle-option";
-      btn.setAttribute("data-answer", zh);
-      btn.innerHTML = "<span>" + (index + 1) + "</span>" + esc(zh);
-      btn.addEventListener("click", function () { battleAnswer(zh); });
-      box.appendChild(btn);
-    })(BATTLE.options[i], i);
+  var spellBox = battleEl("battleSpell");
+  box.hidden = isSpell;
+  spellBox.hidden = !isSpell;
+  if (isSpell) {
+    var input = battleEl("battleSpellInput");
+    input.value = "";
+    input.disabled = false;
+    battleEl("battleSpellSubmit").disabled = false;
+    battleEl("battleSpellHintBtn").disabled = false;
+    battleEl("battleSpellHint").textContent = "想不起来？点这里看首字母（不扣星）";
+    setTimeout(function () {
+      if (BATTLE.active && BATTLE.qType === "spell") input.focus();
+    }, 60);
+  } else {
+    box.innerHTML = "";
+    box.className = "battle-options" + (BATTLE.options.length === 4 ? " four" : "");
+    for (var i = 0; i < BATTLE.options.length; i += 1) {
+      (function (value, index) {
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "battle-option";
+        btn.setAttribute("data-answer", value);
+        btn.innerHTML = "<span>" + (index + 1) + "</span>" + esc(value);
+        btn.addEventListener("click", function () { battleAnswer(value); });
+        box.appendChild(btn);
+      })(BATTLE.options[i], i);
+    }
   }
   battleRenderHud();
 }
@@ -330,16 +388,24 @@ function battleAnimate(actor, cls, text) {
   float.className = "battle-float show " + (actor === "hero" ? "damage-enemy" : "damage-hero");
   setTimeout(function () { float.className = "battle-float"; }, 700);
 }
-function battleAnswer(value) {
+function battleAnswer(value, isSpellQuestion) {
   if (!BATTLE.active || BATTLE.locked || BATTLE.resultShown) return;
   BATTLE.locked = true;
+  isSpellQuestion = !!isSpellQuestion;
   var answerField = BATTLE.invert ? "en" : "zh";
-  var correct = value === BATTLE.current[answerField];
+  var correct = isSpellQuestion
+    ? battleNorm(value) === battleNorm(BATTLE.current.en)
+    : value === BATTLE.current[answerField];
   var buttons = battleEl("battleOptions").querySelectorAll(".battle-option");
   for (var i = 0; i < buttons.length; i += 1) {
     buttons[i].disabled = true;
     if (buttons[i].getAttribute("data-answer") === BATTLE.current[answerField]) buttons[i].classList.add("right");
     if (buttons[i].getAttribute("data-answer") === value && !correct) buttons[i].classList.add("wrong");
+  }
+  if (isSpellQuestion) {
+    battleEl("battleSpellInput").disabled = true;
+    battleEl("battleSpellSubmit").disabled = true;
+    battleEl("battleSpellHintBtn").disabled = true;
   }
   var feedback = battleEl("battleFeedback");
   if (correct) {
@@ -354,9 +420,11 @@ function battleAnswer(value) {
     }
     var gain = battleMarkCorrect();
     battleAnimate("hero", "attack", damage ? "-1" : "蓄力");
-    var hitText = damage
-      ? "答对啦！" + BATTLE.current.en + " = " + BATTLE.current.zh + "  +" + gain + "⭐"
-      : "破甲 +1，再答对 " + (BATTLE.hitCost - BATTLE.charge) + " 次才能造成伤害  +" + gain + "⭐";
+    var hitText = isSpellQuestion
+      ? "拼写正确！" + BATTLE.current.en + " = " + BATTLE.current.zh + "  +" + gain + "⭐"
+      : damage
+        ? "答对啦！" + BATTLE.current.en + " = " + BATTLE.current.zh + "  +" + gain + "⭐"
+        : "破甲 +1，再答对 " + (BATTLE.hitCost - BATTLE.charge) + " 次才能造成伤害  +" + gain + "⭐";
     feedback.textContent = hitText;
     feedback.className = "battle-feedback good";
     sfx(BATTLE.combo >= 3 ? "combo" : "ok");
@@ -377,7 +445,9 @@ function battleAnswer(value) {
     BATTLE.heroHp = Math.max(0, BATTLE.heroHp - 1);
     var lost = battleMarkWrong();
     battleAnimate("enemy", "attack", "-1 ❤️");
-    feedback.textContent = "正确答案是 " + BATTLE.current.en + " = " + BATTLE.current.zh + "。" + (BATTLE.wave === "main" ? "这个词进入复仇轮！" : "再记一次，下次一定能认出来。") + (lost ? " -" + lost + "⭐" : "");
+    feedback.textContent = isSpellQuestion
+      ? "正确拼写是 " + BATTLE.current.en + "（" + BATTLE.current.zh + "）。" + (BATTLE.wave === "main" ? "这个词进入复仇轮！" : "再记一次。") + (lost ? " -" + lost + "⭐" : "")
+      : "正确答案是 " + BATTLE.current.en + " = " + BATTLE.current.zh + "。" + (BATTLE.wave === "main" ? "这个词进入复仇轮！" : "再记一次，下次一定能认出来。") + (lost ? " -" + lost + "⭐" : "");
     feedback.className = "battle-feedback bad";
     sfx("no");
     if (BATTLE.wave === "main") {
@@ -411,6 +481,25 @@ function battleAnswer(value) {
     }
     battleNextQuestion();
   }, 950);
+}
+function battleSpellAnswer() {
+  if (!BATTLE.active || BATTLE.locked || BATTLE.qType !== "spell") return;
+  var input = battleEl("battleSpellInput");
+  var typed = String(input.value || "").trim();
+  if (!typed) {
+    toast("先写出英文单词再攻击", "oops");
+    input.focus();
+    return;
+  }
+  battleAnswer(typed, true);
+}
+function battleSpellHint() {
+  if (!BATTLE.active || BATTLE.locked || BATTLE.qType !== "spell") return;
+  var en = BATTLE.current.en;
+  BATTLE.spellHinted = true;
+  battleEl("battleSpellHint").textContent = "提示：首字母 " + en.charAt(0) + "，共 " + en.length + " 个字母（不扣星）";
+  battleEl("battleSpellHintBtn").disabled = true;
+  sfx("ok");
 }
 function battleFinish(win) {
   if (BATTLE.resultShown) return;
@@ -457,8 +546,16 @@ battleEl("battleAgain").addEventListener("click", function () {
 battleEl("battleListen").addEventListener("click", function () {
   if (BATTLE.current) speak(BATTLE.current.en);
 });
+battleEl("battleSpellSubmit").addEventListener("click", battleSpellAnswer);
+battleEl("battleSpellHintBtn").addEventListener("click", battleSpellHint);
+battleEl("battleSpellInput").addEventListener("keydown", function (e) {
+  if (e.key === "Enter") {
+    e.preventDefault();
+    battleSpellAnswer();
+  }
+});
 document.addEventListener("keydown", function (e) {
-  if (!BATTLE.active || BATTLE.locked || BATTLE.resultShown) return;
+  if (!BATTLE.active || BATTLE.locked || BATTLE.resultShown || BATTLE.qType === "spell") return;
   var max = BATTLE.options.length;
   if (e.key === "1" || e.key === "2" || e.key === "3" || e.key === "4") {
     var index = Number(e.key) - 1;

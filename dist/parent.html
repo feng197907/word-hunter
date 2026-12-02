@@ -926,6 +926,7 @@
     width: 100%; max-width: 900px; min-height: 100%;
     margin: 0 auto; display: flex; flex-direction: column;
     background: var(--surface);
+    box-shadow: 0 0 0 1px var(--line), 0 24px 70px rgba(11,16,36,.16);
   }
   .battle-top {
     display: flex; align-items: center; gap: 12px;
@@ -958,10 +959,28 @@
     font: 800 14px var(--font-num);
   }
   .battle-field {
+    --sky-top: #DFF3FF; --sky-bottom: #EFF9FF; --hill-a: #A9D98E;
+    --hill-b: #8FCB78; --ground-a: #79B85E; --ground-b: #5E9B48; --field-glow: rgba(255,255,255,.8);
     position: relative; height: 300px; flex: 0 0 300px; overflow: hidden;
-    background: linear-gradient(180deg, #DFF3FF 0%, #EFF9FF 58%, #D8F0C6 59%, #B9DFA0 100%);
+    background: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-bottom) 58%, var(--hill-a) 59%, var(--ground-b) 100%);
     border-bottom: 1px solid var(--line);
+    transition: background .35s var(--ease-out);
   }
+  .battle-field.theme-dew { --sky-top:#DFF7FF; --sky-bottom:#F2FBFF; --hill-a:#A8DFD0; --hill-b:#87C9BC; --ground-a:#68BFAE; --ground-b:#4D9C8C; }
+  .battle-field.theme-mist { --sky-top:#E9E8FF; --sky-bottom:#F6F5FF; --hill-a:#C7C6E9; --hill-b:#ABA9D8; --ground-a:#9D9ACA; --ground-b:#7E7BAD; }
+  .battle-field.theme-book { --sky-top:#F6E8CE; --sky-bottom:#FFF7E8; --hill-a:#D8BF92; --hill-b:#C4A876; --ground-a:#B08D5C; --ground-b:#8D6C43; }
+  .battle-field.theme-wind { --sky-top:#DDF5E8; --sky-bottom:#F0FBF3; --hill-a:#B8DF9C; --hill-b:#97CB7C; --ground-a:#82BC5E; --ground-b:#629A47; }
+  .battle-field.theme-candy { --sky-top:#FFE8F3; --sky-bottom:#FFF5FA; --hill-a:#F3BED8; --hill-b:#E4A3C7; --ground-a:#D98FB9; --ground-b:#B86F9B; }
+  .battle-field.theme-moon { --sky-top:#23305A; --sky-bottom:#52629A; --hill-a:#43527F; --hill-b:#34426D; --ground-a:#2B385E; --ground-b:#1D2847; }
+  .battle-field.theme-boss { --sky-top:#3A1E3C; --sky-bottom:#7A3A55; --hill-a:#5E3458; --hill-b:#482845; --ground-a:#3E2440; --ground-b:#291830; }
+  .battle-field.theme-revenge { --sky-top:#FFE3D6; --sky-bottom:#FFF1E8; --hill-a:#F0B79C; --hill-b:#D99779; --ground-a:#C77E5F; --ground-b:#A26048; }
+  .battle-field.theme-moon .fighter-name, .battle-field.theme-boss .fighter-name { background: rgba(255,255,255,.92); }
+  .battle-deco { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+  .battle-deco i { position: absolute; font-style: normal; font-size: 26px; opacity: .72; filter: drop-shadow(0 3px 4px rgba(27,36,64,.16)); animation: battle-float-deco 4.5s ease-in-out infinite; }
+  .battle-deco .deco-1 { left: 9%; top: 28%; }
+  .battle-deco .deco-2 { right: 11%; top: 18%; animation-delay: -1.5s; }
+  .battle-deco .deco-3 { left: 48%; top: 12%; font-size: 20px; animation-delay: -3s; }
+  @keyframes battle-float-deco { 0%,100%{transform:translateY(0) rotate(0);opacity:.55} 50%{transform:translateY(-9px) rotate(8deg);opacity:.9} }
   .battle-sky { position: absolute; inset: 0 0 41%; overflow: hidden; }
   .battle-sky i {
     position: absolute; width: 74px; height: 74px; border-radius: 50%;
@@ -972,14 +991,14 @@
   .battle-sky i:nth-child(3) { left: 46%; top: 4px; transform: scale(.46); opacity: .7; }
   .battle-hill {
     position: absolute; bottom: 40px; width: 62%; height: 130px;
-    border-radius: 50% 50% 0 0; background: #A9D98E; opacity: .72;
+    border-radius: 50% 50% 0 0; background: var(--hill-a); opacity: .76;
   }
   .hill-one { left: -16%; }
-  .hill-two { right: -20%; bottom: 34px; background: #8FCB78; }
+  .hill-two { right: -20%; bottom: 34px; background: var(--hill-b); }
   .battle-ground {
     position: absolute; left: 0; right: 0; bottom: 0; height: 42px;
-    background: linear-gradient(180deg, #79B85E, #5E9B48);
-    border-top: 4px solid rgba(255,255,255,.28);
+    background: linear-gradient(180deg, var(--ground-a), var(--ground-b));
+    border-top: 4px solid var(--field-glow);
   }
   .fighter { position: absolute; bottom: 48px; width: 150px; text-align: center; z-index: 2; }
   .fighter.hero { left: 7%; }
@@ -999,9 +1018,12 @@
   .enemy-track i { background: var(--coral); }
   .fighter-sprite {
     position: relative; z-index: 2; font-size: 74px; line-height: 1;
-    filter: drop-shadow(0 10px 7px rgba(27,36,64,.22));
+    filter: drop-shadow(0 10px 7px rgba(27,36,64,.22)) drop-shadow(0 0 16px var(--field-glow));
     transform-origin: 50% 90%;
+    transition: filter .2s var(--ease-out);
   }
+  .fighter-name { box-shadow: 0 4px 14px rgba(27,36,64,.14), inset 0 0 0 1px rgba(255,255,255,.8); }
+  .hp-track { box-shadow: inset 0 1px 3px rgba(27,36,64,.18); }
   .enemy .fighter-sprite { font-size: 70px; }
   .fighter-shadow {
     width: 92px; height: 18px; margin: -2px auto 0; border-radius: 50%;
@@ -1028,6 +1050,8 @@
   .battle-quiz { padding: 18px 18px 26px; background: var(--surface); }
   .battle-progress { display: flex; justify-content: space-between; gap: 10px; color: var(--ink-3); font-size: 12px; font-weight: 700; }
   .battle-skill { padding: 1px 8px; border-radius: 999px; background: var(--brand-soft); color: var(--brand-deep); white-space: nowrap; }
+  .battle-type { padding: 1px 8px; border-radius: 999px; background: var(--mint-soft); color: var(--mint-deep); white-space: nowrap; }
+  .battle-type.spell { background: var(--gold-soft); color: var(--gold-deep); }
   .battle-prompt { margin-top: 10px; text-align: center; color: var(--ink-2); font-size: 13px; }
   .battle-word {
     margin: 4px 0 2px; text-align: center; color: var(--ink);
@@ -1039,6 +1063,31 @@
     border: 1px solid rgba(2,132,199,.25); border-radius: 999px;
     background: var(--cyan-soft); color: var(--brand-deep); font: 700 12px var(--font); cursor: pointer;
   }
+  .battle-spell { margin: 0 0 4px; }
+  .battle-spell-hint { margin-bottom: 8px; text-align: center; color: var(--ink-3); font-size: 12px; font-weight: 700; }
+  .battle-spell-row { display: flex; gap: 10px; }
+  .battle-spell-input {
+    flex: 1 1 auto; min-width: 0; height: 56px; padding: 0 14px;
+    border: 1.5px solid var(--brand); border-radius: 14px;
+    background: var(--surface-2); color: var(--ink);
+    font: 800 18px var(--font-num); text-align: center; letter-spacing: .06em;
+    outline: none; transition: box-shadow .15s var(--ease-out), border-color .15s var(--ease-out);
+  }
+  .battle-spell-input:focus { border-color: var(--brand-deep); box-shadow: 0 0 0 4px var(--brand-soft); }
+  .battle-spell-input::placeholder { color: var(--ink-3); font: 700 13px var(--font); letter-spacing: 0; }
+  .battle-spell-submit {
+    flex: 0 0 auto; min-width: 104px; min-height: 56px; padding: 0 16px;
+    border: 1px solid var(--brand-deep); border-radius: 14px;
+    background: var(--brand); color: #fff; font: 800 14px var(--font); cursor: pointer;
+    box-shadow: 0 6px 16px rgba(79,70,229,.24);
+  }
+  .battle-spell-submit:disabled { opacity: .55; cursor: default; }
+  .battle-spell-hint-btn {
+    display: block; margin: 8px auto 0; min-height: 32px; padding: 0 12px;
+    border: 1px solid var(--line); border-radius: 999px;
+    background: var(--surface); color: var(--ink-2); font: 700 12px var(--font); cursor: pointer;
+  }
+  .battle-spell-hint-btn:disabled { opacity: .55; cursor: default; }
   .battle-options { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 10px; }
   .battle-options.four { grid-template-columns: repeat(2, minmax(0,1fr)); }
   .battle-option {
@@ -1094,6 +1143,10 @@
     .battle-stage-picker { gap: 3px; margin-top: 4px; }
     .stage-chip { width: 20px; height: 20px; font-size: 10px; }
     .battle-progress { gap: 6px; font-size: 11px; }
+    .battle-skill, .battle-type { padding: 1px 6px; }
+    .battle-spell-row { gap: 8px; }
+    .battle-spell-submit { min-width: 88px; padding: 0 10px; font-size: 13px; }
+    .battle-spell-input { font-size: 16px; padding: 0 10px; }
     .battle-options.four { grid-template-columns: repeat(2, minmax(0,1fr)); }
     .battle-options.four .battle-option { text-align: center; padding: 8px; }
     @keyframes hero-lunge { 0%,100%{transform:translateX(0) rotate(0)} 45%{transform:translateX(48px) rotate(8deg) scale(1.08)} 65%{transform:translateX(36px) rotate(-3deg)} }

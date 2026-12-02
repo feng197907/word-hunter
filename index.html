@@ -185,6 +185,7 @@
     </div>
 
     <div class="battle-field" id="battleField">
+      <div class="battle-deco" id="battleDeco" aria-hidden="true"></div>
       <div class="battle-sky"><i></i><i></i><i></i></div>
       <div class="battle-hill hill-one"></div>
       <div class="battle-hill hill-two"></div>
@@ -210,10 +211,18 @@
     </div>
 
     <div class="battle-quiz">
-      <div class="battle-progress"><span id="battleWaveLabel">普通波次</span><span class="battle-skill" id="battleSkill">普通</span><span id="battleQuestionCount">第 1 / 6 题</span></div>
+      <div class="battle-progress"><span id="battleWaveLabel">普通波次</span><span class="battle-skill" id="battleSkill">普通</span><span class="battle-type" id="battleType">☝️ 选择题</span><span id="battleQuestionCount">第 1 / 6 题</span></div>
       <div class="battle-prompt" id="battlePrompt">这个单词是什么意思？</div>
       <div class="battle-word" id="battleWord">apple</div>
       <button class="battle-listen" id="battleListen" type="button">🔊 听一听</button>
+      <div class="battle-spell" id="battleSpell" hidden>
+        <div class="battle-spell-hint" id="battleSpellHint">想不起来？点这里看首字母（不扣星）</div>
+        <div class="battle-spell-row">
+          <input id="battleSpellInput" class="battle-spell-input" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="24" placeholder="在这里拼出英文" />
+          <button class="battle-spell-submit" id="battleSpellSubmit" type="button">⚔️ 攻击</button>
+        </div>
+        <button class="battle-spell-hint-btn" id="battleSpellHintBtn" type="button">💡 给点提示</button>
+      </div>
       <div class="battle-options" id="battleOptions"></div>
       <div class="battle-feedback" id="battleFeedback"></div>
     </div>

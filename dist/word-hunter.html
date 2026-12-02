@@ -927,6 +927,7 @@
     width: 100%; max-width: 900px; min-height: 100%;
     margin: 0 auto; display: flex; flex-direction: column;
     background: var(--surface);
+    box-shadow: 0 0 0 1px var(--line), 0 24px 70px rgba(11,16,36,.16);
   }
   .battle-top {
     display: flex; align-items: center; gap: 12px;
@@ -959,10 +960,28 @@
     font: 800 14px var(--font-num);
   }
   .battle-field {
+    --sky-top: #DFF3FF; --sky-bottom: #EFF9FF; --hill-a: #A9D98E;
+    --hill-b: #8FCB78; --ground-a: #79B85E; --ground-b: #5E9B48; --field-glow: rgba(255,255,255,.8);
     position: relative; height: 300px; flex: 0 0 300px; overflow: hidden;
-    background: linear-gradient(180deg, #DFF3FF 0%, #EFF9FF 58%, #D8F0C6 59%, #B9DFA0 100%);
+    background: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-bottom) 58%, var(--hill-a) 59%, var(--ground-b) 100%);
     border-bottom: 1px solid var(--line);
+    transition: background .35s var(--ease-out);
   }
+  .battle-field.theme-dew { --sky-top:#DFF7FF; --sky-bottom:#F2FBFF; --hill-a:#A8DFD0; --hill-b:#87C9BC; --ground-a:#68BFAE; --ground-b:#4D9C8C; }
+  .battle-field.theme-mist { --sky-top:#E9E8FF; --sky-bottom:#F6F5FF; --hill-a:#C7C6E9; --hill-b:#ABA9D8; --ground-a:#9D9ACA; --ground-b:#7E7BAD; }
+  .battle-field.theme-book { --sky-top:#F6E8CE; --sky-bottom:#FFF7E8; --hill-a:#D8BF92; --hill-b:#C4A876; --ground-a:#B08D5C; --ground-b:#8D6C43; }
+  .battle-field.theme-wind { --sky-top:#DDF5E8; --sky-bottom:#F0FBF3; --hill-a:#B8DF9C; --hill-b:#97CB7C; --ground-a:#82BC5E; --ground-b:#629A47; }
+  .battle-field.theme-candy { --sky-top:#FFE8F3; --sky-bottom:#FFF5FA; --hill-a:#F3BED8; --hill-b:#E4A3C7; --ground-a:#D98FB9; --ground-b:#B86F9B; }
+  .battle-field.theme-moon { --sky-top:#23305A; --sky-bottom:#52629A; --hill-a:#43527F; --hill-b:#34426D; --ground-a:#2B385E; --ground-b:#1D2847; }
+  .battle-field.theme-boss { --sky-top:#3A1E3C; --sky-bottom:#7A3A55; --hill-a:#5E3458; --hill-b:#482845; --ground-a:#3E2440; --ground-b:#291830; }
+  .battle-field.theme-revenge { --sky-top:#FFE3D6; --sky-bottom:#FFF1E8; --hill-a:#F0B79C; --hill-b:#D99779; --ground-a:#C77E5F; --ground-b:#A26048; }
+  .battle-field.theme-moon .fighter-name, .battle-field.theme-boss .fighter-name { background: rgba(255,255,255,.92); }
+  .battle-deco { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+  .battle-deco i { position: absolute; font-style: normal; font-size: 26px; opacity: .72; filter: drop-shadow(0 3px 4px rgba(27,36,64,.16)); animation: battle-float-deco 4.5s ease-in-out infinite; }
+  .battle-deco .deco-1 { left: 9%; top: 28%; }
+  .battle-deco .deco-2 { right: 11%; top: 18%; animation-delay: -1.5s; }
+  .battle-deco .deco-3 { left: 48%; top: 12%; font-size: 20px; animation-delay: -3s; }
+  @keyframes battle-float-deco { 0%,100%{transform:translateY(0) rotate(0);opacity:.55} 50%{transform:translateY(-9px) rotate(8deg);opacity:.9} }
   .battle-sky { position: absolute; inset: 0 0 41%; overflow: hidden; }
   .battle-sky i {
     position: absolute; width: 74px; height: 74px; border-radius: 50%;
@@ -973,14 +992,14 @@
   .battle-sky i:nth-child(3) { left: 46%; top: 4px; transform: scale(.46); opacity: .7; }
   .battle-hill {
     position: absolute; bottom: 40px; width: 62%; height: 130px;
-    border-radius: 50% 50% 0 0; background: #A9D98E; opacity: .72;
+    border-radius: 50% 50% 0 0; background: var(--hill-a); opacity: .76;
   }
   .hill-one { left: -16%; }
-  .hill-two { right: -20%; bottom: 34px; background: #8FCB78; }
+  .hill-two { right: -20%; bottom: 34px; background: var(--hill-b); }
   .battle-ground {
     position: absolute; left: 0; right: 0; bottom: 0; height: 42px;
-    background: linear-gradient(180deg, #79B85E, #5E9B48);
-    border-top: 4px solid rgba(255,255,255,.28);
+    background: linear-gradient(180deg, var(--ground-a), var(--ground-b));
+    border-top: 4px solid var(--field-glow);
   }
   .fighter { position: absolute; bottom: 48px; width: 150px; text-align: center; z-index: 2; }
   .fighter.hero { left: 7%; }
@@ -1000,9 +1019,12 @@
   .enemy-track i { background: var(--coral); }
   .fighter-sprite {
     position: relative; z-index: 2; font-size: 74px; line-height: 1;
-    filter: drop-shadow(0 10px 7px rgba(27,36,64,.22));
+    filter: drop-shadow(0 10px 7px rgba(27,36,64,.22)) drop-shadow(0 0 16px var(--field-glow));
     transform-origin: 50% 90%;
+    transition: filter .2s var(--ease-out);
   }
+  .fighter-name { box-shadow: 0 4px 14px rgba(27,36,64,.14), inset 0 0 0 1px rgba(255,255,255,.8); }
+  .hp-track { box-shadow: inset 0 1px 3px rgba(27,36,64,.18); }
   .enemy .fighter-sprite { font-size: 70px; }
   .fighter-shadow {
     width: 92px; height: 18px; margin: -2px auto 0; border-radius: 50%;
@@ -1029,6 +1051,8 @@
   .battle-quiz { padding: 18px 18px 26px; background: var(--surface); }
   .battle-progress { display: flex; justify-content: space-between; gap: 10px; color: var(--ink-3); font-size: 12px; font-weight: 700; }
   .battle-skill { padding: 1px 8px; border-radius: 999px; background: var(--brand-soft); color: var(--brand-deep); white-space: nowrap; }
+  .battle-type { padding: 1px 8px; border-radius: 999px; background: var(--mint-soft); color: var(--mint-deep); white-space: nowrap; }
+  .battle-type.spell { background: var(--gold-soft); color: var(--gold-deep); }
   .battle-prompt { margin-top: 10px; text-align: center; color: var(--ink-2); font-size: 13px; }
   .battle-word {
     margin: 4px 0 2px; text-align: center; color: var(--ink);
@@ -1040,6 +1064,31 @@
     border: 1px solid rgba(2,132,199,.25); border-radius: 999px;
     background: var(--cyan-soft); color: var(--brand-deep); font: 700 12px var(--font); cursor: pointer;
   }
+  .battle-spell { margin: 0 0 4px; }
+  .battle-spell-hint { margin-bottom: 8px; text-align: center; color: var(--ink-3); font-size: 12px; font-weight: 700; }
+  .battle-spell-row { display: flex; gap: 10px; }
+  .battle-spell-input {
+    flex: 1 1 auto; min-width: 0; height: 56px; padding: 0 14px;
+    border: 1.5px solid var(--brand); border-radius: 14px;
+    background: var(--surface-2); color: var(--ink);
+    font: 800 18px var(--font-num); text-align: center; letter-spacing: .06em;
+    outline: none; transition: box-shadow .15s var(--ease-out), border-color .15s var(--ease-out);
+  }
+  .battle-spell-input:focus { border-color: var(--brand-deep); box-shadow: 0 0 0 4px var(--brand-soft); }
+  .battle-spell-input::placeholder { color: var(--ink-3); font: 700 13px var(--font); letter-spacing: 0; }
+  .battle-spell-submit {
+    flex: 0 0 auto; min-width: 104px; min-height: 56px; padding: 0 16px;
+    border: 1px solid var(--brand-deep); border-radius: 14px;
+    background: var(--brand); color: #fff; font: 800 14px var(--font); cursor: pointer;
+    box-shadow: 0 6px 16px rgba(79,70,229,.24);
+  }
+  .battle-spell-submit:disabled { opacity: .55; cursor: default; }
+  .battle-spell-hint-btn {
+    display: block; margin: 8px auto 0; min-height: 32px; padding: 0 12px;
+    border: 1px solid var(--line); border-radius: 999px;
+    background: var(--surface); color: var(--ink-2); font: 700 12px var(--font); cursor: pointer;
+  }
+  .battle-spell-hint-btn:disabled { opacity: .55; cursor: default; }
   .battle-options { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 10px; }
   .battle-options.four { grid-template-columns: repeat(2, minmax(0,1fr)); }
   .battle-option {
@@ -1095,6 +1144,10 @@
     .battle-stage-picker { gap: 3px; margin-top: 4px; }
     .stage-chip { width: 20px; height: 20px; font-size: 10px; }
     .battle-progress { gap: 6px; font-size: 11px; }
+    .battle-skill, .battle-type { padding: 1px 6px; }
+    .battle-spell-row { gap: 8px; }
+    .battle-spell-submit { min-width: 88px; padding: 0 10px; font-size: 13px; }
+    .battle-spell-input { font-size: 16px; padding: 0 10px; }
     .battle-options.four { grid-template-columns: repeat(2, minmax(0,1fr)); }
     .battle-options.four .battle-option { text-align: center; padding: 8px; }
     @keyframes hero-lunge { 0%,100%{transform:translateX(0) rotate(0)} 45%{transform:translateX(48px) rotate(8deg) scale(1.08)} 65%{transform:translateX(36px) rotate(-3deg)} }
@@ -1279,6 +1332,7 @@
     </div>
 
     <div class="battle-field" id="battleField">
+      <div class="battle-deco" id="battleDeco" aria-hidden="true"></div>
       <div class="battle-sky"><i></i><i></i><i></i></div>
       <div class="battle-hill hill-one"></div>
       <div class="battle-hill hill-two"></div>
@@ -1304,10 +1358,18 @@
     </div>
 
     <div class="battle-quiz">
-      <div class="battle-progress"><span id="battleWaveLabel">普通波次</span><span class="battle-skill" id="battleSkill">普通</span><span id="battleQuestionCount">第 1 / 6 题</span></div>
+      <div class="battle-progress"><span id="battleWaveLabel">普通波次</span><span class="battle-skill" id="battleSkill">普通</span><span class="battle-type" id="battleType">☝️ 选择题</span><span id="battleQuestionCount">第 1 / 6 题</span></div>
       <div class="battle-prompt" id="battlePrompt">这个单词是什么意思？</div>
       <div class="battle-word" id="battleWord">apple</div>
       <button class="battle-listen" id="battleListen" type="button">🔊 听一听</button>
+      <div class="battle-spell" id="battleSpell" hidden>
+        <div class="battle-spell-hint" id="battleSpellHint">想不起来？点这里看首字母（不扣星）</div>
+        <div class="battle-spell-row">
+          <input id="battleSpellInput" class="battle-spell-input" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="24" placeholder="在这里拼出英文" />
+          <button class="battle-spell-submit" id="battleSpellSubmit" type="button">⚔️ 攻击</button>
+        </div>
+        <button class="battle-spell-hint-btn" id="battleSpellHintBtn" type="button">💡 给点提示</button>
+      </div>
       <div class="battle-options" id="battleOptions"></div>
       <div class="battle-feedback" id="battleFeedback"></div>
     </div>
@@ -10444,19 +10506,21 @@ var BATTLE = {
   enemySprite: "🟢",
   stageConf: null,
   invert: false,
-  optionCount: 3
+  optionCount: 3,
+  qType: "choice",
+  spellHinted: false
 };
 
-/* hitCost = 答对几次造成 1 点伤害。反选关看中文选英文，迷雾关给 4 个选项。 */
+/* hitCost = 答对几次造成 1 点伤害；spell = 拼写题出现规则；deco = 场景装饰。 */
 var BATTLE_STAGES = [
-  { name: "森林入口", enemy: "苔藓史莱姆", sprite: "🟢", questions: 6, hitCost: 1, options: 3, invert: false, skill: "普通", tip: "答对一次，攻击一次" },
-  { name: "露珠草坡", enemy: "露珠蜗牛", sprite: "🐌", questions: 6, hitCost: 2, options: 3, invert: false, skill: "硬壳", tip: "答对 2 次才能打掉 1 格血" },
-  { name: "迷雾花田", enemy: "迷雾蘑菇", sprite: "🍄", questions: 6, hitCost: 1, options: 4, invert: false, skill: "迷雾", tip: "四个选项里找答案" },
-  { name: "旧书城堡", enemy: "墨水瓶幽灵", sprite: "👻", questions: 7, hitCost: 1, options: 3, invert: true, skill: "反选", tip: "看中文，选英文" },
-  { name: "风车草原", enemy: "旋风稻草人", sprite: "🌾", questions: 7, hitCost: 2, options: 4, invert: false, skill: "旋风护甲", tip: "两次答对破一次甲，还要防四个选项" },
-  { name: "糖果沼泽", enemy: "果冻双胞胎", sprite: "🍬", questions: 8, hitCost: 1, options: 4, invert: true, skill: "糖衣迷阵", tip: "看中文，从四个英文里选" },
-  { name: "月光峡谷", enemy: "夜行猫头鹰", sprite: "🦉", questions: 8, hitCost: 2, options: 3, invert: true, skill: "夜影", tip: "看中文选英文，两次答对才造成伤害" },
-  { name: "星光塔顶", enemy: "单词巨龙", sprite: "🐲", questions: 10, hitCost: 2, options: 4, invert: false, skill: "龙鳞 Boss", tip: "终极关：十题、四选项、厚龙鳞" }
+  { name: "森林入口", enemy: "苔藓史莱姆", sprite: "🟢", questions: 6, hitCost: 1, options: 3, invert: false, spell: "none", theme: "forest", deco: ["🌿", "🍃", "✨"], skill: "普通", tip: "答对一次，攻击一次" },
+  { name: "露珠草坡", enemy: "露珠蜗牛", sprite: "🐌", questions: 6, hitCost: 2, options: 3, invert: false, spell: "last", theme: "dew", deco: ["💧", "🌱", "✨"], skill: "硬壳", tip: "答对 2 次才能打掉 1 格血；最后是拼写题" },
+  { name: "迷雾花田", enemy: "迷雾蘑菇", sprite: "🍄", questions: 6, hitCost: 1, options: 4, invert: false, spell: "mix", theme: "mist", deco: ["🌫️", "🌸", "✨"], skill: "迷雾", tip: "四个选项里找答案，隔题要拼写" },
+  { name: "旧书城堡", enemy: "墨水瓶幽灵", sprite: "👻", questions: 7, hitCost: 1, options: 3, invert: true, spell: "mix", theme: "book", deco: ["📖", "🕯️", "✒️"], skill: "反选", tip: "看中文选英文，隔题要拼写" },
+  { name: "风车草原", enemy: "旋风稻草人", sprite: "🌾", questions: 7, hitCost: 2, options: 4, invert: false, spell: "half", theme: "wind", deco: ["🌬️", "🌾", "🍃"], skill: "旋风护甲", tip: "两次答对破一次甲，一半题目要拼写" },
+  { name: "糖果沼泽", enemy: "果冻双胞胎", sprite: "🍬", questions: 8, hitCost: 1, options: 4, invert: true, spell: "half", theme: "candy", deco: ["🍬", "✨", "🍭"], skill: "糖衣迷阵", tip: "看中文选英文，一半题目要拼写" },
+  { name: "月光峡谷", enemy: "夜行猫头鹰", sprite: "🦉", questions: 8, hitCost: 2, options: 3, invert: true, spell: "heavy", theme: "moon", deco: ["🌙", "⭐", "🦉"], skill: "夜影", tip: "反选 + 破甲，多数题目要拼写" },
+  { name: "星光塔顶", enemy: "单词巨龙", sprite: "🐲", questions: 10, hitCost: 2, options: 4, invert: false, spell: "boss", theme: "boss", deco: ["⭐", "🔥", "🐉"], skill: "龙鳞 Boss", tip: "终极关：十题、四选项、后半段拼写" }
 ];
 
 function battleEl(id) {
@@ -10502,6 +10566,32 @@ function battleEnemyMax(conf, questionCount) {
     ? Math.max(2, Math.floor(questionCount / conf.hitCost))
     : Math.max(2, questionCount - 2);
   return Math.max(1, Math.min(byRule, Math.floor(questionCount / conf.hitCost)));
+}
+/* 拼写题按题号固定出现，方便验收，也避免随机把孩子卡在同一类型上。 */
+function battleQuestionType(index, total, conf) {
+  var rule = conf.spell;
+  var spell = false;
+  if (rule === "last") spell = index >= total - 2;
+  else if (rule === "mix") spell = index % 3 === 2;
+  else if (rule === "half") spell = index % 2 === 1;
+  else if (rule === "heavy") spell = index % 3 !== 2;
+  else if (rule === "boss") spell = index >= total - 3 || index % 4 === 2;
+  return spell ? "spell" : "choice";
+}
+function battleNorm(str) {
+  return String(str || "").toLowerCase().replace(/[^a-z']/g, "");
+}
+function battleSetScene(conf) {
+  var field = battleEl("battleField");
+  field.className = "battle-field theme-" + conf.theme;
+  var deco = battleEl("battleDeco");
+  deco.innerHTML = "";
+  for (var i = 0; i < conf.deco.length; i += 1) {
+    var span = document.createElement("i");
+    span.className = "deco-" + (i + 1);
+    span.textContent = conf.deco[i];
+    deco.appendChild(span);
+  }
 }
 function battleRenderStagePicker() {
   var box = battleEl("battleStagePicker");
@@ -10552,7 +10642,10 @@ function battleStart() {
   BATTLE.enemyHp = BATTLE.enemyMax;
   BATTLE.wave = "main";
   BATTLE.qIndex = 0;
+  BATTLE.qType = "choice";
+  BATTLE.spellHinted = false;
   battleShowLayer();
+  battleSetScene(conf);
   battleEl("battleStageTitle").textContent = "第 " + BATTLE.stage + " 关 · " + conf.name;
   battleEl("battleStageSub").textContent = "「" + conf.skill + "」" + conf.tip;
   battleEl("enemyName").textContent = BATTLE.enemyName;
@@ -10581,6 +10674,9 @@ function battleSetupRevenge() {
   BATTLE.charge = 0;
   BATTLE.invert = false;
   BATTLE.optionCount = 3;
+  BATTLE.qType = "choice";
+  BATTLE.spellHinted = false;
+  battleSetScene({ theme: "revenge", deco: ["⚡", "👾", "⭐"] });
   BATTLE.enemyMax = BATTLE.revenge.length;
   BATTLE.enemyHp = BATTLE.enemyMax;
   BATTLE.enemyName = "错词复仇怪";
@@ -10608,6 +10704,10 @@ function battleNextQuestion() {
     battleFinish(BATTLE.wave === "revenge");
     return;
   }
+  BATTLE.qType = BATTLE.wave === "main"
+    ? battleQuestionType(BATTLE.qIndex, BATTLE.queue.length, BATTLE.stageConf)
+    : "choice";
+  BATTLE.spellHinted = false;
   BATTLE.options = battleMakeOptions(BATTLE.current);
   BATTLE.locked = false;
   battleRenderQuestion();
@@ -10639,26 +10739,46 @@ function battleRenderHud() {
 }
 function battleRenderQuestion() {
   var word = BATTLE.current;
-  battleEl("battlePrompt").textContent = BATTLE.invert ? "选出正确的英文" : "这个单词是什么意思？";
-  battleEl("battleWord").textContent = BATTLE.invert ? word.zh : word.en;
+  var isSpell = BATTLE.qType === "spell";
+  battleEl("battleType").textContent = isSpell ? "⌨️ 拼写题" : "☝️ 选择题";
+  battleEl("battleType").classList.toggle("spell", isSpell);
+  battleEl("battlePrompt").textContent = isSpell
+    ? "看中文，把英文单词拼出来"
+    : BATTLE.invert ? "选出正确的英文" : "这个单词是什么意思？";
+  battleEl("battleWord").textContent = isSpell || BATTLE.invert ? word.zh : word.en;
   battleEl("battleQuestionCount").textContent = BATTLE.wave === "main"
     ? "第 " + (BATTLE.qIndex + 1) + " / " + BATTLE.queue.length + " 题"
     : "复仇 " + (BATTLE.qIndex + 1) + " / " + BATTLE.revenge.length;
   battleEl("battleFeedback").textContent = "";
   battleEl("battleFeedback").className = "battle-feedback";
   var box = battleEl("battleOptions");
-  box.innerHTML = "";
-  box.className = "battle-options" + (BATTLE.options.length === 4 ? " four" : "");
-  for (var i = 0; i < BATTLE.options.length; i += 1) {
-    (function (zh, index) {
-      var btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "battle-option";
-      btn.setAttribute("data-answer", zh);
-      btn.innerHTML = "<span>" + (index + 1) + "</span>" + esc(zh);
-      btn.addEventListener("click", function () { battleAnswer(zh); });
-      box.appendChild(btn);
-    })(BATTLE.options[i], i);
+  var spellBox = battleEl("battleSpell");
+  box.hidden = isSpell;
+  spellBox.hidden = !isSpell;
+  if (isSpell) {
+    var input = battleEl("battleSpellInput");
+    input.value = "";
+    input.disabled = false;
+    battleEl("battleSpellSubmit").disabled = false;
+    battleEl("battleSpellHintBtn").disabled = false;
+    battleEl("battleSpellHint").textContent = "想不起来？点这里看首字母（不扣星）";
+    setTimeout(function () {
+      if (BATTLE.active && BATTLE.qType === "spell") input.focus();
+    }, 60);
+  } else {
+    box.innerHTML = "";
+    box.className = "battle-options" + (BATTLE.options.length === 4 ? " four" : "");
+    for (var i = 0; i < BATTLE.options.length; i += 1) {
+      (function (value, index) {
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "battle-option";
+        btn.setAttribute("data-answer", value);
+        btn.innerHTML = "<span>" + (index + 1) + "</span>" + esc(value);
+        btn.addEventListener("click", function () { battleAnswer(value); });
+        box.appendChild(btn);
+      })(BATTLE.options[i], i);
+    }
   }
   battleRenderHud();
 }
@@ -10748,16 +10868,24 @@ function battleAnimate(actor, cls, text) {
   float.className = "battle-float show " + (actor === "hero" ? "damage-enemy" : "damage-hero");
   setTimeout(function () { float.className = "battle-float"; }, 700);
 }
-function battleAnswer(value) {
+function battleAnswer(value, isSpellQuestion) {
   if (!BATTLE.active || BATTLE.locked || BATTLE.resultShown) return;
   BATTLE.locked = true;
+  isSpellQuestion = !!isSpellQuestion;
   var answerField = BATTLE.invert ? "en" : "zh";
-  var correct = value === BATTLE.current[answerField];
+  var correct = isSpellQuestion
+    ? battleNorm(value) === battleNorm(BATTLE.current.en)
+    : value === BATTLE.current[answerField];
   var buttons = battleEl("battleOptions").querySelectorAll(".battle-option");
   for (var i = 0; i < buttons.length; i += 1) {
     buttons[i].disabled = true;
     if (buttons[i].getAttribute("data-answer") === BATTLE.current[answerField]) buttons[i].classList.add("right");
     if (buttons[i].getAttribute("data-answer") === value && !correct) buttons[i].classList.add("wrong");
+  }
+  if (isSpellQuestion) {
+    battleEl("battleSpellInput").disabled = true;
+    battleEl("battleSpellSubmit").disabled = true;
+    battleEl("battleSpellHintBtn").disabled = true;
   }
   var feedback = battleEl("battleFeedback");
   if (correct) {
@@ -10772,9 +10900,11 @@ function battleAnswer(value) {
     }
     var gain = battleMarkCorrect();
     battleAnimate("hero", "attack", damage ? "-1" : "蓄力");
-    var hitText = damage
-      ? "答对啦！" + BATTLE.current.en + " = " + BATTLE.current.zh + "  +" + gain + "⭐"
-      : "破甲 +1，再答对 " + (BATTLE.hitCost - BATTLE.charge) + " 次才能造成伤害  +" + gain + "⭐";
+    var hitText = isSpellQuestion
+      ? "拼写正确！" + BATTLE.current.en + " = " + BATTLE.current.zh + "  +" + gain + "⭐"
+      : damage
+        ? "答对啦！" + BATTLE.current.en + " = " + BATTLE.current.zh + "  +" + gain + "⭐"
+        : "破甲 +1，再答对 " + (BATTLE.hitCost - BATTLE.charge) + " 次才能造成伤害  +" + gain + "⭐";
     feedback.textContent = hitText;
     feedback.className = "battle-feedback good";
     sfx(BATTLE.combo >= 3 ? "combo" : "ok");
@@ -10795,7 +10925,9 @@ function battleAnswer(value) {
     BATTLE.heroHp = Math.max(0, BATTLE.heroHp - 1);
     var lost = battleMarkWrong();
     battleAnimate("enemy", "attack", "-1 ❤️");
-    feedback.textContent = "正确答案是 " + BATTLE.current.en + " = " + BATTLE.current.zh + "。" + (BATTLE.wave === "main" ? "这个词进入复仇轮！" : "再记一次，下次一定能认出来。") + (lost ? " -" + lost + "⭐" : "");
+    feedback.textContent = isSpellQuestion
+      ? "正确拼写是 " + BATTLE.current.en + "（" + BATTLE.current.zh + "）。" + (BATTLE.wave === "main" ? "这个词进入复仇轮！" : "再记一次。") + (lost ? " -" + lost + "⭐" : "")
+      : "正确答案是 " + BATTLE.current.en + " = " + BATTLE.current.zh + "。" + (BATTLE.wave === "main" ? "这个词进入复仇轮！" : "再记一次，下次一定能认出来。") + (lost ? " -" + lost + "⭐" : "");
     feedback.className = "battle-feedback bad";
     sfx("no");
     if (BATTLE.wave === "main") {
@@ -10829,6 +10961,25 @@ function battleAnswer(value) {
     }
     battleNextQuestion();
   }, 950);
+}
+function battleSpellAnswer() {
+  if (!BATTLE.active || BATTLE.locked || BATTLE.qType !== "spell") return;
+  var input = battleEl("battleSpellInput");
+  var typed = String(input.value || "").trim();
+  if (!typed) {
+    toast("先写出英文单词再攻击", "oops");
+    input.focus();
+    return;
+  }
+  battleAnswer(typed, true);
+}
+function battleSpellHint() {
+  if (!BATTLE.active || BATTLE.locked || BATTLE.qType !== "spell") return;
+  var en = BATTLE.current.en;
+  BATTLE.spellHinted = true;
+  battleEl("battleSpellHint").textContent = "提示：首字母 " + en.charAt(0) + "，共 " + en.length + " 个字母（不扣星）";
+  battleEl("battleSpellHintBtn").disabled = true;
+  sfx("ok");
 }
 function battleFinish(win) {
   if (BATTLE.resultShown) return;
@@ -10875,8 +11026,16 @@ battleEl("battleAgain").addEventListener("click", function () {
 battleEl("battleListen").addEventListener("click", function () {
   if (BATTLE.current) speak(BATTLE.current.en);
 });
+battleEl("battleSpellSubmit").addEventListener("click", battleSpellAnswer);
+battleEl("battleSpellHintBtn").addEventListener("click", battleSpellHint);
+battleEl("battleSpellInput").addEventListener("keydown", function (e) {
+  if (e.key === "Enter") {
+    e.preventDefault();
+    battleSpellAnswer();
+  }
+});
 document.addEventListener("keydown", function (e) {
-  if (!BATTLE.active || BATTLE.locked || BATTLE.resultShown) return;
+  if (!BATTLE.active || BATTLE.locked || BATTLE.resultShown || BATTLE.qType === "spell") return;
   var max = BATTLE.options.length;
   if (e.key === "1" || e.key === "2" || e.key === "3" || e.key === "4") {
     var index = Number(e.key) - 1;
