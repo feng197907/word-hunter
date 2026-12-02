@@ -145,6 +145,8 @@ function save() {
   } catch (e) {
     // 隐私模式下存储不可用，忽略
   }
+  // 每次落盘顺手排一次云同步（2.5 秒内多次保存合并成一次）
+  if (typeof syncTouch === "function") syncTouch();
 }
 function todayKey() {
   var d = new Date();

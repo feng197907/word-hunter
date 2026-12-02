@@ -2,7 +2,8 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- 双击不放大：手机上连点字母时最容易被浏览器判成双击缩放，整个界面会跳一下 -->
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <!-- 发音接口（百度/有道）会看 Referer，带外站 Referer 会返回空音频，这里统一不发 -->
 <meta name="referrer" content="no-referrer">
 <title>单词猎手 · Word Hunter</title>
@@ -367,6 +368,30 @@
         <div class="modal-actions">
           <button id="changePwdBtn">修改密码</button>
         </div>
+      </div>
+
+      <div class="parent-section" id="syncSection">
+        <h3>☁️ 自动同步</h3>
+        <p class="modal-tip">用网址打开游戏时，孩子的进度会自动存一份到云端。<b>换浏览器、换手机时，打开同一条「同步链接」就直接接上</b>，不用再导出、粘贴。</p>
+        <div class="sync-badge" id="syncStatus">检测中…</div>
+        <label class="code-label">本机的同步码</label>
+        <div class="sync-code">
+          <code id="syncCode">—</code>
+          <button class="tiny-btn" id="syncCopyCode">复制</button>
+        </div>
+        <label class="code-label" for="syncLink">同步链接（在别的浏览器 / 手机上打开它）</label>
+        <input class="sync-link" id="syncLink" readonly spellcheck="false" placeholder="地址栏里带 ?s=… 的那条链接">
+        <div class="modal-actions">
+          <button class="primary" id="syncCopyLink">🔗 复制链接</button>
+          <button id="syncNow">↻ 立即同步</button>
+          <button id="syncToggle">暂停同步</button>
+        </div>
+        <label class="code-label" for="syncAdoptIn">已经有同步码？填进来接管那份存档</label>
+        <div class="sync-row">
+          <input class="sync-link" id="syncAdoptIn" spellcheck="false" autocomplete="off" placeholder="8-24 位小写字母或数字">
+          <button id="syncAdopt">接管</button>
+        </div>
+        <p class="modal-note">同步码就是这份存档的钥匙，知道它的人都能读写，别公开发到群里。同步只走这台服务器；用本地文件双击打开时没有服务器，会自动跳过。</p>
       </div>
 
       <div class="parent-section">

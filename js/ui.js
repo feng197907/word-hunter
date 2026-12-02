@@ -716,7 +716,8 @@ function showParentPanel() {
   fillPushInputs();
   fillRecoveryBox();
   fillResetStats();
-  clearSaveCodeBox("码只在本机生成，不经过任何服务器。");
+  clearSaveCodeBox("导出码在本机生成，只有点了「恢复」才会覆盖进度。");
+  if (typeof syncPaint === "function") syncPaint();
   renderRewardRowsForEdit();
   updateParentButton();
 }
@@ -1086,6 +1087,60 @@ document.getElementById("rstBtn").addEventListener("click", doResetProgress);
 document.getElementById("saveCodeGen").addEventListener("click", genSaveCode);
 document.getElementById("saveCodeCopy").addEventListener("click", copySaveCode);
 document.getElementById("saveCodeApply").addEventListener("click", doApplySaveCode);
+
+/* ---------- 自动同步：复制码 / 复制链接 / 立即同步 / 暂停 / 接管 ---------- */
+(function () {
+  var btnCode = document.getElementById("syncCopyCode");
+  var btnLink = document.getElementById("syncCopyLink");
+  var btnNow = document.getElementById("syncNow");
+  var btnToggle = document.getElementById("syncToggle");
+  var btnAdopt = document.getElementById("syncAdopt");
+  var adoptIn = document.getElementById("syncAdoptIn");
+
+  if (btnCode) btnCode.addEventListener("click", function () {
+    if (!SYNC.code) {
+      toast("还没有同步码，做一题就会自动生成", "oops");
+      return;
+    }
+    toast(copyText(SYNC.code) ? "同步码已复制" : "复制没成功，长按选中手动复制", "good");
+  });
+
+  if (btnLink) btnLink.addEventListener("click", function () {
+    if (!SYNC.code) {
+      toast("先做一题，等同步码生成", "oops");
+      return;
+    }
+    var link = syncShareLink();
+    toast(copyText(link) ? "同步链接已复制，在新浏览器里打开它就行" : "复制没成功，长按上面的输入框手动复制", "good");
+  });
+
+  if (btnNow) btnNow.addEventListener("click", function () {
+    if (!syncHttp()) {
+      toast("本地文件打开时没有服务器，用网址打开才同步", "oops");
+      return;
+    }
+    if (!SYNC.code) syncEnsureCode();
+    syncPush(true);
+  });
+
+  if (btnToggle) btnToggle.addEventListener("click", function () {
+    SYNC.on = !SYNC.on;
+    syncSave();
+    syncPaint();
+    toast(SYNC.on ? "自动同步已打开" : "已暂停自动同步", SYNC.on ? "good" : "oops");
+    if (SYNC.on) syncPush(true);
+  });
+
+  if (btnAdopt) btnAdopt.addEventListener("click", function () {
+    var code = adoptIn ? adoptIn.value : "";
+    if (!code) {
+      toast("先把旧设备的同步码填进来", "oops");
+      return;
+    }
+    if (!window.confirm("接管会用云端那份存档覆盖这台设备现在的进度。\n确定要用这个同步码吗？")) return;
+    syncAdopt(code);
+  });
+})();
 var sentenceModal = document.getElementById("sentenceModal");
 var sentenceInput = document.getElementById("sentenceInput");
 var sentenceParseInfo = document.getElementById("sentenceParseInfo");
