@@ -52,6 +52,7 @@ var state = {
   // 阅读闯关：readDone 记已读完的篇目，readRedo 记答错过、下次该重读的篇目
   readDone: {},
   readRedo: {},
+  savedAt: 0,
   // 错词特训：只练"还欠着错"的那几个词，不落盘（刷新就退出，避免卡在一个打不完的队列里）
   drillMode: false,
   drillQueue: [],
@@ -68,6 +69,7 @@ function load() {
     state.streak = data.streak || 0;
     state.bestStreak = data.bestStreak || 0;
     state.streakDate = data.streakDate || "";
+    state.savedAt = data.savedAt || 0;
     state.caught = data.caught || {};
     state.redeems = Array.isArray(data.redeems) ? data.redeems : [];
     state.totalEarned = data.totalEarned || 0;
@@ -138,15 +140,16 @@ function save() {
       readRedo: state.readRedo,
       mode: state.mode,
       skipWarmup: state.skipWarmup,
-      book: state.book
+      book: state.book,
+      savedAt: Date.now()
     }));
     state.caughtByBook[state.book] = state.caught;
     localStorage.setItem(CAUGHT_KEY, JSON.stringify(state.caughtByBook));
   } catch (e) {
     // 隐私模式下存储不可用，忽略
   }
-  // 每次落盘顺手排一次云同步（2.5 秒内多次保存合并成一次）
-  if (typeof syncTouch === "function") syncTouch();
+  // 每次落盘顺手排一次账号同步（2.5 秒内多次保存合并成一次）
+  if (typeof acctTouch === "function") acctTouch();
 }
 function todayKey() {
   var d = new Date();

@@ -370,28 +370,16 @@
         </div>
       </div>
 
-      <div class="parent-section" id="syncSection">
-        <h3>☁️ 自动同步</h3>
-        <p class="modal-tip">用网址打开游戏时，孩子的进度会自动存一份到云端。<b>换浏览器、换手机时，打开同一条「同步链接」就直接接上</b>，不用再导出、粘贴。</p>
-        <div class="sync-badge" id="syncStatus">检测中…</div>
-        <label class="code-label">本机的同步码</label>
-        <div class="sync-code">
-          <code id="syncCode">—</code>
-          <button class="tiny-btn" id="syncCopyCode">复制</button>
-        </div>
-        <label class="code-label" for="syncLink">同步链接（在别的浏览器 / 手机上打开它）</label>
-        <input class="sync-link" id="syncLink" readonly spellcheck="false" placeholder="地址栏里带 ?s=… 的那条链接">
+      <div class="parent-section" id="acctSection">
+        <h3>👤 账号</h3>
+        <p class="modal-tip">孩子的星星、精灵图鉴、阅读记录和错词都记在账号里。<b>换手机、换浏览器时，用同一个账号登录就接上了</b>，不用导出、粘贴。</p>
+        <div class="acct-badge">当前账号：<b id="acctName">未登录</b></div>
+        <div class="acct-badge" id="acctStatus">检测中…</div>
         <div class="modal-actions">
-          <button class="primary" id="syncCopyLink">🔗 复制链接</button>
-          <button id="syncNow">↻ 立即同步</button>
-          <button id="syncToggle">暂停同步</button>
+          <button class="primary" id="acctSyncNow">↻ 立即同步</button>
+          <button id="acctLogout">退出登录</button>
         </div>
-        <label class="code-label" for="syncAdoptIn">已经有同步码？填进来接管那份存档</label>
-        <div class="sync-row">
-          <input class="sync-link" id="syncAdoptIn" spellcheck="false" autocomplete="off" placeholder="8-24 位小写字母或数字">
-          <button id="syncAdopt">接管</button>
-        </div>
-        <p class="modal-note">同步码就是这份存档的钥匙，知道它的人都能读写，别公开发到群里。同步只走这台服务器；用本地文件双击打开时没有服务器，会自动跳过。</p>
+        <p class="modal-note">每次打开页面都要登录一次；同一浏览器里刷新不用重新登录。密码在本地先算成摘要再发送，服务器不保存原始密码。</p>
       </div>
 
       <div class="parent-section">
@@ -448,11 +436,35 @@
   </div>
 </div>
 
+<!-- 登录闸门：没登录不进游戏。默认隐藏，由 acctBoot() 决定是否显示 -->
+<div class="acct-gate" id="acctGate" hidden>
+  <div class="acct-card">
+    <div class="acct-logo">🦊</div>
+    <h2 id="acctTitle">登录后继续</h2>
+    <p class="acct-sub" id="acctSub">进度存在账号里，换手机或换浏览器用同一个账号登录就能接上。</p>
+    <div class="acct-tabs">
+      <button type="button" class="acct-tab on" id="acctTabLogin">登录</button>
+      <button type="button" class="acct-tab" id="acctTabReg">注册新账号</button>
+    </div>
+    <label class="acct-field"><span>账号</span>
+      <input id="acctUser" type="text" autocomplete="username" autocapitalize="off" autocorrect="off"
+             spellcheck="false" maxlength="20" placeholder="3-20 位字母、数字或下划线">
+    </label>
+    <label class="acct-field"><span>密码</span>
+      <input id="acctPwd" type="password" autocomplete="current-password" maxlength="64" placeholder="至少 6 位">
+    </label>
+    <div class="acct-msg" id="acctMsg"></div>
+    <button type="button" class="acct-submit" id="acctSubmit">登录</button>
+    <p class="acct-foot" id="acctFoot"></p>
+  </div>
+</div>
+
 <div class="toast" id="toast"></div>
 
   <script src="js/polyfills.js"></script>
   <script src="js/data.js"></script>
   <script src="js/store.js"></script>
+  <script src="js/account.js"></script>
   <script src="js/push.js"></script>
   <script src="js/game.js"></script>
   <script src="js/reading.js"></script>

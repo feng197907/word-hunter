@@ -717,7 +717,7 @@ function showParentPanel() {
   fillRecoveryBox();
   fillResetStats();
   clearSaveCodeBox("导出码在本机生成，只有点了「恢复」才会覆盖进度。");
-  if (typeof syncPaint === "function") syncPaint();
+  if (typeof acctPaint === "function") acctPaint();
   renderRewardRowsForEdit();
   updateParentButton();
 }
@@ -1089,57 +1089,46 @@ document.getElementById("saveCodeGen").addEventListener("click", genSaveCode);
 document.getElementById("saveCodeCopy").addEventListener("click", copySaveCode);
 document.getElementById("saveCodeApply").addEventListener("click", doApplySaveCode);
 
-/* ---------- 自动同步：复制码 / 复制链接 / 立即同步 / 暂停 / 接管 ---------- */
+/* ---------- 账号：登录 / 注册 / 立即同步 / 退出 ---------- */
 (function () {
-  var btnCode = document.getElementById("syncCopyCode");
-  var btnLink = document.getElementById("syncCopyLink");
-  var btnNow = document.getElementById("syncNow");
-  var btnToggle = document.getElementById("syncToggle");
-  var btnAdopt = document.getElementById("syncAdopt");
-  var adoptIn = document.getElementById("syncAdoptIn");
+  var tabLogin = document.getElementById("acctTabLogin");
+  var tabReg = document.getElementById("acctTabReg");
+  var btnSubmit = document.getElementById("acctSubmit");
+  var btnSync = document.getElementById("acctSyncNow");
+  var btnOut = document.getElementById("acctLogout");
+  var pwdInput = document.getElementById("acctPwd");
 
-  if (btnCode) btnCode.addEventListener("click", function () {
-    if (!SYNC.code) {
-      toast("还没有同步码，做一题就会自动生成", "oops");
+  if (tabLogin) tabLogin.addEventListener("click", function () {
+    acctSetMode("login");
+  });
+  if (tabReg) tabReg.addEventListener("click", function () {
+    acctSetMode("register");
+  });
+  if (btnSubmit) btnSubmit.addEventListener("click", acctSubmit);
+
+  // 在输入框里按回车就当点了登录，孩子和家长都不用去找按钮
+  var fields = [document.getElementById("acctUser"), pwdInput];
+  for (var i = 0; i < fields.length; i += 1) {
+    if (!fields[i]) continue;
+    fields[i].addEventListener("keydown", function (e) {
+      if (e.key === "Enter" || e.keyCode === 13) {
+        e.preventDefault();
+        acctSubmit();
+      }
+    });
+  }
+
+  if (btnSync) btnSync.addEventListener("click", function () {
+    if (!ACCT.token) {
+      toast("还没登录，先登录再同步", "oops");
       return;
     }
-    toast(copyText(SYNC.code) ? "同步码已复制" : "复制没成功，长按选中手动复制", "good");
+    acctPush(true);
   });
 
-  if (btnLink) btnLink.addEventListener("click", function () {
-    if (!SYNC.code) {
-      toast("先做一题，等同步码生成", "oops");
-      return;
-    }
-    var link = syncShareLink();
-    toast(copyText(link) ? "同步链接已复制，在新浏览器里打开它就行" : "复制没成功，长按上面的输入框手动复制", "good");
-  });
-
-  if (btnNow) btnNow.addEventListener("click", function () {
-    if (!syncHttp()) {
-      toast("本地文件打开时没有服务器，用网址打开才同步", "oops");
-      return;
-    }
-    if (!SYNC.code) syncEnsureCode();
-    syncPush(true);
-  });
-
-  if (btnToggle) btnToggle.addEventListener("click", function () {
-    SYNC.on = !SYNC.on;
-    syncSave();
-    syncPaint();
-    toast(SYNC.on ? "自动同步已打开" : "已暂停自动同步", SYNC.on ? "good" : "oops");
-    if (SYNC.on) syncPush(true);
-  });
-
-  if (btnAdopt) btnAdopt.addEventListener("click", function () {
-    var code = adoptIn ? adoptIn.value : "";
-    if (!code) {
-      toast("先把旧设备的同步码填进来", "oops");
-      return;
-    }
-    if (!window.confirm("接管会用云端那份存档覆盖这台设备现在的进度。\n确定要用这个同步码吗？")) return;
-    syncAdopt(code);
+  if (btnOut) btnOut.addEventListener("click", function () {
+    if (!window.confirm("退出后要重新登录才能继续玩，进度已经存在账号里。\n确定退出吗？")) return;
+    acctLogout();
   });
 })();
 var sentenceModal = document.getElementById("sentenceModal");

@@ -33,13 +33,13 @@ try {
   }
 })();
 newRound();
-// 云端自动同步放在最后：先把界面和存档都准备好，再决定要不要拉远端
-if (typeof syncBoot === "function") syncBoot();
-if (typeof syncFlush === "function") {
+// 账号放在最后：先把界面和存档都准备好，再决定放行还是弹出登录
+if (typeof acctBoot === "function") acctBoot();
+if (typeof acctFlush === "function") {
   // 切后台 / 关页面时别让那 2.5 秒的防抖把最后一次保存丢了
-  window.addEventListener("pagehide", syncFlush);
-  window.addEventListener("beforeunload", syncFlush);
+  window.addEventListener("pagehide", acctFlush);
+  window.addEventListener("beforeunload", acctFlush);
   document.addEventListener("visibilitychange", function () {
-    if (document.visibilityState === "hidden") syncFlush();
+    if (document.visibilityState === "hidden") acctFlush();
   });
 }

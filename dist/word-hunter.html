@@ -800,39 +800,66 @@
   .code-meta { min-height: 18px; font-size: 12px; font-weight: 600; color: var(--ink-2); line-height: 1.55; }
   .gate-msg.ok { color: var(--mint-deep); }
 
-  /* ===== 自动同步 ===== */
-  .sync-badge {
-    display: inline-flex; align-items: center;
-    padding: 7px 12px; margin: 2px 0 2px; border-radius: 999px;
+  /* ===== 账号（家长面板内） ===== */
+  .acct-badge {
+    display: block; padding: 8px 12px; margin: 2px 0; border-radius: 11px;
     background: var(--surface-2); border: 1px solid var(--line);
-    font-size: 12px; font-weight: 700; color: var(--ink-2); line-height: 1.4;
+    font-size: 12px; font-weight: 700; color: var(--ink-2); line-height: 1.5;
+    overflow-wrap: anywhere;
   }
-  .sync-code { display: flex; align-items: center; gap: 8px; margin: 4px 0 2px; }
-  .sync-code code {
-    flex: 1 1 auto; min-width: 0; padding: 9px 12px; border-radius: 10px;
-    border: 1px dashed var(--line); background: var(--surface-2);
-    color: var(--brand-deep); font-family: ui-monospace, Menlo, Consolas, monospace;
-    font-size: 14px; font-weight: 800; letter-spacing: .08em; overflow-wrap: anywhere;
+  .acct-badge b { color: var(--brand-deep); font-weight: 800; }
+
+  /* ===== 登录闸门：没登录不进游戏 ===== */
+  body.gated { overflow: hidden; }
+  .acct-gate {
+    position: fixed; inset: 0; z-index: 200;
+    display: flex; align-items: center; justify-content: center; padding: 16px;
+    background: linear-gradient(160deg, #eef2ff, #f7f9ff 45%, #fff5f2);
   }
-  .sync-code .tiny-btn { flex: 0 0 auto; }
-  .sync-link {
-    width: 100%; padding: 9px 11px; border-radius: 10px;
-    border: 1px solid var(--line); background: var(--surface-2); color: var(--ink-2);
-    font-family: ui-monospace, Menlo, Consolas, monospace;
-    font-size: 12px; font-weight: 600; line-height: 1.5;
-    text-overflow: ellipsis;
+  [data-theme="night"] .acct-gate { background: linear-gradient(160deg, #131a2e, #0f1526 45%, #1a1420); }
+  .acct-gate[hidden] { display: none; }
+  .acct-card {
+    width: 100%; max-width: 380px; padding: 26px 22px 20px;
+    border-radius: 20px; background: var(--surface);
+    border: 1px solid rgba(255,255,255,.6);
+    box-shadow: 0 24px 70px rgba(11,16,36,.18);
+    animation: modal-in .28s cubic-bezier(.2,.9,.3,1.2);
   }
-  .sync-link:focus { outline: none; border-color: var(--brand-deep); box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--brand-deep); }
-  .sync-row { display: flex; align-items: center; gap: 8px; }
-  .sync-row .sync-link { flex: 1 1 auto; min-width: 0; }
-  .sync-row button { flex: 0 0 auto; }
+  .acct-logo { font-size: 40px; line-height: 1; text-align: center; }
+  .acct-card h2 { margin: 8px 0 6px; text-align: center; font-size: 19px; font-weight: 800; color: var(--ink); }
+  .acct-sub { margin: 0 0 16px; text-align: center; font-size: 12px; font-weight: 500; color: var(--ink-2); line-height: 1.65; }
+  .acct-tabs { display: flex; gap: 6px; padding: 4px; border-radius: 12px; background: var(--surface-2); margin-bottom: 14px; }
+  .acct-tab {
+    flex: 1 1 0; min-width: 0; min-height: 36px; padding: 7px 8px; border: 0; border-radius: 9px;
+    background: transparent; color: var(--ink-2);
+    font-family: var(--font); font-size: 13px; font-weight: 800; cursor: pointer;
+  }
+  .acct-tab.on { background: var(--surface); color: var(--brand-deep); box-shadow: 0 1px 4px rgba(27,36,64,.1); }
+  .acct-field { display: flex; flex-direction: column; gap: 5px; margin-bottom: 11px; }
+  .acct-field span { font-size: 12px; font-weight: 800; color: var(--ink-2); }
+  .acct-field input {
+    min-height: 44px; padding: 10px 12px; border-radius: 11px;
+    border: 1px solid var(--line); background: var(--surface-2); color: var(--ink);
+    font-size: 15px; font-weight: 700;
+  }
+  .acct-field input:focus { outline: none; border-color: var(--brand-deep); box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--brand-deep); }
+  .acct-msg { min-height: 17px; font-size: 12px; font-weight: 700; color: var(--danger); line-height: 1.5; }
+  .acct-msg.ok { color: var(--mint-deep); }
+  .acct-submit {
+    width: 100%; min-height: 46px; margin-top: 4px; padding: 12px 16px; border-radius: 13px;
+    border: 1px solid var(--brand-deep); cursor: pointer;
+    background: linear-gradient(180deg, #6366F1, var(--brand)); color: #fff;
+    font-family: var(--font); font-size: 15px; font-weight: 800;
+    box-shadow: 0 3px 0 var(--brand-deep);
+  }
+  .acct-submit:active { transform: translateY(1px); box-shadow: 0 2px 0 var(--brand-deep); }
+  .acct-submit[disabled] { opacity: .62; cursor: default; box-shadow: none; }
+  .acct-foot { margin: 12px 0 0; text-align: center; font-size: 11px; font-weight: 500; color: var(--ink-2); line-height: 1.6; }
 
   /* iOS 上输入框字号小于 16px 时，一聚焦就把整页放大——这里统一抬到 16px */
   @media (max-width: 540px) {
-    .code-area, .sync-link, .gate-field input, input[type="text"], textarea { font-size: 16px; }
-    .sync-row { flex-wrap: wrap; }
-    .sync-row .sync-link { flex: 1 1 100%; }
-    .sync-row button { flex: 0 0 auto; }
+    .code-area, .gate-field input, .acct-field input, input[type="text"], textarea { font-size: 16px; }
+    .acct-card { padding: 22px 18px 18px; }
   }
 
   /* 北京版有 National Library of China 这类长词组，图鉴卡片里必须能折行 */
@@ -1205,28 +1232,16 @@
         </div>
       </div>
 
-      <div class="parent-section" id="syncSection">
-        <h3>☁️ 自动同步</h3>
-        <p class="modal-tip">用网址打开游戏时，孩子的进度会自动存一份到云端。<b>换浏览器、换手机时，打开同一条「同步链接」就直接接上</b>，不用再导出、粘贴。</p>
-        <div class="sync-badge" id="syncStatus">检测中…</div>
-        <label class="code-label">本机的同步码</label>
-        <div class="sync-code">
-          <code id="syncCode">—</code>
-          <button class="tiny-btn" id="syncCopyCode">复制</button>
-        </div>
-        <label class="code-label" for="syncLink">同步链接（在别的浏览器 / 手机上打开它）</label>
-        <input class="sync-link" id="syncLink" readonly spellcheck="false" placeholder="地址栏里带 ?s=… 的那条链接">
+      <div class="parent-section" id="acctSection">
+        <h3>👤 账号</h3>
+        <p class="modal-tip">孩子的星星、精灵图鉴、阅读记录和错词都记在账号里。<b>换手机、换浏览器时，用同一个账号登录就接上了</b>，不用导出、粘贴。</p>
+        <div class="acct-badge">当前账号：<b id="acctName">未登录</b></div>
+        <div class="acct-badge" id="acctStatus">检测中…</div>
         <div class="modal-actions">
-          <button class="primary" id="syncCopyLink">🔗 复制链接</button>
-          <button id="syncNow">↻ 立即同步</button>
-          <button id="syncToggle">暂停同步</button>
+          <button class="primary" id="acctSyncNow">↻ 立即同步</button>
+          <button id="acctLogout">退出登录</button>
         </div>
-        <label class="code-label" for="syncAdoptIn">已经有同步码？填进来接管那份存档</label>
-        <div class="sync-row">
-          <input class="sync-link" id="syncAdoptIn" spellcheck="false" autocomplete="off" placeholder="8-24 位小写字母或数字">
-          <button id="syncAdopt">接管</button>
-        </div>
-        <p class="modal-note">同步码就是这份存档的钥匙，知道它的人都能读写，别公开发到群里。同步只走这台服务器；用本地文件双击打开时没有服务器，会自动跳过。</p>
+        <p class="modal-note">每次打开页面都要登录一次；同一浏览器里刷新不用重新登录。密码在本地先算成摘要再发送，服务器不保存原始密码。</p>
       </div>
 
       <div class="parent-section">
@@ -1280,6 +1295,29 @@
         <button class="parent-close" id="closeParentBottom" type="button">关闭家长管理</button>
       </div>
     </div>
+  </div>
+</div>
+
+<!-- 登录闸门：没登录不进游戏。默认隐藏，由 acctBoot() 决定是否显示 -->
+<div class="acct-gate" id="acctGate" hidden>
+  <div class="acct-card">
+    <div class="acct-logo">🦊</div>
+    <h2 id="acctTitle">登录后继续</h2>
+    <p class="acct-sub" id="acctSub">进度存在账号里，换手机或换浏览器用同一个账号登录就能接上。</p>
+    <div class="acct-tabs">
+      <button type="button" class="acct-tab on" id="acctTabLogin">登录</button>
+      <button type="button" class="acct-tab" id="acctTabReg">注册新账号</button>
+    </div>
+    <label class="acct-field"><span>账号</span>
+      <input id="acctUser" type="text" autocomplete="username" autocapitalize="off" autocorrect="off"
+             spellcheck="false" maxlength="20" placeholder="3-20 位字母、数字或下划线">
+    </label>
+    <label class="acct-field"><span>密码</span>
+      <input id="acctPwd" type="password" autocomplete="current-password" maxlength="64" placeholder="至少 6 位">
+    </label>
+    <div class="acct-msg" id="acctMsg"></div>
+    <button type="button" class="acct-submit" id="acctSubmit">登录</button>
+    <p class="acct-foot" id="acctFoot"></p>
   </div>
 </div>
 
@@ -7843,89 +7881,178 @@ function itemByKey(key) {
   return null;
 }
 
-/* 云同步：整份存档自动同步到自己的服务器。
-   换浏览器 / 换设备时只要打开同一条"同步链接"（地址栏带 ?s=码），
-   打开即接管，不用再手动导出、粘贴存档码。 */
+/* 账号与云端存档
+ *
+ * 一个账号一份进度：星星、图鉴、阅读、兑换、错词全在账号里，换设备登录就接上。
+ * 每次打开页面都要登录（token 只放 sessionStorage，关掉标签页就没了；刷新不丢）。
+ *
+ * 两个不得不这么写的地方：
+ * 1) 密码不能明文发。但服务器走的是 http，页面不是"安全上下文"，浏览器在这种
+ *    页面上根本不提供 crypto.subtle —— 所以 SHA-256 只能在本地用 JS 算。
+ *    服务端拿到的只是摘要，再自己 PBKDF2 加盐存。
+ * 2) 冲突按"最后改动时间"。本机存档里带 savedAt，登录时拿它当基准，
+ *    这样离线玩了一阵再登录，也不会被账号里的旧进度盖掉。
+ */
 
-var SYNC_KEY = "wordHunter_sync_v1";
-var SYNC_CODE_RE = /^[a-z0-9]{8,24}$/;
-var SYNC = { code: "", at: 0, lastOk: 0, lastErr: "", on: true };
-var SYNC_TIMER = 0;
-var SYNC_RUNNING = false;
-var SYNC_READY = false;
-var SYNC_BOOTED = false;   // boot 之前一律不碰网络，避免启动时的保存把时间戳刷成"本地最新"
-var SYNC_PULLING = false;
-var SYNC_DIRTY = false;
+var ACCT_KEY = "wordHunter_acct_v1";
+var ACCT_BACKUP_KEY = "wordHunter_backup_v1";
+var ACCT = {
+  token: "", user: "", at: 0,
+  lastOk: 0, lastErr: "",
+  booted: false,     // 认证通过之前不推存档，避免把账号里的进度刷成空
+  pulling: false,
+  running: false,
+  dirty: false,
+  pending: false,
+  mode: "login"
+};
+var ACCT_TIMER = 0;
 
-/* localStorage 在隐私模式 / 部分 WebView 里会直接抛错，先探一下 */
-function syncStorageOk() {
+/* ---------- 存档键与工具 ---------- */
+
+function acctStorageOk() {
   try {
-    localStorage.setItem("__wh_probe__", "1");
-    localStorage.removeItem("__wh_probe__");
+    sessionStorage.setItem("__wh_t", "1");
+    sessionStorage.removeItem("__wh_t");
     return true;
   } catch (e) {
     return false;
   }
 }
 
-function syncLoad() {
-  try {
-    var raw = localStorage.getItem(SYNC_KEY);
-    if (!raw) return;
-    var d = JSON.parse(raw);
-    if (!d || _typeof(d) !== "object") return;
-    if (typeof d.code === "string" && SYNC_CODE_RE.test(d.code)) SYNC.code = d.code;
-    if (typeof d.at === "number") SYNC.at = d.at;
-    if (typeof d.lastOk === "number") SYNC.lastOk = d.lastOk;
-    if (d.on === false) SYNC.on = false;
-  } catch (e) {/* 坏数据当没有 */}
-}
-
-function syncSave() {
-  try {
-    localStorage.setItem(SYNC_KEY, JSON.stringify({ code: SYNC.code, at: SYNC.at, lastOk: SYNC.lastOk, on: SYNC.on }));
-  } catch (e) {/* 存不了就算了，不影响游戏 */}
-}
-
-/* file:// 双击打开时没有同源后端，直接不启用，避免每次保存都请求失败 */
-function syncHttp() {
+function acctHttp() {
   return location.protocol === "http:" || location.protocol === "https:";
 }
 
-function syncUrl() {
-  try {
-    return new URL("api/sync", location.href).toString();
-  } catch (e) {
-    return "api/sync";
-  }
+/* 相对当前页面所在目录解析 api/xxx，不依赖 URL 构造函数 */
+function acctUrl(p) {
+  var base = String(location.href).split("#")[0].split("?")[0];
+  base = base.replace(/[^\/]*$/, "");
+  return base + "api/" + p;
 }
 
-function syncMakeCode() {
-  var abc = "0123456789abcdefghijklmnopqrstuvwxyz";
-  var s = "";
-  for (var i = 0; i < 12; i += 1) s += abc.charAt(Math.floor(Math.random() * abc.length));
-  return s;
+function acctAgo(ts) {
+  if (!ts) return "还没同步过";
+  var d = Math.floor((Date.now() - ts) / 1000);
+  if (d < 5) return "刚刚";
+  if (d < 60) return d + " 秒前";
+  if (d < 3600) return Math.floor(d / 60) + " 分钟前";
+  if (d < 86400) return Math.floor(d / 3600) + " 小时前";
+  return Math.floor(d / 86400) + " 天前";
 }
 
-/* 整份快照：localStorage 里所有 wordHunter_ 开头的键（同步元信息本身除外） */
-function syncCollect() {
-  var data = {};
-  try {
-    for (var i = 0; i < localStorage.length; i += 1) {
-      var k = localStorage.key(i);
-      if (!k || k.indexOf("wordHunter_") !== 0 || k === SYNC_KEY) continue;
-      data[k] = localStorage.getItem(k);
+/* ---------- SHA-256（纯 JS，ES5 写法） ---------- */
+
+var ACCT_K = [
+  0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+  0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+  0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+  0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+  0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+  0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+  0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+  0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2
+];
+
+function acctUtf8(str) {
+  var out = [];
+  for (var i = 0; i < str.length; i += 1) {
+    var c = str.charCodeAt(i);
+    if (c < 0x80) {
+      out.push(c);
+    } else if (c < 0x800) {
+      out.push(0xC0 | (c >> 6), 0x80 | (c & 63));
+    } else if (c >= 0xD800 && c < 0xDC00 && i + 1 < str.length) {
+      var cp = 0x10000 + ((c - 0xD800) << 10) + (str.charCodeAt(i + 1) - 0xDC00);
+      i += 1;
+      out.push(0xF0 | (cp >> 18), 0x80 | ((cp >> 12) & 63), 0x80 | ((cp >> 6) & 63), 0x80 | (cp & 63));
+    } else {
+      out.push(0xE0 | (c >> 12), 0x80 | ((c >> 6) & 63), 0x80 | (c & 63));
     }
-  } catch (e) {/* 读不到就当空 */}
-  return data;
+  }
+  return out;
 }
 
-function syncXhr(method, url, body, ok, fail) {
+function acctSha256(str) {
+  function rotr(x, n) {
+    return (x >>> n) | (x << (32 - n));
+  }
+  var bytes = acctUtf8(str);
+  var bitLen = bytes.length * 8;
+  bytes.push(0x80);
+  while (bytes.length % 64 !== 56) bytes.push(0);
+  var hi = Math.floor(bitLen / 4294967296);
+  bytes.push((hi >>> 24) & 255, (hi >>> 16) & 255, (hi >>> 8) & 255, hi & 255);
+  bytes.push((bitLen >>> 24) & 255, (bitLen >>> 16) & 255, (bitLen >>> 8) & 255, bitLen & 255);
+
+  var H = [0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19];
+  var w = new Array(64);
+  for (var i = 0; i < bytes.length; i += 64) {
+    var j;
+    for (j = 0; j < 16; j += 1) {
+      w[j] = (bytes[i + j * 4] << 24) | (bytes[i + j * 4 + 1] << 16) | (bytes[i + j * 4 + 2] << 8) | bytes[i + j * 4 + 3];
+    }
+    for (j = 16; j < 64; j += 1) {
+      var s0 = rotr(w[j - 15], 7) ^ rotr(w[j - 15], 18) ^ (w[j - 15] >>> 3);
+      var s1 = rotr(w[j - 2], 17) ^ rotr(w[j - 2], 19) ^ (w[j - 2] >>> 10);
+      w[j] = (w[j - 16] + s0 + w[j - 7] + s1) | 0;
+    }
+    var a = H[0], b = H[1], c = H[2], d = H[3], e = H[4], f = H[5], g = H[6], h = H[7];
+    for (j = 0; j < 64; j += 1) {
+      var S1 = rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25);
+      var ch = (e & f) ^ (~e & g);
+      var t1 = (h + S1 + ch + ACCT_K[j] + w[j]) | 0;
+      var S0 = rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22);
+      var maj = (a & b) ^ (a & c) ^ (b & c);
+      var t2 = (S0 + maj) | 0;
+      h = g; g = f; f = e;
+      e = (d + t1) | 0;
+      d = c; c = b; b = a;
+      a = (t1 + t2) | 0;
+    }
+    H[0] = (H[0] + a) | 0; H[1] = (H[1] + b) | 0; H[2] = (H[2] + c) | 0; H[3] = (H[3] + d) | 0;
+    H[4] = (H[4] + e) | 0; H[5] = (H[5] + f) | 0; H[6] = (H[6] + g) | 0; H[7] = (H[7] + h) | 0;
+  }
+  var hex = "";
+  for (var k = 0; k < 8; k += 1) {
+    var v = (H[k] >>> 0).toString(16);
+    while (v.length < 8) v = "0" + v;
+    hex += v;
+  }
+  return hex;
+}
+
+/* ---------- 登录态（只放 sessionStorage） ---------- */
+
+function acctLoad() {
+  try {
+    var raw = sessionStorage.getItem(ACCT_KEY);
+    if (!raw) return;
+    var o = JSON.parse(raw);
+    ACCT.token = String(o.token || "");
+    ACCT.user = String(o.user || "");
+  } catch (e) {/* 读不到就当没登录 */}
+}
+
+function acctSave() {
+  try {
+    if (!ACCT.token) {
+      sessionStorage.removeItem(ACCT_KEY);
+      return;
+    }
+    sessionStorage.setItem(ACCT_KEY, JSON.stringify({ token: ACCT.token, user: ACCT.user }));
+  } catch (e) {/* 存不了就只在本页有效 */}
+}
+
+/* ---------- 网络 ---------- */
+
+function acctXhr(method, url, body, ok, fail) {
   var settled = false;
-  function finish(fn, arg) {
+  function finish(fn, a, b) {
     if (settled) return;
     settled = true;
-    fn(arg);
+    // b 是 HTTP 状态码：401 要靠它判断 token 失效，不能吞掉
+    fn(a, b);
   }
   try {
     var x = new XMLHttpRequest();
@@ -7935,303 +8062,421 @@ function syncXhr(method, url, body, ok, fail) {
     x.onreadystatechange = function () {
       if (x.readyState !== 4) return;
       if (x.status >= 200 && x.status < 300) finish(ok, x.responseText);
-      else finish(fail, "服务返回 " + x.status);
+      else finish(fail, x.responseText || ("服务返回 " + x.status), x.status);
     };
     x.ontimeout = function () {
-      finish(fail, "连接超时");
+      finish(fail, "连接超时", 0);
     };
     x.onerror = function () {
-      finish(fail, "网络不通");
+      finish(fail, "网络不通", 0);
     };
     x.send(body || null);
   } catch (e) {
-    finish(fail, "发不出去");
+    finish(fail, "发不出去", 0);
   }
 }
 
-/* 拉远端；远端比本地新就整份覆盖并刷新，否则把本地推上去 */
-function syncPull(cb) {
-  if (!SYNC.code) {
-    if (cb) cb();
+/* 失败时尽量把服务端给的中文提示拿出来，落不到就用兜底话 */
+function acctWhy(txt, fallback) {
+  try {
+    var o = JSON.parse(txt);
+    if (o && o.msg) return String(o.msg);
+  } catch (e) {}
+  return fallback;
+}
+
+/* ---------- 登录 / 注册 / 登出 ---------- */
+
+function acctSetBusy(on, text) {
+  var btn = document.getElementById("acctSubmit");
+  if (btn) {
+    btn.disabled = !!on;
+    btn.textContent = on ? (text || "请稍候…") : (ACCT.mode === "register" ? "注册并进入" : "登录");
+  }
+}
+
+function acctGateMsg(text, ok) {
+  var el = document.getElementById("acctMsg");
+  if (!el) return;
+  el.textContent = text || "";
+  el.className = "acct-msg" + (ok ? " ok" : "");
+}
+
+function acctSubmit() {
+  var userEl = document.getElementById("acctUser");
+  var pwdEl = document.getElementById("acctPwd");
+  var u = userEl ? String(userEl.value).trim() : "";
+  var p = pwdEl ? String(pwdEl.value) : "";
+  if (!/^[A-Za-z0-9_]{3,20}$/.test(u)) {
+    acctGateMsg("账号用 3-20 位字母、数字或下划线", false);
     return;
   }
-  SYNC_PULLING = true;
-  function done() {
-    SYNC_PULLING = false;
-    if (SYNC_DIRTY) {
-      SYNC_DIRTY = false;
-      syncTouch();
-    }
-    if (cb) cb();
+  if (p.length < 6) {
+    acctGateMsg("密码至少 6 位", false);
+    return;
   }
-  var url = syncUrl() + "?code=" + encodeURIComponent(SYNC.code) + "&t=" + Date.now();
-  syncXhr("GET", url, null, function (txt) {
+  var isReg = ACCT.mode === "register";
+  acctSetBusy(true, isReg ? "正在创建…" : "正在登录…");
+  acctGateMsg("", false);
+  var body = JSON.stringify({ u: u, p: acctSha256(u.toLowerCase() + "\u0000" + p) });
+  acctXhr("POST", acctUrl(isReg ? "auth/register" : "auth/login"), body, function (txt) {
     var res = null;
     try {
       res = JSON.parse(txt);
     } catch (e) {}
-    // 只认明确的失败；老版本接口直接吐快照、没有 ok 字段，也要能读
+    if (!res || !res.ok || !res.token) {
+      acctSetBusy(false);
+      acctGateMsg((res && res.msg) || "服务没有返回登录凭据", false);
+      return;
+    }
+    ACCT.token = res.token;
+    ACCT.user = res.user || u;
+    // 登录基准取本机存档的修改时间：离线玩过几天也不会被账号里的旧进度盖掉
+    ACCT.at = acctLocalSavedAt();
+    acctSave();
+    ACCT.booted = true;
+    acctSetBusy(false);
+    acctHideGate();
+    acctPaint();
+    toast(isReg ? "账号建好了，进度从这里开始记" : "欢迎回来，" + ACCT.user, "good");
+    acctPull();
+  }, function (txt, status) {
+    acctSetBusy(false);
+    acctGateMsg(acctWhy(txt, status === 429 ? "试得太频繁了，过一会儿再试" : "登录失败"), false);
+  });
+}
+
+function acctLogout() {
+  var token = ACCT.token;
+  ACCT.token = "";
+  ACCT.user = "";
+  ACCT.at = 0;
+  ACCT.lastOk = 0;
+  ACCT.lastErr = "";
+  ACCT.booted = false;
+  if (ACCT_TIMER) {
+    clearTimeout(ACCT_TIMER);
+    ACCT_TIMER = 0;
+  }
+  acctSave();
+  if (token) {
+    try {
+      acctXhr("POST", acctUrl("auth/logout"), JSON.stringify({ token: token }), function () {}, function () {});
+    } catch (e) {}
+  }
+  if (typeof lockParent === "function") lockParent();
+  acctShowGate("login");
+  toast("已退出账号，进度留在账号里", "good");
+}
+
+/* ---------- 拉 / 推 ---------- */
+
+/* 本机存档自己的修改时间（save() 每次都写 savedAt） */
+function acctLocalSavedAt() {
+  try {
+    var raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return 0;
+    var d = JSON.parse(raw);
+    return Number(d.savedAt) || 0;
+  } catch (e) {
+    return 0;
+  }
+}
+
+function acctCollect() {
+  var data = {};
+  try {
+    for (var i = 0; i < localStorage.length; i += 1) {
+      var k = localStorage.key(i);
+      if (!k || k.indexOf("wordHunter_") !== 0) continue;
+      if (k === ACCT_BACKUP_KEY) continue;
+      data[k] = localStorage.getItem(k);
+    }
+  } catch (e) {/* 读不到就当空 */}
+  return data;
+}
+
+function acctPull(cb) {
+  if (!ACCT.token) {
+    if (cb) cb();
+    return;
+  }
+  ACCT.pulling = true;
+  function done() {
+    ACCT.pulling = false;
+    if (ACCT.dirty) {
+      ACCT.dirty = false;
+      acctTouch();
+    }
+    if (cb) cb();
+  }
+  var url = acctUrl("save") + "?token=" + encodeURIComponent(ACCT.token) + "&t=" + Date.now();
+  acctXhr("GET", url, null, function (txt) {
+    var res = null;
+    try {
+      res = JSON.parse(txt);
+    } catch (e) {}
     if (!res || res.ok === false) {
-      SYNC.lastErr = "拉取失败";
-      syncPaint();
+      if (res && res.msg === "unauthorized") {
+        acctLostSession();
+        return;
+      }
+      ACCT.lastErr = (res && res.msg) || "拉取失败";
+      acctPaint();
       done();
       return;
     }
     if (res.empty || !res.data) {
-      // 云端还没有这份存档：把本机的推上去（没有进度就不会推）
-      SYNC_PULLING = false;
-      syncPush();
+      // 账号里还没有存档：把本机这份推上去（没有进度就不会推）
+      ACCT.pulling = false;
+      acctPush();
       done();
       return;
     }
-    if ((res.at || 0) > SYNC.at + 1500) {
-      // 云端更新：整份接管，syncApply 内部会刷新页面
-      syncApply(res);
+    if ((res.at || 0) > ACCT.at + 1500) {
+      acctApply(res);
       return;
     }
-    SYNC_PULLING = false;
-    syncPush();
+    ACCT.pulling = false;
+    acctPush();
     done();
-  }, function (msg) {
-    SYNC.lastErr = msg;
-    syncPaint();
+  }, function (txt, status) {
+    if (status === 401) {
+      acctLostSession();
+      return;
+    }
+    ACCT.lastErr = acctWhy(txt, "网络不通");
+    acctPaint();
     done();
   });
 }
 
-/* 把远端快照整个写回本地，然后刷新页面让内存状态重建 */
-function syncApply(res) {
+/* 服务端说 token 不认了：回登录页，别让孩子对着一个假登录态玩 */
+function acctLostSession() {
+  ACCT.token = "";
+  ACCT.user = "";
+  ACCT.booted = false;
+  ACCT.pulling = false;
+  acctSave();
+  acctPaint();
+  acctShowGate("login");
+  acctGateMsg("登录状态过期了，请重新登录", false);
+}
+
+/* 账号里的存档覆盖本机，然后刷新让内存状态重建 */
+function acctApply(res) {
+  // 覆盖前把本机这份留个底，万一账号里是旧的还能捞回来
+  try {
+    var backup = acctCollect();
+    if (backup[STORAGE_KEY]) localStorage.setItem(ACCT_BACKUP_KEY, JSON.stringify(backup));
+  } catch (e) {/* 留不了底也继续，别卡住登录 */}
   try {
     for (var k in res.data) {
       if (!Object.prototype.hasOwnProperty.call(res.data, k)) continue;
       localStorage.setItem(k, res.data[k]);
     }
-    SYNC.at = res.at || 0;
-    SYNC.lastOk = Date.now();
-    SYNC.lastErr = "";
-    syncSave();
+    ACCT.at = res.at || 0;
+    ACCT.lastOk = Date.now();
+    ACCT.lastErr = "";
+    acctSave();
   } catch (e) {
-    SYNC.lastErr = "本机存储写不进去";
-    syncPaint();
+    ACCT.lastErr = "本机存储写不进去";
+    acctPaint();
     return;
   }
-  // 刷新后 load() 会读到刚写进去的存档
   try {
     location.reload();
   } catch (e) {}
 }
 
-function syncPush(manual) {
-  if (!SYNC_READY || !SYNC.on || !SYNC.code) return;
-  if (SYNC_RUNNING) {
-    // 正在推的时候又存了一次，等这次结束再补一遍
-    SYNC.pending = true;
+function acctPush(manual) {
+  if (!ACCT.booted || !ACCT.token) return;
+  if (ACCT.running) {
+    ACCT.pending = true;
     return;
   }
-  var data = syncCollect();
-  // 一条进度都没有时不推，否则新浏览器一打开就把别人的存档抹成空
+  var data = acctCollect();
+  // 一条进度都没有时不推：新设备刚登录就把账号里的存档抹成空
   if (!data[STORAGE_KEY]) return;
-  SYNC_RUNNING = true;
+  ACCT.running = true;
   var at = Date.now();
-  var body = JSON.stringify({ code: SYNC.code, at: at, data: data });
-  function finish(ok, msg) {
-    SYNC_RUNNING = false;
+  var body = JSON.stringify({ token: ACCT.token, at: at, data: data });
+  function finish(ok, msg, status) {
+    ACCT.running = false;
     if (ok) {
-      SYNC.at = at;
-      SYNC.lastOk = at;
-      SYNC.lastErr = "";
+      ACCT.at = at;
+      ACCT.lastOk = at;
+      ACCT.lastErr = "";
+    } else if (status === 401) {
+      acctLostSession();
+      return;
     } else {
-      SYNC.lastErr = msg;
+      ACCT.lastErr = msg;
     }
-    syncSave();
-    syncPaint();
-    if (ok && manual) toast("已同步到云端", "good");
-    if (!ok && manual) toast("同步失败：" + msg, "oops");
-    if (SYNC.pending) {
-      SYNC.pending = false;
+    acctPaint();
+    if (manual) toast(ok ? "已同步到账号" : "同步失败：" + msg, ok ? "good" : "oops");
+    if (ACCT.pending) {
+      ACCT.pending = false;
       setTimeout(function () {
-        syncPush();
+        acctPush();
       }, 600);
     }
   }
-  syncXhr("POST", syncUrl(), body, function () {
-    finish(true, "");
-  }, function (msg) {
-    finish(false, msg);
+  acctXhr("POST", acctUrl("save"), body, function () {
+    finish(true, "", 200);
+  }, function (txt, status) {
+    finish(false, acctWhy(txt, "网络不通"), status);
   });
 }
 
-/* 存档一变就排一次推送，2.5 秒内的连续保存合并成一次。
-   at 在这里就更新成本机最后改动时间：即使推送失败（离线），下次和云端比对时
-   也不会被一份更旧的存档盖掉。 */
-function syncTouch() {
-  if (!syncHttp() || !SYNC.on) return;
-  // 还没启动完 / 正在拉远端：先记下"有改动"，等这轮结束再推
-  if (!SYNC_BOOTED || SYNC_PULLING) {
-    SYNC_DIRTY = true;
+/* 存档一变就排一次推送，2.5 秒内的连续保存合并成一次 */
+function acctTouch() {
+  if (!acctHttp() || !ACCT.token) return;
+  if (!ACCT.booted || ACCT.pulling) {
+    ACCT.dirty = true;
     return;
   }
-  if (!SYNC.code) syncEnsureCode();
-  if (!SYNC.code) return;
-  SYNC.at = Date.now();
-  syncSave();
-  if (SYNC_TIMER) clearTimeout(SYNC_TIMER);
-  SYNC_TIMER = setTimeout(function () {
-    SYNC_TIMER = 0;
-    syncPush();
+  if (ACCT_TIMER) clearTimeout(ACCT_TIMER);
+  ACCT_TIMER = setTimeout(function () {
+    ACCT_TIMER = 0;
+    acctPush();
   }, 2500);
 }
 
-function syncEnsureCode() {
-  if (SYNC.code) return SYNC.code;
-  SYNC.code = syncMakeCode();
-  syncSave();
-  syncWriteUrl();
-  return SYNC.code;
-}
-
-/* 把 ?s=码 补进地址栏，家长复制这条链接到别的浏览器就能接管 */
-function syncWriteUrl() {
-  if (!SYNC.code || !window.history || !history.replaceState) return;
+/* 关页面/切后台时把还没发出去的那次立刻送走（sendBeacon 能在卸载后继续） */
+function acctFlush() {
+  if (!ACCT_TIMER || !ACCT.token || !ACCT.booted) return;
+  clearTimeout(ACCT_TIMER);
+  ACCT_TIMER = 0;
+  var data = acctCollect();
+  if (!data[STORAGE_KEY]) return;
+  var body = JSON.stringify({ token: ACCT.token, at: Date.now(), data: data });
   try {
-    var u = new URL(location.href);
-    if (u.searchParams.get("s") === SYNC.code) return;
-    u.searchParams.set("s", SYNC.code);
-    history.replaceState(null, "", u.toString());
-  } catch (e) {/* 某些壳里 replaceState 会抛，忽略 */}
+    if (navigator.sendBeacon) {
+      var blob = new Blob([body], { type: "application/json" });
+      if (navigator.sendBeacon(acctUrl("save"), blob)) return;
+    }
+  } catch (e) {/* 落到下面的同步请求 */}
+  acctPush();
 }
 
-function syncUrlCode() {
-  var code = "";
-  try {
-    var u = new URL(location.href);
-    code = u.searchParams.get("s") || "";
-  } catch (e) {}
-  if (!code) {
-    var m = /[?&#]s=([a-z0-9]{8,24})/i.exec(location.href);
-    if (m) code = m[1].toLowerCase();
+/* ---------- 闸门 ---------- */
+
+function acctShowGate(mode) {
+  ACCT.mode = mode === "register" ? "register" : "login";
+  var gate = document.getElementById("acctGate");
+  if (!gate) return;
+  gate.hidden = false;
+  document.body.classList.add("gated");
+  acctSyncGateUi();
+  var uEl = document.getElementById("acctUser");
+  if (uEl) setTimeout(function () {
+    try { uEl.focus(); } catch (e) {}
+  }, 30);
+}
+
+function acctHideGate() {
+  var gate = document.getElementById("acctGate");
+  if (gate) gate.hidden = true;
+  document.body.classList.remove("gated");
+  var pwd = document.getElementById("acctPwd");
+  if (pwd) pwd.value = "";
+  acctGateMsg("", false);
+}
+
+function acctSyncGateUi() {
+  var isReg = ACCT.mode === "register";
+  var t1 = document.getElementById("acctTabLogin");
+  var t2 = document.getElementById("acctTabReg");
+  if (t1) t1.className = "acct-tab" + (isReg ? "" : " on");
+  if (t2) t2.className = "acct-tab" + (isReg ? " on" : "");
+  var title = document.getElementById("acctTitle");
+  if (title) title.textContent = isReg ? "创建账号" : "登录后继续";
+  var sub = document.getElementById("acctSub");
+  if (sub) {
+    sub.textContent = isReg
+      ? "账号用来存孩子的星星、图鉴和阅读记录。这台设备上已有的进度会自动并进去。"
+      : "进度存在账号里，换手机或换浏览器用同一个账号登录就能接上。";
   }
-  return SYNC_CODE_RE.test(code) ? code : "";
-}
-
-function syncShareLink() {
-  var base = location.href;
-  if (!SYNC.code) return base;
-  try {
-    var u = new URL(base);
-    u.searchParams.set("s", SYNC.code);
-    return u.toString();
-  } catch (e) {
-    return base;
+  var btn = document.getElementById("acctSubmit");
+  if (btn) {
+    btn.textContent = isReg ? "注册并进入" : "登录";
+    btn.disabled = false;
+  }
+  var foot = document.getElementById("acctFoot");
+  if (foot) {
+    foot.textContent = isReg
+      ? "账号用 3-20 位字母、数字或下划线；密码至少 6 位，忘了只能靠家长重置。"
+      : "每次打开都要登录一次；同一浏览器里刷新不用重新登录。";
   }
 }
 
-function syncAgo(ts) {
-  if (!ts) return "还没同步过";
-  var d = Math.floor((Date.now() - ts) / 1000);
-  if (d < 20) return "刚刚同步";
-  if (d < 60) return d + " 秒前同步";
-  if (d < 3600) return Math.floor(d / 60) + " 分钟前同步";
-  if (d < 86400) return Math.floor(d / 3600) + " 小时前同步";
-  return Math.floor(d / 86400) + " 天前同步";
+function acctSetMode(mode) {
+  ACCT.mode = mode === "register" ? "register" : "login";
+  acctGateMsg("", false);
+  acctSyncGateUi();
 }
 
-/* 面板里的状态文字 */
-function syncStatusText() {
-  if (!syncHttp()) return "本地文件打开，云同步不可用（用网址打开才生效）";
-  if (!SYNC.on) return "已暂停自动同步";
-  if (!SYNC.code) return "还没有同步码，做题后自动生成";
-  if (SYNC.lastErr) return "上次没成：" + SYNC.lastErr + "（会自动重试）";
-  return "已开启 · " + syncAgo(SYNC.lastOk || SYNC.at);
-}
+/* ---------- 面板 ---------- */
 
-/* 清空本机数据、改用另一条同步码接管 */
-function syncAdopt(code) {
-  var c = String(code || "").trim().toLowerCase();
-  if (!SYNC_CODE_RE.test(c)) {
-    toast("同步码是 8-24 位小写字母或数字", "oops");
-    return false;
+function acctPaint() {
+  var userEl = document.getElementById("acctName");
+  if (userEl) userEl.textContent = ACCT.user || "未登录";
+  var st = document.getElementById("acctStatus");
+  if (st) {
+    if (!ACCT.token) st.textContent = "未登录";
+    else if (ACCT.lastErr) st.textContent = "同步失败：" + ACCT.lastErr;
+    else st.textContent = "已同步 · " + acctAgo(ACCT.lastOk || ACCT.at || 0);
   }
-  SYNC.code = c;
-  SYNC.at = 0;
-  SYNC.on = true;
-  syncSave();
-  syncWriteUrl();
-  syncPull(function () {
-    if (!SYNC.lastErr) toast("正在同步…", "good");
+}
+
+function acctBoot() {
+  acctLoad();
+  if (!acctHttp()) {
+    // 双击本地文件打开：没有服务器，登录不可用，直接放行让孩子能玩
+    acctHideGate();
+    ACCT.lastErr = "本地文件打开，没有账号服务";
+    acctPaint();
+    toast("本地文件打开时没有账号服务，进度只存在这台电脑上", "oops");
+    return;
+  }
+  if (!ACCT.token) {
+    acctShowGate("login");
+    return;
+  }
+  acctXhr("GET", acctUrl("account") + "?token=" + encodeURIComponent(ACCT.token) + "&t=" + Date.now(), null, function (txt) {
+    var res = null;
+    try {
+      res = JSON.parse(txt);
+    } catch (e) {}
+    if (!res || res.ok === false) {
+      ACCT.token = "";
+      ACCT.user = "";
+      acctSave();
+      acctShowGate("login");
+      return;
+    }
+    ACCT.user = res.user || ACCT.user;
+    ACCT.at = acctLocalSavedAt();
+    ACCT.booted = true;
+    acctHideGate();
+    acctPaint();
+    acctPull();
+  }, function (txt, status) {
+    if (status === 401) {
+      ACCT.token = "";
+      acctSave();
+      acctShowGate("login");
+      return;
+    }
+    // 服务器连不上：先让孩子玩，进度存在本机，等下次登录再推
+    ACCT.booted = true;
+    ACCT.lastErr = acctWhy(txt, "网络不通");
+    acctHideGate();
+    acctPaint();
+    toast("没连上账号服务器，这次的进度先存在本机", "oops");
   });
-  return true;
 }
-
-/* 首次进入：URL 带码 → 拉；本地有码 → 拉；都没有 → 造一个等着 */
-function syncBoot() {
-  if (!syncHttp() || !syncStorageOk()) return;
-  syncLoad();
-  var hasLocal = false;
-  try {
-    hasLocal = !!localStorage.getItem(STORAGE_KEY);
-  } catch (e) {/* 读不到当没有 */}
-  var fromUrl = syncUrlCode();
-  if (fromUrl) {
-    SYNC.code = fromUrl;
-    syncSave();
-  } else if (!SYNC.code) {
-    // 生成码并补进地址栏；真有进度了才推，避免空档覆盖别人的存档
-    syncEnsureCode();
-  } else {
-    // 本地已有码但地址栏没有：补回去，家长复制地址栏就是在复制同步链接
-    syncWriteUrl();
-  }
-  SYNC_BOOTED = true;
-  SYNC_READY = true;
-  // 本机用过或这次是从同步链接进来的，才值得去云端比一次
-  if (SYNC.code && (fromUrl || hasLocal)) syncPull();
-  if (SYNC_DIRTY) {
-    SYNC_DIRTY = false;
-    syncTouch();
-  }
-}
-
-/* 页面隐藏时把待推送的保存立刻发出去，别等 2.5 秒 */
-function syncFlush() {
-  if (SYNC_TIMER) {
-    clearTimeout(SYNC_TIMER);
-    SYNC_TIMER = 0;
-    syncPush();
-  }
-}
-
-/* 面板上的状态渲染，ui.js 里调用 */
-function syncPaint() {
-  var el = document.getElementById("syncStatus");
-  if (el) el.textContent = syncStatusText();
-  var codeEl = document.getElementById("syncCode");
-  if (codeEl) codeEl.textContent = SYNC.code || "—";
-  var linkEl = document.getElementById("syncLink");
-  if (linkEl) linkEl.value = SYNC.code ? syncShareLink() : "";
-  var sw = document.getElementById("syncToggle");
-  if (sw) sw.textContent = SYNC.on ? "暂停同步" : "恢复同步";
-}
-
-/* 存档散落在多个键上（进度、词库、句型、任务、积分、奖品、家长设置…），
-   逐个函数挂太容易漏，这里直接监听所有写入：只要是 wordHunter_ 开头的键变了
-   就排一次同步。挂不上（个别老 WebView 不让改 localStorage 方法）也不影响游戏，
-   孩子进度仍由 save() 里那次显式调用兜住。 */
-(function () {
-  try {
-    if (!window.localStorage || !localStorage.setItem) return;
-    var raw = localStorage.setItem;
-    if (raw.__whWrapped) return;
-    var wrapped = function (k, v) {
-      raw.call(localStorage, k, v);
-      try {
-        if (String(k).indexOf("wordHunter_") === 0 && k !== SYNC_KEY && typeof syncTouch === "function") syncTouch();
-      } catch (e) {/* 忽略 */}
-    };
-    wrapped.__whWrapped = true;
-    localStorage.setItem = wrapped;
-  } catch (e) {/* 不支持就算了 */}
-})();
 
 /* 每日成绩报告与微信推送：纯前端，走推送服务的 GET 接口 */
 
@@ -8439,6 +8684,7 @@ var state = {
   // 阅读闯关：readDone 记已读完的篇目，readRedo 记答错过、下次该重读的篇目
   readDone: {},
   readRedo: {},
+  savedAt: 0,
   // 错词特训：只练"还欠着错"的那几个词，不落盘（刷新就退出，避免卡在一个打不完的队列里）
   drillMode: false,
   drillQueue: [],
@@ -8455,6 +8701,7 @@ function load() {
     state.streak = data.streak || 0;
     state.bestStreak = data.bestStreak || 0;
     state.streakDate = data.streakDate || "";
+    state.savedAt = data.savedAt || 0;
     state.caught = data.caught || {};
     state.redeems = Array.isArray(data.redeems) ? data.redeems : [];
     state.totalEarned = data.totalEarned || 0;
@@ -8525,15 +8772,16 @@ function save() {
       readRedo: state.readRedo,
       mode: state.mode,
       skipWarmup: state.skipWarmup,
-      book: state.book
+      book: state.book,
+      savedAt: Date.now()
     }));
     state.caughtByBook[state.book] = state.caught;
     localStorage.setItem(CAUGHT_KEY, JSON.stringify(state.caughtByBook));
   } catch (e) {
     // 隐私模式下存储不可用，忽略
   }
-  // 每次落盘顺手排一次云同步（2.5 秒内多次保存合并成一次）
-  if (typeof syncTouch === "function") syncTouch();
+  // 每次落盘顺手排一次账号同步（2.5 秒内多次保存合并成一次）
+  if (typeof acctTouch === "function") acctTouch();
 }
 function todayKey() {
   var d = new Date();
@@ -14530,7 +14778,7 @@ function showParentPanel() {
   fillRecoveryBox();
   fillResetStats();
   clearSaveCodeBox("导出码在本机生成，只有点了「恢复」才会覆盖进度。");
-  if (typeof syncPaint === "function") syncPaint();
+  if (typeof acctPaint === "function") acctPaint();
   renderRewardRowsForEdit();
   updateParentButton();
 }
@@ -14902,57 +15150,46 @@ document.getElementById("saveCodeGen").addEventListener("click", genSaveCode);
 document.getElementById("saveCodeCopy").addEventListener("click", copySaveCode);
 document.getElementById("saveCodeApply").addEventListener("click", doApplySaveCode);
 
-/* ---------- 自动同步：复制码 / 复制链接 / 立即同步 / 暂停 / 接管 ---------- */
+/* ---------- 账号：登录 / 注册 / 立即同步 / 退出 ---------- */
 (function () {
-  var btnCode = document.getElementById("syncCopyCode");
-  var btnLink = document.getElementById("syncCopyLink");
-  var btnNow = document.getElementById("syncNow");
-  var btnToggle = document.getElementById("syncToggle");
-  var btnAdopt = document.getElementById("syncAdopt");
-  var adoptIn = document.getElementById("syncAdoptIn");
+  var tabLogin = document.getElementById("acctTabLogin");
+  var tabReg = document.getElementById("acctTabReg");
+  var btnSubmit = document.getElementById("acctSubmit");
+  var btnSync = document.getElementById("acctSyncNow");
+  var btnOut = document.getElementById("acctLogout");
+  var pwdInput = document.getElementById("acctPwd");
 
-  if (btnCode) btnCode.addEventListener("click", function () {
-    if (!SYNC.code) {
-      toast("还没有同步码，做一题就会自动生成", "oops");
+  if (tabLogin) tabLogin.addEventListener("click", function () {
+    acctSetMode("login");
+  });
+  if (tabReg) tabReg.addEventListener("click", function () {
+    acctSetMode("register");
+  });
+  if (btnSubmit) btnSubmit.addEventListener("click", acctSubmit);
+
+  // 在输入框里按回车就当点了登录，孩子和家长都不用去找按钮
+  var fields = [document.getElementById("acctUser"), pwdInput];
+  for (var i = 0; i < fields.length; i += 1) {
+    if (!fields[i]) continue;
+    fields[i].addEventListener("keydown", function (e) {
+      if (e.key === "Enter" || e.keyCode === 13) {
+        e.preventDefault();
+        acctSubmit();
+      }
+    });
+  }
+
+  if (btnSync) btnSync.addEventListener("click", function () {
+    if (!ACCT.token) {
+      toast("还没登录，先登录再同步", "oops");
       return;
     }
-    toast(copyText(SYNC.code) ? "同步码已复制" : "复制没成功，长按选中手动复制", "good");
+    acctPush(true);
   });
 
-  if (btnLink) btnLink.addEventListener("click", function () {
-    if (!SYNC.code) {
-      toast("先做一题，等同步码生成", "oops");
-      return;
-    }
-    var link = syncShareLink();
-    toast(copyText(link) ? "同步链接已复制，在新浏览器里打开它就行" : "复制没成功，长按上面的输入框手动复制", "good");
-  });
-
-  if (btnNow) btnNow.addEventListener("click", function () {
-    if (!syncHttp()) {
-      toast("本地文件打开时没有服务器，用网址打开才同步", "oops");
-      return;
-    }
-    if (!SYNC.code) syncEnsureCode();
-    syncPush(true);
-  });
-
-  if (btnToggle) btnToggle.addEventListener("click", function () {
-    SYNC.on = !SYNC.on;
-    syncSave();
-    syncPaint();
-    toast(SYNC.on ? "自动同步已打开" : "已暂停自动同步", SYNC.on ? "good" : "oops");
-    if (SYNC.on) syncPush(true);
-  });
-
-  if (btnAdopt) btnAdopt.addEventListener("click", function () {
-    var code = adoptIn ? adoptIn.value : "";
-    if (!code) {
-      toast("先把旧设备的同步码填进来", "oops");
-      return;
-    }
-    if (!window.confirm("接管会用云端那份存档覆盖这台设备现在的进度。\n确定要用这个同步码吗？")) return;
-    syncAdopt(code);
+  if (btnOut) btnOut.addEventListener("click", function () {
+    if (!window.confirm("退出后要重新登录才能继续玩，进度已经存在账号里。\n确定退出吗？")) return;
+    acctLogout();
   });
 })();
 var sentenceModal = document.getElementById("sentenceModal");
@@ -15118,14 +15355,14 @@ try {
   }
 })();
 newRound();
-// 云端自动同步放在最后：先把界面和存档都准备好，再决定要不要拉远端
-if (typeof syncBoot === "function") syncBoot();
-if (typeof syncFlush === "function") {
+// 账号放在最后：先把界面和存档都准备好，再决定放行还是弹出登录
+if (typeof acctBoot === "function") acctBoot();
+if (typeof acctFlush === "function") {
   // 切后台 / 关页面时别让那 2.5 秒的防抖把最后一次保存丢了
-  window.addEventListener("pagehide", syncFlush);
-  window.addEventListener("beforeunload", syncFlush);
+  window.addEventListener("pagehide", acctFlush);
+  window.addEventListener("beforeunload", acctFlush);
   document.addEventListener("visibilitychange", function () {
-    if (document.visibilityState === "hidden") syncFlush();
+    if (document.visibilityState === "hidden") acctFlush();
   });
 }
 
