@@ -79,8 +79,23 @@ document.getElementById("fillExample").addEventListener("click", function () {
 
 /* 家长管理是独立页面：跳过去，配置改完回来这里刷新就生效 */
 function goParent() {
+  if (location.protocol === "file:") {
+    toast("家长管理是独立页面，请从网址打开 …/word-hunter/parent.html", "oops");
+    return;
+  }
   location.href = "parent.html";
 }
+(function () {
+  var link = document.getElementById("parentLink");
+  if (!link) return;
+  link.addEventListener("click", function (e) {
+    // 微信里收到的单文件旁边没有 parent.html，别让孩子对着一个 404 发呆
+    if (location.protocol === "file:") {
+      e.preventDefault();
+      toast("家长管理是独立页面，请从网址打开 …/word-hunter/parent.html", "oops");
+    }
+  });
+})();
 
 var sentenceModal = document.getElementById("sentenceModal");
 var sentenceInput = document.getElementById("sentenceInput");
