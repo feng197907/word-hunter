@@ -13,6 +13,7 @@
 
 var ACCT_KEY = "wordHunter_acct_v1";
 var ACCT_BACKUP_KEY = "wordHunter_backup_v1";
+var ACCT_APPLIED_KEY = "wordHunter_acct_applied_v1"; // 一次会话只覆盖一次，兜底防刷新循环
 var ACCT = {
   token: "", user: "", at: 0,
   lastOk: 0, lastErr: "",
@@ -300,6 +301,19 @@ function acctLocalSavedAt() {
   }
 }
 
+/* 服务端快照里「存档自身」的修改时间。
+   不能用 res.at：那是推送时刻，acctTouch 有 2.5 秒防抖，推送天生比 savedAt 晚，
+   拿它跟本机比会永远判定「云端更新」→ 覆盖 + reload → 无限刷新直到被限流。 */
+function acctSnapSavedAt(res) {
+  try {
+    var raw = res && res.data && res.data[STORAGE_KEY];
+    if (!raw) return 0;
+    return Number(JSON.parse(raw).savedAt) || 0;
+  } catch (e) {
+    return 0;
+  }
+}
+
 function acctCollect() {
   var data = {};
   try {
@@ -350,9 +364,11 @@ function acctPull(cb) {
       done();
       return;
     }
-    if ((res.at || 0) > ACCT.at + 1500) {
-      acctApply(res);
-      return;
+    var remoteAt = acctSnapSavedAt(res);
+    var localAt = acctLocalSavedAt();
+    if (remoteAt > 0 && remoteAt > localAt + 1500) {
+      // 云端存档确实更新：覆盖一次。返回 false 说明本次会话已覆盖过，绝不重复 reload
+      if (acctApply(res)) return;
     }
     ACCT.pulling = false;
     acctPush();
@@ -380,8 +396,12 @@ function acctLostSession() {
   acctGateMsg("登录状态过期了，请重新登录", false);
 }
 
-/* 账号里的存档覆盖本机，然后刷新让内存状态重建 */
+/* 账号里的存档覆盖本机，然后刷新让内存状态重建。
+   返回 true 表示真的覆盖了并触发刷新；false 表示本次会话已经做过，直接跳过。 */
 function acctApply(res) {
+  try {
+    if (sessionStorage.getItem(ACCT_APPLIED_KEY)) return false;
+  } catch (e) {/* 读不到就当没覆盖过 */}
   // 覆盖前把本机这份留个底，万一账号里是旧的还能捞回来
   try {
     var backup = acctCollect();
@@ -399,11 +419,15 @@ function acctApply(res) {
   } catch (e) {
     ACCT.lastErr = "本机存储写不进去";
     acctPaint();
-    return;
+    return false;
   }
+  try {
+    sessionStorage.setItem(ACCT_APPLIED_KEY, "1");
+  } catch (e) {/* 存不了也不影响，判定已经改对 */}
   try {
     location.reload();
   } catch (e) {}
+  return true;
 }
 
 function acctPush(manual) {
@@ -623,6 +647,8 @@ function acctBoot() {
     ACCT.lastErr = acctWhy(txt, "网络不通");
     acctHideGate();
     acctPaint();
-    toast("没连上账号服务器，这次的进度先存在本机", "oops");
+    toast(status === 429
+      ? "同步请求太频繁，进度先存在本机，稍后会自动重试"
+      : "没连上账号服务器，这次的进度先存在本机", "oops");
   });
 }
