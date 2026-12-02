@@ -1143,3 +1143,73 @@
     @keyframes hero-lunge { 0%,100%{transform:translateX(0) rotate(0)} 45%{transform:translateX(48px) rotate(8deg) scale(1.08)} 65%{transform:translateX(36px) rotate(-3deg)} }
     @keyframes enemy-lunge { 0%,100%{transform:translateX(0) rotate(0)} 45%{transform:translateX(-48px) rotate(-8deg) scale(1.08)} 65%{transform:translateX(-36px) rotate(3deg)} }
   }
+
+  /* ===== 儿童可读性增强（手机端）=====
+     设计口径：核心学习内容 >= 20px，正文 >= 15px，辅助说明 >= 13px；行高 >= 1.6；
+     角色插画放大 20%~30%。只覆盖被小屏断点压窄的选择器，不碰顶栏的图标化压缩规则。 */
+  @media (max-width: 540px) {
+    .mode-bar { flex-wrap: wrap; }
+    .mode-bar button { flex: 1 1 0; min-width: 0; font-size: 13px; padding: 8px 2px; min-height: 44px; white-space: nowrap; }
+    .prompt { font-size: 15px; }
+    .creature-face { width: 96px; height: 96px; flex-basis: 96px; font-size: 52px; }
+    .word-info h1 { font-size: 30px; }
+    .word-info .zh { font-size: 18px; line-height: 1.6; }
+    .sentence-text { font-size: 22px !important; line-height: 1.7 !important; }
+    .listen { font-size: 14px; min-height: 44px; }
+    .slot, .tile { width: 48px; height: 52px; font-size: 26px; }
+    .hintbox { font-size: 14px; line-height: 1.6; }
+    .tool { font-size: 14px; }
+    .section-title { font-size: 18px; }
+    .album { grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); }
+    .card-slot.owned .face { font-size: 34px; }
+    .card-slot.owned .en { font-size: 11px; }
+    .reward .rface { font-size: 34px; }
+    .reward .rname { font-size: 15px; }
+    .reward .rcost { font-size: 13px; }
+    .reward .rget { font-size: 13px; }
+    .daily-card p { font-size: 15px; }
+    .stat-row { font-size: 14px; }
+    .toast { font-size: 15px; }
+    /* 阅读闯关 */
+    .rd-title { font-size: 21px; }
+    .rd-title-zh { font-size: 14px; }
+    .rd-line { font-size: 17px; line-height: 1.85; }
+    .rd-stem { font-size: 18px; line-height: 1.65; }
+    .rd-opt { font-size: 16px; min-height: 48px; }
+    .rd-fb { font-size: 15px; }
+    .rd-done-sub { font-size: 14px; }
+    /* 登录闸门 */
+    .acct-card h2 { font-size: 21px; }
+    .acct-sub { font-size: 14px; line-height: 1.7; }
+    .acct-field span { font-size: 14px; }
+    .acct-msg { font-size: 13px; }
+    .acct-foot { font-size: 12px; }
+  }
+
+  /* 战斗场景单独用 560px 断点，保持和原战斗媒体查询一致 */
+  @media (max-width: 560px) {
+    .battle-field { height: 260px; flex-basis: 260px; }
+    .fighter { bottom: 46px; }
+    .fighter-sprite, .enemy .fighter-sprite { font-size: 68px; }
+    .fighter-name { font-size: 12px; }
+    .battle-back { font-size: 14px; }
+    .battle-heading b { font-size: 16px; }
+    .battle-score { font-size: 15px; }
+    .stage-chip { width: 22px; height: 22px; font-size: 12px; }
+    .battle-progress { font-size: 13px; }
+    .battle-prompt { font-size: 15px; }
+    .battle-word { font-size: clamp(34px, 9vw, 52px); }
+    .battle-listen { font-size: 14px; min-height: 44px; }
+    .battle-spell-hint { font-size: 14px; }
+    .battle-spell-input { font-size: 18px; }
+    .battle-spell-input::placeholder { font-size: 14px; }
+    .battle-spell-submit { font-size: 15px; }
+    .battle-spell-hint-btn { font-size: 14px; min-height: 36px; }
+    .battle-option { font-size: 17px; min-height: 56px; }
+    .battle-option span { width: 24px; height: 24px; font-size: 12px; }
+    .battle-feedback { font-size: 15px; min-height: 28px; }
+    .result-card h2 { font-size: 26px; }
+    .result-card p { font-size: 15px; }
+    .result-row { font-size: 14px; }
+    .result-actions button { font-size: 15px; }
+  }
