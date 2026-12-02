@@ -916,6 +916,174 @@
     .pp-main { padding: 12px 10px 48px; }
   }
 
+  /* ===== 答题动作战斗原型 ===== */
+  body.battle-open { overflow: hidden; }
+  .battle-layer {
+    position: fixed; inset: 0; z-index: 150;
+    background: var(--surface-2); color: var(--ink);
+    overflow-y: auto; overscroll-behavior: contain;
+  }
+  .battle-shell {
+    width: 100%; max-width: 900px; min-height: 100%;
+    margin: 0 auto; display: flex; flex-direction: column;
+    background: var(--surface);
+  }
+  .battle-top {
+    display: flex; align-items: center; gap: 12px;
+    padding: 12px 16px; padding-top: calc(12px + env(safe-area-inset-top, 0px));
+    border-bottom: 1px solid var(--line); background: var(--surface);
+    position: sticky; top: 0; z-index: 5;
+  }
+  .battle-back {
+    flex: 0 0 auto; min-height: 42px; padding: 0 14px;
+    border: 1px solid var(--line); border-radius: 999px;
+    background: var(--surface); color: var(--ink-2);
+    font: 700 13px var(--font); cursor: pointer;
+  }
+  .battle-heading { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
+  .battle-heading b { font-size: 15px; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .battle-heading span { font-size: 11px; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .battle-score {
+    flex: 0 0 auto; padding: 8px 12px; border-radius: 999px;
+    background: var(--gold-soft); color: var(--gold-deep);
+    font: 800 14px var(--font-num);
+  }
+  .battle-field {
+    position: relative; height: 300px; flex: 0 0 300px; overflow: hidden;
+    background: linear-gradient(180deg, #DFF3FF 0%, #EFF9FF 58%, #D8F0C6 59%, #B9DFA0 100%);
+    border-bottom: 1px solid var(--line);
+  }
+  .battle-sky { position: absolute; inset: 0 0 41%; overflow: hidden; }
+  .battle-sky i {
+    position: absolute; width: 74px; height: 74px; border-radius: 50%;
+    background: rgba(255,255,255,.78); box-shadow: 28px 12px 0 -8px rgba(255,255,255,.62);
+  }
+  .battle-sky i:nth-child(1) { left: 8%; top: 18px; }
+  .battle-sky i:nth-child(2) { right: 12%; top: 44px; transform: scale(.72); }
+  .battle-sky i:nth-child(3) { left: 46%; top: 4px; transform: scale(.46); opacity: .7; }
+  .battle-hill {
+    position: absolute; bottom: 40px; width: 62%; height: 130px;
+    border-radius: 50% 50% 0 0; background: #A9D98E; opacity: .72;
+  }
+  .hill-one { left: -16%; }
+  .hill-two { right: -20%; bottom: 34px; background: #8FCB78; }
+  .battle-ground {
+    position: absolute; left: 0; right: 0; bottom: 0; height: 42px;
+    background: linear-gradient(180deg, #79B85E, #5E9B48);
+    border-top: 4px solid rgba(255,255,255,.28);
+  }
+  .fighter { position: absolute; bottom: 48px; width: 150px; text-align: center; z-index: 2; }
+  .fighter.hero { left: 7%; }
+  .fighter.enemy { right: 7%; }
+  .fighter-name {
+    display: inline-flex; gap: 6px; align-items: center; max-width: 100%;
+    padding: 4px 9px; margin-bottom: 5px; border-radius: 999px;
+    background: rgba(255,255,255,.9); color: var(--ink);
+    font: 800 11px var(--font); box-shadow: 0 3px 10px rgba(27,36,64,.12);
+  }
+  .fighter-name span { color: var(--ink-2); font-family: var(--font-num); }
+  .hp-track {
+    width: 110px; height: 9px; margin: 0 auto 8px; overflow: hidden;
+    border-radius: 999px; background: rgba(27,36,64,.16); border: 1px solid rgba(255,255,255,.65);
+  }
+  .hp-track i { display: block; height: 100%; width: 100%; border-radius: inherit; background: var(--mint); transition: width .3s var(--ease-out); }
+  .enemy-track i { background: var(--coral); }
+  .fighter-sprite {
+    position: relative; z-index: 2; font-size: 74px; line-height: 1;
+    filter: drop-shadow(0 10px 7px rgba(27,36,64,.22));
+    transform-origin: 50% 90%;
+  }
+  .enemy .fighter-sprite { font-size: 70px; }
+  .fighter-shadow {
+    width: 92px; height: 18px; margin: -2px auto 0; border-radius: 50%;
+    background: rgba(27,36,64,.2); filter: blur(2px);
+  }
+  .battle-versus {
+    position: absolute; left: 50%; top: 48%; transform: translate(-50%,-50%);
+    color: rgba(27,36,64,.28); font: 900 24px var(--font-num); letter-spacing: .08em;
+  }
+  .hero.attack .fighter-sprite { animation: hero-lunge .48s var(--ease-out); }
+  .enemy.attack .fighter-sprite { animation: enemy-lunge .48s var(--ease-out); }
+  .fighter.hit .fighter-sprite { animation: fighter-hit .42s var(--ease-out); }
+  @keyframes hero-lunge { 0%,100%{transform:translateX(0) rotate(0)} 45%{transform:translateX(76px) rotate(8deg) scale(1.08)} 65%{transform:translateX(58px) rotate(-3deg)} }
+  @keyframes enemy-lunge { 0%,100%{transform:translateX(0) rotate(0)} 45%{transform:translateX(-76px) rotate(-8deg) scale(1.08)} 65%{transform:translateX(-58px) rotate(3deg)} }
+  @keyframes fighter-hit { 0%,100%{transform:translateX(0);filter:drop-shadow(0 10px 7px rgba(27,36,64,.22))} 25%{transform:translateX(-10px) rotate(-7deg);filter:brightness(1.7) drop-shadow(0 0 10px #fff)} 55%{transform:translateX(9px) rotate(6deg)} }
+  .battle-float {
+    position: absolute; left: 50%; top: 42%; z-index: 4;
+    transform: translate(-50%,10px); opacity: 0; pointer-events: none;
+    color: var(--coral-deep); font: 900 30px var(--font-num);
+    text-shadow: 0 2px 0 #fff, 0 0 12px #fff;
+  }
+  .battle-float.show { animation: battle-float .7s var(--ease-out); }
+  @keyframes battle-float { 0%{opacity:0;transform:translate(-50%,16px) scale(.7)} 25%{opacity:1;transform:translate(-50%,0) scale(1.15)} 100%{opacity:0;transform:translate(-50%,-34px) scale(1)} }
+  .battle-quiz { padding: 18px 18px 26px; background: var(--surface); }
+  .battle-progress { display: flex; justify-content: space-between; gap: 10px; color: var(--ink-3); font-size: 12px; font-weight: 700; }
+  .battle-prompt { margin-top: 10px; text-align: center; color: var(--ink-2); font-size: 13px; }
+  .battle-word {
+    margin: 4px 0 2px; text-align: center; color: var(--ink);
+    font: 900 clamp(30px, 7vw, 46px) var(--font-num); line-height: 1.15; letter-spacing: .01em;
+    word-break: break-word;
+  }
+  .battle-listen {
+    display: block; margin: 4px auto 14px; min-height: 38px; padding: 0 14px;
+    border: 1px solid rgba(2,132,199,.25); border-radius: 999px;
+    background: var(--cyan-soft); color: var(--brand-deep); font: 700 12px var(--font); cursor: pointer;
+  }
+  .battle-options { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 10px; }
+  .battle-option {
+    min-height: 58px; padding: 10px 12px; border: 1.5px solid var(--line); border-radius: 14px;
+    background: var(--surface-2); color: var(--ink); font: 800 15px var(--font); cursor: pointer;
+    transition: border-color .15s var(--ease-out), background .15s var(--ease-out), transform .15s var(--ease-out);
+  }
+  .battle-option span {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 22px; height: 22px; margin-right: 7px; border-radius: 7px;
+    background: var(--surface-3); color: var(--ink-3); font: 800 11px var(--font-num);
+  }
+  .battle-option:hover:not(:disabled) { border-color: var(--brand); background: var(--brand-soft); transform: translateY(-1px); }
+  .battle-option:disabled { cursor: default; }
+  .battle-option.right { border-color: var(--mint); background: var(--mint-soft); color: var(--mint-deep); }
+  .battle-option.wrong { border-color: var(--coral); background: var(--coral-soft); color: var(--coral-deep); }
+  .battle-feedback { min-height: 24px; margin-top: 12px; text-align: center; font-size: 13px; font-weight: 700; color: var(--ink-2); }
+  .battle-feedback.good { color: var(--mint-deep); }
+  .battle-feedback.bad { color: var(--coral-deep); }
+  .battle-result {
+    position: fixed; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center;
+    padding: 20px; background: rgba(11,16,36,.62); backdrop-filter: blur(5px);
+  }
+  .result-card {
+    width: 100%; max-width: 420px; padding: 28px 22px 22px; border-radius: 24px;
+    background: var(--surface); box-shadow: 0 24px 70px rgba(11,16,36,.3); text-align: center;
+  }
+  .result-emoji { font-size: 58px; line-height: 1; }
+  .result-card h2 { margin: 12px 0 6px; font-size: 24px; color: var(--ink); }
+  .result-card p { margin: 0 0 18px; color: var(--ink-2); font-size: 13px; line-height: 1.6; }
+  .result-stats { margin: 0 0 20px; padding: 12px 14px; border-radius: 14px; background: var(--surface-2); }
+  .result-row { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; color: var(--ink-2); font-size: 13px; }
+  .result-row b { color: var(--ink); font-family: var(--font-num); }
+  .result-actions { display: flex; gap: 10px; }
+  .result-actions button { flex: 1; min-height: 46px; border-radius: 12px; font: 800 13px var(--font); cursor: pointer; }
+  .result-actions .primary { border: 1px solid var(--brand); background: var(--brand); color: #fff; }
+  .result-actions button:last-child { border: 1px solid var(--line); background: var(--surface); color: var(--ink-2); }
+  @media (max-width: 560px) {
+    .battle-field { height: 238px; flex-basis: 238px; }
+    .fighter { width: 120px; bottom: 40px; }
+    .fighter.hero { left: 3%; }
+    .fighter.enemy { right: 3%; }
+    .fighter-sprite, .enemy .fighter-sprite { font-size: 58px; }
+    .fighter-name { font-size: 10px; padding: 3px 7px; }
+    .hp-track { width: 92px; }
+    .battle-versus { font-size: 18px; }
+    .battle-quiz { padding: 14px 12px 22px; }
+    .battle-options { grid-template-columns: 1fr; gap: 8px; }
+    .battle-option { min-height: 50px; text-align: left; }
+    .battle-top { padding-left: 10px; padding-right: 10px; gap: 8px; }
+    .battle-back { padding: 0 10px; }
+    .battle-heading span { display: none; }
+    @keyframes hero-lunge { 0%,100%{transform:translateX(0) rotate(0)} 45%{transform:translateX(48px) rotate(8deg) scale(1.08)} 65%{transform:translateX(36px) rotate(-3deg)} }
+    @keyframes enemy-lunge { 0%,100%{transform:translateX(0) rotate(0)} 45%{transform:translateX(-48px) rotate(-8deg) scale(1.08)} 65%{transform:translateX(-36px) rotate(3deg)} }
+  }
+
 </style>
 
 </head>
@@ -953,6 +1121,7 @@
         <button data-mode="listen">🎧 听写</button>
         <button data-mode="sentence">✏️ 句子</button>
         <button data-mode="mixed">🔀 混合</button>
+        <button data-mode="battle">⚔️ 战斗</button>
         <button data-mode="reading">📖 阅读</button>
       </div>
     </div>
@@ -1075,6 +1244,67 @@
       <button class="primary" id="applySentences">✅ 保存并开始</button>
       <button id="fillSentenceExample">填入示例</button>
       <button id="restoreDefaultSentences">恢复内置句子</button>
+    </div>
+  </div>
+</div>
+
+<!-- 动作战斗原型：答题驱动攻击，错词进入下一轮复仇关卡 -->
+<div class="battle-layer" id="battleLayer" hidden>
+  <div class="battle-shell">
+    <div class="battle-top">
+      <button class="battle-back" id="battleBack" type="button">← 返回</button>
+      <div class="battle-heading">
+        <b id="battleStageTitle">第 1 关 · 森林入口</b>
+        <span id="battleStageSub">答对一次，攻击一次</span>
+      </div>
+      <div class="battle-score">⭐ <span id="battleStars">0</span></div>
+    </div>
+
+    <div class="battle-field" id="battleField">
+      <div class="battle-sky"><i></i><i></i><i></i></div>
+      <div class="battle-hill hill-one"></div>
+      <div class="battle-hill hill-two"></div>
+      <div class="battle-ground"></div>
+
+      <div class="fighter hero" id="battleHero">
+        <div class="fighter-name">狐狸猎手 <span id="heroHpText">3/3</span></div>
+        <div class="hp-track"><i id="heroHpFill"></i></div>
+        <div class="fighter-sprite">🦊</div>
+        <div class="fighter-shadow"></div>
+      </div>
+
+      <div class="battle-versus">VS</div>
+
+      <div class="fighter enemy" id="battleEnemy">
+        <div class="fighter-name"><span id="enemyName">苔藓史莱姆</span> <span id="enemyHpText">4/4</span></div>
+        <div class="hp-track enemy-track"><i id="enemyHpFill"></i></div>
+        <div class="fighter-sprite" id="enemySprite">🟢</div>
+        <div class="fighter-shadow"></div>
+      </div>
+
+      <div class="battle-float" id="battleFloat"></div>
+    </div>
+
+    <div class="battle-quiz">
+      <div class="battle-progress"><span id="battleWaveLabel">普通波次</span><span id="battleQuestionCount">第 1 / 6 题</span></div>
+      <div class="battle-prompt">这个单词是什么意思？</div>
+      <div class="battle-word" id="battleWord">apple</div>
+      <button class="battle-listen" id="battleListen" type="button">🔊 听一听</button>
+      <div class="battle-options" id="battleOptions"></div>
+      <div class="battle-feedback" id="battleFeedback"></div>
+    </div>
+  </div>
+
+  <div class="battle-result" id="battleResult" hidden>
+    <div class="result-card">
+      <div class="result-emoji" id="battleResultEmoji">🏆</div>
+      <h2 id="battleResultTitle">关卡完成！</h2>
+      <p id="battleResultText">森林入口恢复了平静。</p>
+      <div class="result-stats" id="battleResultStats"></div>
+      <div class="result-actions">
+        <button class="primary" id="battleAgain" type="button">再打一关</button>
+        <button id="battleExit" type="button">返回单词猎手</button>
+      </div>
     </div>
   </div>
 </div>
@@ -10168,6 +10398,400 @@ document.getElementById("dailyCopy").addEventListener("click", function () {
   if (copyText(report.title + "\n" + report.text)) toast("成绩已复制，粘贴到微信发给家长就行", "good");else toast("复制失败，可以长按页面手动选择", "oops");
 });
 
+/* 答题动作战斗原型：保留现有词库、账号、积分与家长控制，只新增一层战斗表现。 */
+var BATTLE = {
+  active: false,
+  stage: 1,
+  wave: "main",
+  queue: [],
+  revenge: [],
+  revengeMisses: {},
+  qIndex: 0,
+  current: null,
+  options: [],
+  heroHp: 3,
+  heroMax: 3,
+  enemyHp: 4,
+  enemyMax: 4,
+  combo: 0,
+  correct: 0,
+  wrong: 0,
+  earned: 0,
+  locked: false,
+  resultShown: false,
+  enemyName: "苔藓史莱姆",
+  enemySprite: "🟢"
+};
+var BATTLE_STAGES = [
+  { name: "森林入口", enemy: "苔藓史莱姆", sprite: "🟢" },
+  { name: "溪边小径", enemy: "岩石团子", sprite: "⛰️" },
+  { name: "旧书城堡", enemy: "墨水瓶幽灵", sprite: "👻" },
+  { name: "星光塔顶", enemy: "单词巨龙", sprite: "🐲" }
+];
+
+function battleEl(id) {
+  return document.getElementById(id);
+}
+function battlePool() {
+  var out = [];
+  for (var i = 0; i < WORDS.length; i += 1) {
+    var w = WORDS[i];
+    if (w && w.en && w.zh) out.push(w);
+  }
+  return out;
+}
+function battlePickWords(count) {
+  var pool = battlePool();
+  if (pool.length < 3) return [];
+  var picked = shuffle(pool).slice(0, Math.min(count, pool.length));
+  var seen = {};
+  var out = [];
+  for (var i = 0; i < picked.length; i += 1) {
+    var key = picked[i].en.toLowerCase();
+    if (seen[key]) continue;
+    seen[key] = true;
+    out.push(picked[i]);
+  }
+  return out;
+}
+function battleSetModeActive(on) {
+  var buttons = document.querySelectorAll("#modeBar button");
+  for (var i = 0; i < buttons.length; i += 1) {
+    var mode = buttons[i].getAttribute("data-mode");
+    buttons[i].classList.toggle("active", on ? mode === "battle" : mode === state.mode);
+  }
+}
+function battleShowLayer() {
+  battleEl("battleLayer").hidden = false;
+  battleEl("battleResult").hidden = true;
+  document.body.classList.add("battle-open");
+  battleSetModeActive(true);
+}
+function battleStart() {
+  if (document.body.classList.contains("gated")) return;
+  if (battlePool().length < 3) {
+    toast("战斗模式需要至少 3 个带中文释义的词", "oops");
+    return;
+  }
+  BATTLE.active = true;
+  BATTLE.resultShown = false;
+  BATTLE.locked = false;
+  BATTLE.combo = 0;
+  BATTLE.correct = 0;
+  BATTLE.wrong = 0;
+  BATTLE.earned = 0;
+  BATTLE.heroMax = 3;
+  BATTLE.heroHp = 3;
+  BATTLE.revenge = [];
+  BATTLE.revengeMisses = {};
+  var stage = BATTLE_STAGES[(BATTLE.stage - 1) % BATTLE_STAGES.length];
+  BATTLE.enemyName = stage.enemy;
+  BATTLE.enemySprite = stage.sprite;
+  BATTLE.queue = battlePickWords(6);
+  BATTLE.enemyMax = Math.max(1, BATTLE.queue.length - 2);
+  BATTLE.enemyHp = BATTLE.enemyMax;
+  BATTLE.wave = "main";
+  BATTLE.qIndex = 0;
+  battleShowLayer();
+  battleEl("battleStageTitle").textContent = "第 " + BATTLE.stage + " 关 · " + stage.name;
+  battleEl("battleStageSub").textContent = "答对一次，攻击一次；答错的词进入复仇轮";
+  battleEl("enemyName").textContent = BATTLE.enemyName;
+  battleEl("enemySprite").textContent = BATTLE.enemySprite;
+  battleRenderHud();
+  battleNextQuestion();
+}
+function battleClose() {
+  BATTLE.active = false;
+  BATTLE.resultShown = false;
+  BATTLE.locked = false;
+  battleEl("battleLayer").hidden = true;
+  battleEl("battleResult").hidden = true;
+  document.body.classList.remove("battle-open");
+  battleSetModeActive(false);
+}
+function battleSetupRevenge() {
+  if (!BATTLE.revenge.length) {
+    battleFinish(true);
+    return;
+  }
+  BATTLE.wave = "revenge";
+  BATTLE.qIndex = 0;
+  BATTLE.enemyMax = BATTLE.revenge.length;
+  BATTLE.enemyHp = BATTLE.enemyMax;
+  BATTLE.enemyName = "错词复仇怪";
+  BATTLE.enemySprite = "👾";
+  battleEl("battleStageTitle").textContent = "复仇轮 · 把错词打回来";
+  battleEl("battleStageSub").textContent = "这些词刚才答错啦，现在再认一次";
+  battleEl("enemyName").textContent = BATTLE.enemyName;
+  battleEl("enemySprite").textContent = BATTLE.enemySprite;
+  battleRenderHud();
+  battleNextQuestion();
+}
+function battleNextQuestion() {
+  if (!BATTLE.active || BATTLE.resultShown) return;
+  if (BATTLE.wave === "revenge" && !BATTLE.revenge.length) {
+    battleFinish(true);
+    return;
+  }
+  if (BATTLE.qIndex >= BATTLE.queue.length && BATTLE.wave === "main") {
+    battleFinish(false);
+    return;
+  }
+  if (BATTLE.wave === "revenge" && BATTLE.qIndex >= BATTLE.revenge.length) BATTLE.qIndex = 0;
+  BATTLE.current = BATTLE.wave === "main" ? BATTLE.queue[BATTLE.qIndex] : BATTLE.revenge[BATTLE.qIndex];
+  if (!BATTLE.current) {
+    battleFinish(BATTLE.wave === "revenge");
+    return;
+  }
+  BATTLE.options = battleMakeOptions(BATTLE.current);
+  BATTLE.locked = false;
+  battleRenderQuestion();
+}
+function battleMakeOptions(word) {
+  var out = [word.zh];
+  var seen = {};
+  seen[word.zh] = true;
+  var pool = shuffle(battlePool());
+  for (var i = 0; i < pool.length && out.length < 3; i += 1) {
+    var zh = pool[i].zh;
+    if (!zh || seen[zh]) continue;
+    seen[zh] = true;
+    out.push(zh);
+  }
+  return shuffle(out);
+}
+function battleRenderHud() {
+  battleEl("heroHpText").textContent = BATTLE.heroHp + "/" + BATTLE.heroMax;
+  battleEl("enemyHpText").textContent = BATTLE.enemyHp + "/" + BATTLE.enemyMax;
+  battleEl("heroHpFill").style.width = Math.max(0, BATTLE.heroHp / BATTLE.heroMax * 100) + "%";
+  battleEl("enemyHpFill").style.width = Math.max(0, BATTLE.enemyHp / BATTLE.enemyMax * 100) + "%";
+  battleEl("battleStars").textContent = BATTLE.earned;
+  battleEl("battleWaveLabel").textContent = BATTLE.wave === "revenge" ? "🔥 错词复仇" : "⚔️ 普通波次";
+}
+function battleRenderQuestion() {
+  var word = BATTLE.current;
+  battleEl("battleWord").textContent = word.en;
+  battleEl("battleQuestionCount").textContent = BATTLE.wave === "main"
+    ? "第 " + (BATTLE.qIndex + 1) + " / " + BATTLE.queue.length + " 题"
+    : "复仇 " + (BATTLE.qIndex + 1) + " / " + BATTLE.revenge.length;
+  battleEl("battleFeedback").textContent = "";
+  battleEl("battleFeedback").className = "battle-feedback";
+  var box = battleEl("battleOptions");
+  box.innerHTML = "";
+  for (var i = 0; i < BATTLE.options.length; i += 1) {
+    (function (zh, index) {
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "battle-option";
+      btn.setAttribute("data-answer", zh);
+      btn.innerHTML = "<span>" + (index + 1) + "</span>" + esc(zh);
+      btn.addEventListener("click", function () { battleAnswer(zh); });
+      box.appendChild(btn);
+    })(BATTLE.options[i], i);
+  }
+  battleRenderHud();
+}
+function battleMarkCorrect() {
+  var word = BATTLE.current;
+  var key = word.en.toLowerCase();
+  var rec = state.caught[key] || { times: 0, lastRound: -20, misses: 0 };
+  var isNew = !rec.times;
+  rec.times += 1;
+  rec.lastRound = state.round;
+  rec.misses = Math.max(0, (rec.misses || 0) - 1);
+  rec.skips = 0;
+  state.caught[key] = rec;
+  state.combo = BATTLE.combo;
+  state.bestCombo = Math.max(state.bestCombo, state.combo);
+  var mult = SCORE.comboBonus ? BATTLE.combo >= 8 ? 3 : BATTLE.combo >= 5 ? 2 : BATTLE.combo >= 3 ? 1.5 : 1 : 1;
+  var gain = Math.max(0, Math.round(SCORE.base * mult) + (isNew ? SCORE.newBonus : 0));
+  state.stars += gain;
+  state.totalEarned += gain;
+  BATTLE.earned += gain;
+  syncDaily();
+  state.dailyStars += gain;
+  state.dailyBest = Math.max(state.dailyBest, BATTLE.combo);
+  if (isNew) state.dailyNew += 1;
+  if (SCORE.dailyWord) {
+    state.dailyWords += 1;
+    state.dailyCount += 1;
+    if (!state.dailyDone && SCORE.dailyGoal > 0 && state.dailyCount >= SCORE.dailyGoal) state.dailyDone = true;
+  }
+  touchStreak();
+  save();
+  battleEl("starCount").textContent = state.stars;
+  battleEl("comboCount").textContent = state.combo;
+  battleEl("comboPill").classList.toggle("hot", state.combo >= 3);
+  renderDailyPill("word");
+  renderWrongRank();
+  renderAlbum();
+  renderRewards();
+  return gain;
+}
+function battleMarkWrong() {
+  var word = BATTLE.current;
+  var key = word.en.toLowerCase();
+  var rec = state.caught[key] || { times: 0, lastRound: -20, misses: 0 };
+  rec.misses = (rec.misses || 0) + 1;
+  rec.lastRound = Math.max(-20, state.round - 4);
+  state.caught[key] = rec;
+  state.combo = 0;
+  var lost = 0;
+  if (SCORE.wrongPenalty > 0 && state.stars > 0) {
+    lost = Math.min(SCORE.wrongPenalty, state.stars);
+    state.stars -= lost;
+    BATTLE.earned = Math.max(0, BATTLE.earned - lost);
+  }
+  if (BATTLE.wave === "main") {
+    var exists = false;
+    for (var i = 0; i < BATTLE.revenge.length; i += 1) {
+      if (BATTLE.revenge[i].en.toLowerCase() === key) exists = true;
+    }
+    if (!exists) BATTLE.revenge.push(word);
+  } else {
+    BATTLE.revengeMisses[key] = (BATTLE.revengeMisses[key] || 0) + 1;
+  }
+  save();
+  battleEl("starCount").textContent = state.stars;
+  battleEl("comboCount").textContent = 0;
+  battleEl("comboPill").classList.remove("hot");
+  renderDailyPill("word");
+  renderWrongRank();
+  return lost;
+}
+function battleAnimate(actor, cls, text) {
+  var target = actor === "hero" ? battleEl("battleHero") : battleEl("battleEnemy");
+  target.classList.remove(cls);
+  void target.offsetWidth;
+  target.classList.add(cls);
+  var other = actor === "hero" ? battleEl("battleEnemy") : battleEl("battleHero");
+  other.classList.remove("hit");
+  void other.offsetWidth;
+  other.classList.add("hit");
+  setTimeout(function () {
+    target.classList.remove(cls);
+    other.classList.remove("hit");
+  }, 520);
+  var float = battleEl("battleFloat");
+  float.textContent = text;
+  float.className = "battle-float show " + (actor === "hero" ? "damage-enemy" : "damage-hero");
+  setTimeout(function () { float.className = "battle-float"; }, 700);
+}
+function battleAnswer(zh) {
+  if (!BATTLE.active || BATTLE.locked || BATTLE.resultShown) return;
+  BATTLE.locked = true;
+  var correct = zh === BATTLE.current.zh;
+  var buttons = battleEl("battleOptions").querySelectorAll(".battle-option");
+  for (var i = 0; i < buttons.length; i += 1) {
+    buttons[i].disabled = true;
+    if (buttons[i].getAttribute("data-answer") === BATTLE.current.zh) buttons[i].classList.add("right");
+    if (buttons[i].getAttribute("data-answer") === zh && !correct) buttons[i].classList.add("wrong");
+  }
+  var feedback = battleEl("battleFeedback");
+  if (correct) {
+    BATTLE.combo += 1;
+    BATTLE.correct += 1;
+    BATTLE.enemyHp = Math.max(0, BATTLE.enemyHp - 1);
+    var gain = battleMarkCorrect();
+    battleAnimate("hero", "attack", "-1");
+    feedback.textContent = "答对啦！" + BATTLE.current.en + " = " + BATTLE.current.zh + "  +" + gain + "⭐";
+    feedback.className = "battle-feedback good";
+    sfx(BATTLE.combo >= 3 ? "combo" : "ok");
+    speak(BATTLE.current.en);
+    if (BATTLE.wave === "main") {
+      BATTLE.qIndex += 1;
+    } else {
+      var key = BATTLE.current.en.toLowerCase();
+      for (var r = BATTLE.revenge.length - 1; r >= 0; r -= 1) {
+        if (BATTLE.revenge[r].en.toLowerCase() === key) BATTLE.revenge.splice(r, 1);
+      }
+      if (BATTLE.qIndex >= BATTLE.revenge.length) BATTLE.qIndex = 0;
+    }
+  } else {
+    BATTLE.combo = 0;
+    BATTLE.wrong += 1;
+    BATTLE.heroHp = Math.max(0, BATTLE.heroHp - 1);
+    var lost = battleMarkWrong();
+    battleAnimate("enemy", "attack", "-1 ❤️");
+    feedback.textContent = "正确答案是 " + BATTLE.current.zh + "。" + (BATTLE.wave === "main" ? "这个词进入复仇轮！" : "再记一次，下次一定能认出来。") + (lost ? " -" + lost + "⭐" : "");
+    feedback.className = "battle-feedback bad";
+    sfx("no");
+    if (BATTLE.wave === "main") {
+      BATTLE.qIndex += 1;
+    } else {
+      var missKey = BATTLE.current.en.toLowerCase();
+      if ((BATTLE.revengeMisses[missKey] || 0) >= 2) {
+        for (var j = BATTLE.revenge.length - 1; j >= 0; j -= 1) {
+          if (BATTLE.revenge[j].en.toLowerCase() === missKey) BATTLE.revenge.splice(j, 1);
+        }
+        if (BATTLE.qIndex >= BATTLE.revenge.length) BATTLE.qIndex = 0;
+      } else {
+        BATTLE.qIndex += 1;
+      }
+    }
+  }
+  battleRenderHud();
+  setTimeout(function () {
+    if (!BATTLE.active || BATTLE.resultShown) return;
+    if (BATTLE.heroHp <= 0) {
+      battleFinish(false);
+      return;
+    }
+    if (BATTLE.wave === "main" && BATTLE.enemyHp <= 0) {
+      battleSetupRevenge();
+      return;
+    }
+    if (BATTLE.wave === "revenge" && !BATTLE.revenge.length) {
+      battleFinish(true);
+      return;
+    }
+    battleNextQuestion();
+  }, 950);
+}
+function battleFinish(win) {
+  if (BATTLE.resultShown) return;
+  BATTLE.resultShown = true;
+  BATTLE.active = false;
+  BATTLE.locked = true;
+  battleEl("battleResultEmoji").textContent = win ? "🏆" : "🛡️";
+  battleEl("battleResultTitle").textContent = win ? "关卡完成！" : "先撤回营地";
+  battleEl("battleResultText").textContent = win
+    ? BATTLE.wave === "revenge" ? "错词也打回来了，森林入口恢复了平静。" : "敌人被击败，带着星星回营地吧。"
+    : "生命值用完了。答错的词已经记下，下次再来报仇。";
+  var rows = [
+    ["答对", BATTLE.correct + " 题"],
+    ["答错", BATTLE.wrong + " 题"],
+    ["本关获得", BATTLE.earned + " ⭐"],
+    ["今日进度", state.dailyCount + " / " + SCORE.dailyGoal]
+  ];
+  if (state.dailyDone) rows.push(["今日目标", "已完成 🎉"]);
+  var html = "";
+  for (var i = 0; i < rows.length; i += 1) {
+    html += '<div class="result-row"><span>' + esc(rows[i][0]) + '</span><b>' + esc(rows[i][1]) + "</b></div>";
+  }
+  battleEl("battleResultStats").innerHTML = html;
+  battleEl("battleResult").hidden = false;
+  battleSetModeActive(true);
+  if (win) sfx("combo");
+}
+
+battleEl("battleBack").addEventListener("click", battleClose);
+battleEl("battleExit").addEventListener("click", battleClose);
+battleEl("battleAgain").addEventListener("click", function () {
+  if (BATTLE.heroHp > 0) BATTLE.stage += 1;
+  battleStart();
+});
+battleEl("battleListen").addEventListener("click", function () {
+  if (BATTLE.current) speak(BATTLE.current.en);
+});
+document.addEventListener("keydown", function (e) {
+  if (!BATTLE.active || BATTLE.locked || BATTLE.resultShown) return;
+  if (e.key === "1" || e.key === "2" || e.key === "3") {
+    var index = Number(e.key) - 1;
+    if (BATTLE.options[index]) battleAnswer(BATTLE.options[index]);
+  }
+});
+
 /* 阅读闯关：短文 + 选择题 / 判断题
    题目来源：《星火英语 小学英语阅读训练 100 篇》四年级
    首批收录 10 篇（原书 Passage 9 为句子排序题，交互另做，暂未收录） */
@@ -13888,6 +14512,10 @@ document.getElementById("modeBar").addEventListener("click", function (e) {
     btn = btn.parentNode;
   }
   if (!btn || btn === this || btn.getAttribute("data-mode") === null) return;
+  if (btn.getAttribute("data-mode") === "battle") {
+    battleStart();
+    return;
+  }
   var prevMode = state.mode;
   state.mode = btn.getAttribute("data-mode");
   if (state.mode === "sentence" && !SENTENCES.length) {
@@ -13925,6 +14553,7 @@ document.addEventListener("keydown", function (e) {
   if (!modal.hidden || !sentenceModal.hidden) return;
   // 登录闸门盖着的时候，键盘归输入框，别把密码字母喂给后台的拼词题
   if (document.body.classList.contains("gated")) return;
+  if (window.BATTLE && BATTLE.active) return;
   if (state.locked) return;
   if (state.mode === "reading") return; // 阅读关靠点选项，键盘不接管
   if (state.stage === "recognize") return; // 认读关也只能点选项，别让键盘先把字母点进去

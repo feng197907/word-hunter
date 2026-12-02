@@ -44,6 +44,7 @@
         <button data-mode="listen">🎧 听写</button>
         <button data-mode="sentence">✏️ 句子</button>
         <button data-mode="mixed">🔀 混合</button>
+        <button data-mode="battle">⚔️ 战斗</button>
         <button data-mode="reading">📖 阅读</button>
       </div>
     </div>
@@ -170,6 +171,67 @@
   </div>
 </div>
 
+<!-- 动作战斗原型：答题驱动攻击，错词进入下一轮复仇关卡 -->
+<div class="battle-layer" id="battleLayer" hidden>
+  <div class="battle-shell">
+    <div class="battle-top">
+      <button class="battle-back" id="battleBack" type="button">← 返回</button>
+      <div class="battle-heading">
+        <b id="battleStageTitle">第 1 关 · 森林入口</b>
+        <span id="battleStageSub">答对一次，攻击一次</span>
+      </div>
+      <div class="battle-score">⭐ <span id="battleStars">0</span></div>
+    </div>
+
+    <div class="battle-field" id="battleField">
+      <div class="battle-sky"><i></i><i></i><i></i></div>
+      <div class="battle-hill hill-one"></div>
+      <div class="battle-hill hill-two"></div>
+      <div class="battle-ground"></div>
+
+      <div class="fighter hero" id="battleHero">
+        <div class="fighter-name">狐狸猎手 <span id="heroHpText">3/3</span></div>
+        <div class="hp-track"><i id="heroHpFill"></i></div>
+        <div class="fighter-sprite">🦊</div>
+        <div class="fighter-shadow"></div>
+      </div>
+
+      <div class="battle-versus">VS</div>
+
+      <div class="fighter enemy" id="battleEnemy">
+        <div class="fighter-name"><span id="enemyName">苔藓史莱姆</span> <span id="enemyHpText">4/4</span></div>
+        <div class="hp-track enemy-track"><i id="enemyHpFill"></i></div>
+        <div class="fighter-sprite" id="enemySprite">🟢</div>
+        <div class="fighter-shadow"></div>
+      </div>
+
+      <div class="battle-float" id="battleFloat"></div>
+    </div>
+
+    <div class="battle-quiz">
+      <div class="battle-progress"><span id="battleWaveLabel">普通波次</span><span id="battleQuestionCount">第 1 / 6 题</span></div>
+      <div class="battle-prompt">这个单词是什么意思？</div>
+      <div class="battle-word" id="battleWord">apple</div>
+      <button class="battle-listen" id="battleListen" type="button">🔊 听一听</button>
+      <div class="battle-options" id="battleOptions"></div>
+      <div class="battle-feedback" id="battleFeedback"></div>
+    </div>
+  </div>
+
+  <div class="battle-result" id="battleResult" hidden>
+    <div class="result-card">
+      <div class="result-emoji" id="battleResultEmoji">🏆</div>
+      <h2 id="battleResultTitle">关卡完成！</h2>
+      <p id="battleResultText">森林入口恢复了平静。</p>
+      <div class="result-stats" id="battleResultStats"></div>
+      <div class="result-actions">
+        <button class="primary" id="battleAgain" type="button">再打一关</button>
+        <button id="battleExit" type="button">返回单词猎手</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <!-- 登录闸门：没登录不进游戏。默认隐藏，由 acctBoot() 决定是否显示 -->
 <div class="acct-gate" id="acctGate" hidden>
   <div class="acct-card">
@@ -201,6 +263,7 @@
   <script src="js/account.js"></script>
   <script src="js/push.js"></script>
   <script src="js/game.js"></script>
+  <script src="js/battle.js"></script>
   <script src="js/reading.js"></script>
   <script src="js/ui.js"></script>
   <script src="js/app.js"></script>
