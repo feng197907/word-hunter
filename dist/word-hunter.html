@@ -942,7 +942,7 @@
   }
   .battle-heading { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
   .battle-heading b { font-size: 15px; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .battle-heading span { font-size: 11px; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .battle-heading span { font-size: 13px; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .battle-stage-picker { display: flex; gap: 4px; margin-top: 5px; }
   .stage-chip {
     width: 22px; height: 22px; padding: 0; flex: 0 0 auto;
@@ -10959,11 +10959,14 @@ var BATTLE_TUNING = {
   /* 已掌握的词（3 次，沿用 game.js「，已掌握！」的既有口径）收益打折，防止刷熟词 [P] */
   masteredAt: 3,
   masteredDiscount: 0.5,
-  /* 前 3 关温和、后 5 关有挑战：容错从 2 次降到 1 次，敌人多 1 格血 [P] */
+  /* 题量翻倍后，容错阀从「几颗心」挪到「miss = questions - need」：
+   * 心只决定中途阵亡，能不能打完由 miss 决定。3 心与 miss 3 对齐，不会出现「有心却没题打」。 [P] */
+  missBudget: 3,
+  /* 全关统一 3 心：原「后 5 关 2 心」在 18 词 Boss 上把失败率推到 5-8%（p=0.7 时），是劝退不是挑战。
+   * 后期难度改由破甲、四选项、反选、拼写比例承担，不靠抠心数。 [假设 p=0.7-0.85] */
   earlyStages: 3,
   heroMaxEarly: 3,
-  heroMaxLate: 2,
-  lateHpBonus: 1
+  heroMaxLate: 3
 };
 
 var BATTLE = {
@@ -10994,6 +10997,8 @@ var BATTLE = {
   pendingWords: 0,
   runMult: 1,
   committed: false,
+  /* 本次会话已出过题的词，跨关排重；只在内存，刷新即清 */
+  sessionUsed: {},
   locked: false,
   resultShown: false,
   enemyName: "苔藓史莱姆",
@@ -11006,15 +11011,18 @@ var BATTLE = {
 };
 
 /* hitCost = 答对几次造成 1 点伤害；spell = 拼写题出现规则；deco = 场景装饰。 */
+/* need = 完美通关需要答对的次数，也就是这一关真正会练到的单词数；questions = need + miss（容错额度）。
+ * 之前用「questions - 2」当血量，导致完美通关少打两题：第 3 关只练 4 个词，比第 2 关还少，递进是断的。
+ * 现在题量显式递进 5→18，血量严格由 need 推出，破甲关 = ceil(need / hitCost)。 */
 var BATTLE_STAGES = [
-  { name: "森林入口", enemy: "苔藓史莱姆", sprite: "🟢", questions: 6, hitCost: 1, options: 3, invert: false, spell: "none", theme: "forest", deco: ["🌿", "🍃", "✨"], skill: "普通", tip: "答对一次，攻击一次" },
-  { name: "露珠草坡", enemy: "露珠蜗牛", sprite: "🐌", questions: 6, hitCost: 2, options: 3, invert: false, spell: "last", theme: "dew", deco: ["💧", "🌱", "✨"], skill: "硬壳", tip: "答对 2 次才能打掉 1 格血；最后是拼写题" },
-  { name: "迷雾花田", enemy: "迷雾蘑菇", sprite: "🍄", questions: 6, hitCost: 1, options: 4, invert: false, spell: "mix", theme: "mist", deco: ["🌫️", "🌸", "✨"], skill: "迷雾", tip: "四个选项里找答案，隔题要拼写" },
-  { name: "旧书城堡", enemy: "墨水瓶幽灵", sprite: "👻", questions: 7, hitCost: 1, options: 3, invert: true, spell: "mix", theme: "book", deco: ["📖", "🕯️", "✒️"], skill: "反选", tip: "看中文选英文，隔题要拼写" },
-  { name: "风车草原", enemy: "旋风稻草人", sprite: "🌾", questions: 7, hitCost: 2, options: 4, invert: false, spell: "half", theme: "wind", deco: ["🌬️", "🌾", "🍃"], skill: "旋风护甲", tip: "两次答对破一次甲，一半题目要拼写" },
-  { name: "糖果沼泽", enemy: "果冻双胞胎", sprite: "🍬", questions: 8, hitCost: 1, options: 4, invert: true, spell: "half", theme: "candy", deco: ["🍬", "✨", "🍭"], skill: "糖衣迷阵", tip: "看中文选英文，一半题目要拼写" },
-  { name: "月光峡谷", enemy: "夜行猫头鹰", sprite: "🦉", questions: 8, hitCost: 2, options: 3, invert: true, spell: "heavy", theme: "moon", deco: ["🌙", "⭐", "🦉"], skill: "夜影", tip: "反选 + 破甲，多数题目要拼写" },
-  { name: "星光塔顶", enemy: "单词巨龙", sprite: "🐲", questions: 10, hitCost: 2, options: 4, invert: false, spell: "boss", theme: "boss", deco: ["⭐", "🔥", "🐉"], skill: "龙鳞 Boss", tip: "终极关：十题、四选项、后半段拼写" }
+  { name: "森林入口", enemy: "苔藓史莱姆", sprite: "🟢", need: 5, questions: 8, hitCost: 1, options: 3, invert: false, spell: "none", theme: "forest", deco: ["🌿", "🍃", "✨"], skill: "普通", tip: "答对一次，攻击一次" },
+  { name: "露珠草坡", enemy: "露珠蜗牛", sprite: "🐌", need: 6, questions: 9, hitCost: 2, options: 3, invert: false, spell: "last", theme: "dew", deco: ["💧", "🌱", "✨"], skill: "硬壳", tip: "答对 2 次才能打掉 1 格血；最后是拼写题" },
+  { name: "迷雾花田", enemy: "迷雾蘑菇", sprite: "🍄", need: 8, questions: 11, hitCost: 1, options: 4, invert: false, spell: "mix", theme: "mist", deco: ["🌫️", "🌸", "✨"], skill: "迷雾", tip: "四个选项里找答案，隔题要拼写" },
+  { name: "旧书城堡", enemy: "墨水瓶幽灵", sprite: "👻", need: 10, questions: 13, hitCost: 1, options: 3, invert: true, spell: "mix", theme: "book", deco: ["📖", "🕯️", "✒️"], skill: "反选", tip: "看中文选英文，隔题要拼写" },
+  { name: "风车草原", enemy: "旋风稻草人", sprite: "🌾", need: 12, questions: 15, hitCost: 2, options: 4, invert: false, spell: "half", theme: "wind", deco: ["🌬️", "🌾", "🍃"], skill: "旋风护甲", tip: "两次答对破一次甲，一半题目要拼写" },
+  { name: "糖果沼泽", enemy: "果冻双胞胎", sprite: "🍬", need: 14, questions: 17, hitCost: 1, options: 4, invert: true, spell: "half", theme: "candy", deco: ["🍬", "✨", "🍭"], skill: "糖衣迷阵", tip: "看中文选英文，一半题目要拼写" },
+  { name: "月光峡谷", enemy: "夜行猫头鹰", sprite: "🦉", need: 16, questions: 19, hitCost: 2, options: 3, invert: true, spell: "heavy", theme: "moon", deco: ["🌙", "⭐", "🦉"], skill: "夜影", tip: "反选 + 破甲，多数题目要拼写" },
+  { name: "星光塔顶", enemy: "单词巨龙", sprite: "🐲", need: 18, questions: 21, hitCost: 2, options: 4, invert: false, spell: "boss", theme: "boss", deco: ["⭐", "🔥", "🐉"], skill: "龙鳞 Boss", tip: "终极关：四选项、后半段拼写" }
 ];
 
 function battleEl(id) {
@@ -11028,10 +11036,20 @@ function battlePool() {
   }
   return out;
 }
+/* 一次会话内跨关不重复用词：一天连打 8 关要约 104 个词次，而一本教材只有 127-169 个词，
+ * 不排重就会在一天里反复撞同一批词——「每关单词太少」的体感有一半来自这里。
+ * 只记在内存里，刷新即清；剩余新鲜词不够时退回全池，保证题量不会因为排重缩水。 */
 function battlePickWords(count) {
   var pool = battlePool();
   if (pool.length < 3) return [];
-  var picked = shuffle(pool).slice(0, Math.min(count, pool.length));
+  var fresh = [];
+  var used = BATTLE.sessionUsed || {};
+  for (var j = 0; j < pool.length; j += 1) {
+    var key0 = pool[j].en.toLowerCase();
+    if (!used[key0]) fresh.push(pool[j]);
+  }
+  var src = fresh.length >= count ? fresh : pool;
+  var picked = shuffle(src).slice(0, Math.min(count, src.length));
   var seen = {};
   var out = [];
   for (var i = 0; i < picked.length; i += 1) {
@@ -11159,12 +11177,12 @@ function battleCommit(mode) {
   return pay;
 }
 /* ceiling = 全对最多能打掉几格血，保证任何关卡都可通关；后段加血不越过这个上限。 */
-function battleEnemyMax(conf, questionCount, tough) {
-  var ceiling = Math.floor(questionCount / conf.hitCost);
-  var byRule = conf.hitCost > 1 ? Math.max(2, ceiling) : Math.max(2, questionCount - 2);
-  var hp = Math.max(1, Math.min(byRule, ceiling));
-  if (tough) hp = Math.min(ceiling, hp + BATTLE_TUNING.lateHpBonus);
-  return hp;
+/* 敌人血量严格由 need 推出：破甲关每 hitCost 次答对才掉 1 格，血量 = ceil(need / hitCost)。
+ * 这样「全对要答几次」和「这一关练几个词」是同一个数，题量不会再被血量偷偷吃掉两题。 */
+function battleEnemyMax(conf) {
+  var need = conf.need > 0 ? conf.need : Math.max(2, conf.questions - 2);
+  var cost = Math.max(1, conf.hitCost || 1);
+  return Math.max(1, Math.ceil(need / cost));
 }
 /* 拼写题按题号固定出现，方便验收，也避免随机把孩子卡在同一类型上。 */
 function battleQuestionType(index, total, conf) {
@@ -11225,7 +11243,7 @@ function battleRenderStagePicker() {
       var btn = document.createElement("button");
       btn.type = "button";
       btn.textContent = locked ? "🔒" : String(n + 1);
-      btn.title = locked ? "先通关第 " + n + " 关解锁" : "第 " + (n + 1) + " 关 · " + conf.name;
+      btn.title = locked ? "先通关第 " + n + " 关解锁" : "第 " + (n + 1) + " 关 · " + conf.name + " · " + conf.need + " 词";
       btn.className = "stage-chip" + (n + 1 === BATTLE.stage ? " active" : "") + (conf.hitCost > 1 ? " tough" : "") + (locked ? " locked" : "");
       if (n + 1 === BATTLE_STAGES.length) btn.classList.add("boss");
       btn.disabled = locked;
@@ -11273,7 +11291,11 @@ function battleStart() {
   BATTLE.enemyName = conf.enemy;
   BATTLE.enemySprite = conf.sprite;
   BATTLE.queue = battlePickWords(conf.questions);
-  BATTLE.enemyMax = battleEnemyMax(conf, BATTLE.queue.length, tough);
+  if (!BATTLE.sessionUsed) BATTLE.sessionUsed = {};
+  for (var qi = 0; qi < BATTLE.queue.length; qi += 1) {
+    BATTLE.sessionUsed[BATTLE.queue[qi].en.toLowerCase()] = true;
+  }
+  BATTLE.enemyMax = battleEnemyMax(conf);
   BATTLE.enemyHp = BATTLE.enemyMax;
   BATTLE.wave = "main";
   BATTLE.qIndex = 0;
@@ -11283,7 +11305,7 @@ function battleStart() {
   battleSetScene(conf);
   battleRenderArt(typeof BATTLE_ART !== "undefined" ? BATTLE_ART.enemyKey(BATTLE.stage) : "slime");
   battleEl("battleStageTitle").textContent = "第 " + BATTLE.stage + " 关 · " + conf.name;
-  battleEl("battleStageSub").textContent = "「" + conf.skill + "」" + conf.tip + (tough ? " · 高难：只有 " + BATTLE.heroMax + " 颗心" : "");
+  battleEl("battleStageSub").textContent = "「" + conf.skill + "」" + conf.tip + " · 本关 " + conf.need + " 词 · " + BATTLE.heroMax + " 颗心";
   battleEl("enemyName").textContent = BATTLE.enemyName;
   battleRenderStagePicker();
   battleRenderHud();
@@ -11432,8 +11454,11 @@ function battleRenderQuestion() {
     ? "看中文，把英文单词拼出来"
     : BATTLE.invert ? "选出正确的英文" : "这个单词是什么意思？";
   battleEl("battleWord").textContent = isSpell || BATTLE.invert ? word.zh : word.en;
+  /* 分母用 need（要答对的次数）而不是队列长度：队列 = need + 容错额度，
+   * 显示队列长度会让孩子以为「还有 8 题」，其实答对 5 次就打完了。 */
+  var needTotal = BATTLE.stageConf && BATTLE.stageConf.need ? BATTLE.stageConf.need : BATTLE.queue.length;
   battleEl("battleQuestionCount").textContent = BATTLE.wave === "main"
-    ? "第 " + (BATTLE.qIndex + 1) + " / " + BATTLE.queue.length + " 题"
+    ? "第 " + Math.min(BATTLE.qIndex + 1, needTotal) + " / " + needTotal + " 词"
     : "复仇 " + (BATTLE.qIndex + 1) + " / " + BATTLE.revenge.length;
   battleEl("battleFeedback").textContent = "";
   battleEl("battleFeedback").className = "battle-feedback";
@@ -11706,10 +11731,15 @@ function battleFinish(win) {
   var pct = Math.round(BATTLE_TUNING.failPayout * 100);
   battleEl("battleResultEmoji").textContent = win ? "🏆" : "🛡️";
   battleEl("battleResultTitle").textContent = win ? "关卡完成！" : "先撤回营地";
+  /* 长关（Boss 18 词）一局就能吃满当日额度，暂存会明显大于实发；把差额说清楚，别让孩子以为星星丢了 */
+  var wasted = Math.max(0, BATTLE.pending - payout);
+  var capNote = wasted > 0
+    ? "（今日额度已满，超出的 " + wasted + " ⭐ 不再计入，明天再来）"
+    : "";
   if (win) {
     battleEl("battleResultText").textContent = BATTLE.wave === "revenge"
-      ? "错词也打回来了，已解锁到第 " + (state.battleUnlocked || 1) + " 关。" + payout + " 颗星星入账。"
-      : "敌人被击败，" + payout + " 颗星星已经入账。";
+      ? "错词也打回来了，已解锁到第 " + (state.battleUnlocked || 1) + " 关。" + payout + " 颗星星入账。" + capNote
+      : "敌人被击败，" + payout + " 颗星星已经入账。" + capNote;
   } else {
     battleEl("battleResultText").textContent = BATTLE.heroHp <= 0
       ? "生命值用完了，本关按 " + pct + "% 结算 " + payout + " ⭐。答错的词已经记下。"
