@@ -24,6 +24,9 @@
     --font-num:ui-rounded,"SF Pro Rounded","Segoe UI",var(--font);
   }
   * { box-sizing: border-box; }
+  /* 类选择器里的 display:flex 会盖掉浏览器默认的 [hidden]{display:none}，
+     导致 hidden 属性对按钮组、顶部按钮失效；统一兜底 */
+  [hidden] { display: none !important; }
   html {
     -webkit-text-size-adjust: 100%;
     /* 手机浏览器里任何超出屏宽的元素都会让整页能左右拖：在根上直接裁掉 */
@@ -859,6 +862,11 @@
 
   /* ===== 独立家长页 parent.html ===== */
   body.pp-body {
+    /* 全局 body 是给游戏页做 flex 居中的（display:flex + padding）。
+       家长页是普通文档流，必须整体重置，否则 header 和 main 会并排变成两个
+       flex item、又被 align-items:stretch 拉成全高两列：顶栏跑左边、卡片被
+       margin:0 auto 推到右边。 */
+    display: block; padding: 0;
     margin: 0; min-height: 100vh;
     background:
       radial-gradient(1100px 520px at 50% -220px, var(--brand-soft), transparent 65%),
@@ -868,6 +876,8 @@
   .pp-top {
     position: sticky; top: 0; z-index: 20;
     display: flex; align-items: center; gap: 12px;
+    /* 全局 header 规则会带进 space-between / wrap / margin-bottom:22px */
+    justify-content: flex-start; flex-wrap: nowrap; margin-bottom: 0;
     padding: 12px 16px; padding-top: calc(12px + env(safe-area-inset-top, 0px));
     background: rgba(255,255,255,.92);
     backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
