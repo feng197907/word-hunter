@@ -42,6 +42,14 @@ npm run dev
 
 浏览器打开 `http://localhost:8080`。
 
+要在本机注册/登录，需要另开一个终端启动账号服务：
+
+```bash
+npm run accounts
+```
+
+本地账号数据放在 `.acct-data/`，与线上账号完全隔离；`npm run dev` 会把 `/api/*` 自动转发到 `127.0.0.1:8791`。只开 `npm run dev` 不启动账号服务时，注册会显示「登录失败」。
+
 ## 打包单文件
 
 ```bash

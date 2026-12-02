@@ -5,6 +5,7 @@ var path = require("path");
 
 var root = path.join(__dirname, "..");
 var port = process.env.PORT || 8080;
+var acctPort = process.env.WH_ACCT_DEV_PORT || 8791;
 var types = {
   ".html": "text/html; charset=utf-8",
   ".css": "text/css; charset=utf-8",
@@ -13,8 +14,34 @@ var types = {
   ".md": "text/markdown; charset=utf-8"
 };
 
+/* /api/* 转给本地账号服务；不代理时前端只能拿到静态 404 */
+function proxyAccount(req, res) {
+  var upstream = http.request({
+    host: "127.0.0.1",
+    port: acctPort,
+    method: req.method,
+    path: req.url.replace(/^\/api/, ""),
+    headers: {
+      "Content-Type": req.headers["content-type"] || "application/json",
+      "Content-Length": req.headers["content-length"] || 0
+    }
+  }, function (up) {
+    res.writeHead(up.statusCode || 502, up.headers);
+    up.pipe(res);
+  });
+  upstream.on("error", function () {
+    res.writeHead(502, { "Content-Type": "application/json; charset=utf-8" });
+    res.end(JSON.stringify({ ok: false, error: "本地账号服务没启动，请先运行 npm run accounts" }));
+  });
+  req.pipe(upstream);
+}
+
 http.createServer(function (req, res) {
   var urlPath = decodeURIComponent(req.url.split("?")[0]);
+  if (urlPath.indexOf("/api/") === 0) {
+    proxyAccount(req, res);
+    return;
+  }
   if (urlPath === "/") urlPath = "/index.html";
   var file = path.join(root, urlPath);
   if (file.indexOf(root) !== 0) {
