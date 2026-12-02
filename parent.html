@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<!-- 与游戏页同一套禁缩放 / 不发 Referer 约定 -->
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<title>单词猎手 · 家长管理</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="pp-body">
+
+<header class="pp-top">
+  <a class="pp-back" href="./">← 返回游戏</a>
+  <div class="pp-title" id="ppTitle">🔒 家长管理</div>
+  <button class="pp-lock" id="ppLockTop" hidden>🔒 锁定</button>
+</header>
+
+<main class="pp-main">
+  <div class="pp-box">
+
+    <div id="parentGate">
+      <p class="modal-tip" id="gateTip">首次使用请先设置家长密码，之后只有输入密码才能改积分和奖品。</p>
+      <div class="gate-field">
+        <label for="parentPwd" id="parentPwdLabel">设置家长密码</label>
+        <input id="parentPwd" type="password" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="4-8 位数字">
+        <input id="parentPwd2" type="password" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="再输入一次密码">
+      </div>
+      <div class="gate-msg" id="gateMsg"></div>
+      <div class="modal-actions">
+        <button class="primary" id="unlockParentBtn">✅ 设置并进入</button>
+      </div>
+      <button class="gate-link" id="forgotBtn" hidden>忘记密码？用找回码重置</button>
+      <p class="modal-note">密码只保存在这台设备的浏览器里，不会上传。离开页面或刷新后会自动上锁。</p>
+    </div>
+
+    <div id="parentRecover" hidden>
+      <p class="modal-tip">找回码是设置密码时生成的那串 8 位码，只在这台设备的浏览器里有效。</p>
+      <div id="recStep1">
+        <div class="gate-field">
+          <label for="recCode">找回码</label>
+          <input id="recCode" type="text" maxlength="9" autocomplete="off" placeholder="XXXX-XXXX，字母不分大小写">
+        </div>
+        <div class="gate-msg" id="recMsg"></div>
+        <div class="modal-actions">
+          <button class="primary" id="recVerifyBtn">验证找回码</button>
+          <button id="recBackBtn">← 返回密码登录</button>
+        </div>
+      </div>
+      <div id="recStep2" hidden>
+        <p class="rec-ok">✅ 找回码正确，设置一个新密码</p>
+        <div class="gate-field">
+          <label for="recNew1">新密码</label>
+          <input id="recNew1" type="password" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="4-8 位数字">
+          <label for="recNew2">再输入一次</label>
+          <input id="recNew2" type="password" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="确认新密码">
+        </div>
+        <div class="gate-msg" id="recMsg2"></div>
+        <div class="modal-actions">
+          <button class="primary" id="recSaveBtn">保存新密码并进入</button>
+        </div>
+      </div>
+      <button class="gate-link gate-link-warn" id="recFallbackBtn">连找回码也没有？重置家长模式</button>
+      <div id="recFallback" hidden>
+        <p class="modal-tip">只能重置家长模式：清掉家长密码，积分规则、奖品、每日任务恢复默认；孩子的星星和已收服的精灵不受影响。确认请在下框输入 <code>重置家长</code>。</p>
+        <div class="gate-field">
+          <input id="recResetWord" type="text" autocomplete="off" placeholder="输入：重置家长">
+        </div>
+        <div class="gate-msg" id="recResetMsg"></div>
+        <div class="modal-actions">
+          <button id="recResetBtn">确认重置家长模式</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="recCard" hidden>
+      <p class="modal-tip" id="recCardTip">这串码只显示这一次，请抄在纸上或截图保存。忘记密码时只能靠它。</p>
+      <div class="rec-code-big" id="recCardCode">--------</div>
+      <div class="modal-actions">
+        <button id="recCardCopy">📋 复制找回码</button>
+        <button class="primary" id="recCardDone">我已抄好，继续</button>
+      </div>
+    </div>
+
+    <div id="parentPanel" hidden>
+      <div class="parent-lockbar">
+        <span>🔓 已进入家长模式</span>
+        <button class="tiny-btn" id="lockParentBtn">🔒 锁定并退出</button>
+      </div>
+
+      <div class="parent-section" style="border-top:none; margin-top:0; padding-top:0;">
+        <h3>⭐ 积分配置</h3>
+        <p class="modal-tip">设置孩子答对、答错和用提示时怎么加减星星。保存后立即生效。</p>
+        <div class="score-grid">
+          <label>答对一题基础星星<input id="scoreBase" type="number" min="1" max="10" step="1"></label>
+          <label>收服新精灵额外奖励<input id="scoreNew" type="number" min="0" max="5" step="1"></label>
+          <label>用提示后本题少得<input id="scoreHint" type="number" min="0" max="5" step="1"></label>
+          <label>答错一题扣星<input id="scoreWrong" type="number" min="0" max="5" step="1"></label>
+        </div>
+        <label class="check-row">
+          <input id="scoreCombo" type="checkbox"> 开启连击加成（3 / 5 / 8 连击分别 ×1.5 / ×2 / ×3）
+        </label>
+        <div class="modal-actions">
+          <button class="primary" id="saveScoreBtn">保存积分配置</button>
+          <button id="resetScoreBtn">恢复默认积分</button>
+        </div>
+      </div>
+
+      <div class="parent-section">
+        <h3>🎯 每日任务</h3>
+        <p class="modal-tip">在下面的词库和句库里勾选今天要练的内容。孩子在首页点「▶️ 完成当日任务」，就只练你勾的这几题，全部做完自动把成绩发到你微信。</p>
+        <div class="task-toolbar">
+          <span class="task-count" id="taskCount">已选 0 题</span>
+          <button class="tiny-btn" id="taskAllWords">全选单词</button>
+          <button class="tiny-btn" id="taskNoWords">清空单词</button>
+          <button class="tiny-btn" id="taskAllSents">全选句子</button>
+          <button class="tiny-btn" id="taskNoSents">清空句子</button>
+        </div>
+        <div class="task-group">
+          <div class="task-group-head">单词 <small id="taskWordHint"></small></div>
+          <div class="task-chips" id="taskWordList"></div>
+        </div>
+        <div class="task-group">
+          <div class="task-group-head">句子 <small id="taskSentHint"></small></div>
+          <div class="task-sents" id="taskSentenceList"></div>
+        </div>
+        <div class="modal-actions">
+          <button class="primary" id="saveTaskBtn">✅ 保存今日任务</button>
+          <button id="clearTaskBtn">清空今日任务</button>
+        </div>
+        <p class="modal-note">任务清单按册保存，换教材不会串。今天做完后，明天同一份清单自动重置、再做一遍；想换内容随时回来改。</p>
+
+        <div class="task-fallback">
+          <div class="task-fallback-head">一个都没勾时：按数量达标</div>
+          <p class="modal-tip">上面没勾任何内容时，孩子端退回"练够多少个算完成"的老规则，自由出题。</p>
+          <div class="score-grid">
+            <label>每天完成多少个<input id="scoreDaily" type="number" min="3" max="40" step="1"></label>
+          </div>
+          <label class="check-row">
+            <input id="dailyUseWord" type="checkbox"> 单词题计入（听写模式也算单词）
+          </label>
+          <label class="check-row">
+            <input id="dailyUseSentence" type="checkbox"> 句子填空题计入
+          </label>
+          <label class="check-row">
+            <input id="dailyUseReading" type="checkbox"> 阅读闯关计入（一篇按 7 题算：答对 5 题 + 通关 2 题）
+          </label>
+          <div class="modal-actions">
+            <button id="saveDailyBtn">保存数量目标</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="parent-section">
+        <h3>🎁 奖品配置</h3>
+        <p class="modal-tip">每行一个奖励：图标、名称、需要多少星。兑换后会出现"待兑现"，家长给完奖励再点"已给奖励"。<br>
+          定价建议按"天"算：小奖励约 1 天（60 星上下），中奖励 3–4 天（180 星），大奖励一两周（400–900 星）。孩子按默认目标每天大约能赚 50 星。</p>
+        <div id="rewardRows"></div>
+        <div class="modal-actions">
+          <button id="addRewardRow">＋ 加一个奖励</button>
+          <button class="primary" id="saveRewards">✅ 保存奖品</button>
+          <button id="resetRewards">恢复默认</button>
+        </div>
+      </div>
+
+      <div class="parent-section">
+        <h3>📤 微信推送</h3>
+        <p class="modal-tip">开启后，孩子每天完成目标时，成绩会自动发到你的微信（服务通知里），不用你守着问。<br>
+          密钥在这两个服务各用微信扫码登录即可领取：<code>sct.ftqq.com</code>（Server酱）或 <code>pushplus.plus</code>（PushPlus），复制 SendKey / token 填到下面。</p>
+        <label class="check-row">
+          <input id="pushEnabled" type="checkbox"> 完成每日目标后自动推送到微信
+        </label>
+        <div class="score-grid">
+          <label>推送通道
+            <select id="pushChannel">
+              <option value="serverchan">Server酱（推荐）</option>
+              <option value="pushplus">PushPlus</option>
+            </select>
+          </label>
+          <label>密钥（SendKey / token）
+            <input id="pushKey" type="text" autocomplete="off" spellcheck="false" placeholder="SCT… 或 pushplus token">
+          </label>
+        </div>
+        <div class="modal-actions">
+          <button class="primary" id="savePushBtn">保存推送设置</button>
+          <button id="testPushBtn">发送测试消息</button>
+        </div>
+        <p class="modal-note">密钥只存在这台设备的浏览器里。没配置也能用孩子端完成弹窗里的「复制成绩」手动发给家长。</p>
+      </div>
+
+      <div class="parent-section">
+        <h3>🔑 密码与找回码</h3>
+        <div class="rec-box" id="recBox">
+          <div class="rec-box-line">
+            <span class="rec-box-label">找回码</span>
+            <span class="rec-box-state" id="recBoxState">还没设置</span>
+          </div>
+          <button class="tiny-btn" id="recGenBtn">生成新的找回码</button>
+        </div>
+        <p class="modal-tip">忘记密码时用它重置。为了安全，码只在生成时显示一次，这里存的是摘要、看不到原文；重新生成后旧码立即失效。</p>
+        <div class="gate-field">
+          <label for="oldParentPwd">当前密码</label>
+          <input id="oldParentPwd" type="password" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="输入当前密码">
+          <label for="newParentPwd1">新密码</label>
+          <input id="newParentPwd1" type="password" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="4-8 位数字">
+          <label for="newParentPwd2">再输入一次新密码</label>
+          <input id="newParentPwd2" type="password" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="确认新密码">
+        </div>
+        <div class="gate-msg" id="changePwdMsg"></div>
+        <div class="modal-actions">
+          <button id="changePwdBtn">修改密码</button>
+        </div>
+      </div>
+
+      <div class="parent-section">
+        <h3>👤 账号</h3>
+        <p class="modal-tip">孩子的星星、精灵图鉴、阅读记录和错词都记在账号里。<b>换手机、换浏览器时，用同一个账号登录就接上了</b>，不用导出、粘贴。</p>
+        <div class="acct-badge">当前账号：<b id="acctName">未登录</b></div>
+        <div class="acct-badge" id="acctStatus">检测中…</div>
+
+        <div class="pp-acct-login" id="ppAcctLogin" hidden>
+          <div class="gate-field">
+            <label for="acctUser">账号</label>
+            <input id="acctUser" type="text" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="20" placeholder="3-20 位字母、数字或下划线">
+            <label for="acctPwd">密码</label>
+            <input id="acctPwd" type="password" autocomplete="current-password" maxlength="64" placeholder="至少 6 位">
+          </div>
+          <div class="gate-msg" id="acctMsg"></div>
+          <div class="modal-actions">
+            <button class="primary" id="acctSubmit">登录</button>
+          </div>
+          <p class="modal-note">在这里登录的是孩子的游戏账号；孩子那边的游戏页也要登录一次才会自动同步。</p>
+        </div>
+
+        <div class="modal-actions" id="ppAcctIn" hidden>
+          <button class="primary" id="acctSyncNow">↻ 立即同步</button>
+          <button id="acctLogout">退出登录</button>
+        </div>
+        <p class="modal-note">每次打开游戏页都要登录一次；同一浏览器里刷新不用重新登录。密码在本地先算成摘要再发送，服务器不保存原始密码。</p>
+      </div>
+
+      <div class="parent-section" id="resetSection">
+        <h3>🧹 数据与重置</h3>
+        <p class="modal-tip">这里是孩子这台设备上的全部学习数据。想重新开始（比如换学期、或者奖励已经兑现完）时，勾选要清的项目，再输入「重置」两个字确认。</p>
+        <div class="reset-stats">
+          <div class="reset-stat"><span>当前积分</span><b id="rstStatStars">0</b></div>
+          <div class="reset-stat"><span>累计获得</span><b id="rstStatTotal">0</b></div>
+          <div class="reset-stat"><span>收服精灵</span><b id="rstStatAlbum">0</b></div>
+          <div class="reset-stat"><span>今日完成</span><b id="rstStatDaily">0</b></div>
+          <div class="reset-stat"><span>已读篇数</span><b id="rstStatRead">0</b></div>
+          <div class="reset-stat"><span>兑换记录</span><b id="rstStatRedeem">0</b></div>
+        </div>
+        <label class="check-row"><input id="rstChkStars" type="checkbox"> 积分：当前积分 + 累计获得一起清零</label>
+        <label class="check-row"><input id="rstChkAlbum" type="checkbox"> 精灵图鉴：收集记录与熟练度（本册）</label>
+        <label class="check-row"><input id="rstChkDaily" type="checkbox"> 今日进度：今日完成数、连击、每日任务的打勾（清单本身保留）</label>
+        <label class="check-row"><input id="rstChkRead" type="checkbox"> 阅读记录：已读完的篇目（可以重新从第 1 篇读）</label>
+        <label class="check-row"><input id="rstChkRedeem" type="checkbox"> 兑换记录：待兑现 / 已兑现的奖品</label>
+        <label class="check-row"><input id="rstChkWrong" type="checkbox"> 错词排行：把还欠着的错词清零（图鉴里的精灵保留）</label>
+        <div class="gate-field">
+          <label for="rstWord">确认：输入「重置」两个字</label>
+          <input id="rstWord" type="text" autocomplete="off" spellcheck="false" placeholder="重置">
+        </div>
+        <div class="gate-msg" id="rstMsg"></div>
+        <div class="modal-actions">
+          <button class="danger" id="rstBtn">执行重置</button>
+        </div>
+        <p class="modal-note">重置不影响家长密码、找回码、积分配置、奖品配置和今日任务清单。孩子那边的游戏页刷新后按新数据显示。</p>
+      </div>
+
+      <div class="parent-foot">
+        <button class="parent-close" id="closeParentBottom" type="button">🔒 锁定并退出家长模式</button>
+      </div>
+    </div>
+
+  </div>
+  <p class="pp-hint">改完记得回孩子那边的游戏页刷新一次，新配置就会生效。<br>这个页面直接改这台设备上的存档；如果孩子的游戏页正开着，以孩子页面保存过的为准。</p>
+</main>
+
+<div class="toast" id="toast"></div>
+
+  <script src="js/polyfills.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/account.js"></script>
+  <script src="js/push.js"></script>
+  <script src="js/parent.js"></script>
+
+</body>
+</html>

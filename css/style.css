@@ -777,17 +777,6 @@
     .wr-go { flex: 1 1 auto; }
   }
 
-  /* ===== 存档导出码 ===== */
-  .code-area {
-    width: 100%; min-height: 78px; margin: 8px 0 4px; padding: 10px;
-    border: 1px solid var(--line); border-radius: 11px; background: var(--surface-2);
-    color: var(--ink); font-family: ui-monospace, Menlo, Consolas, "Courier New", monospace;
-    font-size: 12px; font-weight: 600; line-height: 1.55; resize: vertical;
-    word-break: break-all; overflow-wrap: anywhere;
-  }
-  .code-area:focus { outline: none; border-color: var(--brand-deep); box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--brand-deep); }
-  .code-label { display: block; margin-top: 12px; font-size: 12px; font-weight: 800; color: var(--ink-2); }
-  .code-meta { min-height: 18px; font-size: 12px; font-weight: 600; color: var(--ink-2); line-height: 1.55; }
   .gate-msg.ok { color: var(--mint-deep); }
 
   /* ===== 账号（家长面板内） ===== */
@@ -848,7 +837,7 @@
 
   /* iOS 上输入框字号小于 16px 时，一聚焦就把整页放大——这里统一抬到 16px */
   @media (max-width: 540px) {
-    .code-area, .gate-field input, .acct-field input, input[type="text"], textarea { font-size: 16px; }
+    .gate-field input, .acct-field input, input[type="text"], textarea { font-size: 16px; }
     .acct-card { padding: 22px 18px 18px; }
   }
 
@@ -858,3 +847,51 @@
     overflow-wrap: anywhere; word-break: break-word;
   }
   .card-slot .face { font-size: 24px; line-height: 1; }
+
+  /* ===== 独立家长页 parent.html ===== */
+  body.pp-body {
+    margin: 0; min-height: 100vh;
+    background:
+      radial-gradient(1100px 520px at 50% -220px, var(--brand-soft), transparent 65%),
+      var(--surface-2);
+    font-family: var(--font); color: var(--ink);
+  }
+  .pp-top {
+    position: sticky; top: 0; z-index: 20;
+    display: flex; align-items: center; gap: 12px;
+    padding: 12px 16px; padding-top: calc(12px + env(safe-area-inset-top, 0px));
+    background: rgba(255,255,255,.92);
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--line);
+  }
+  .pp-back {
+    flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px;
+    padding: 9px 14px; border-radius: 999px; text-decoration: none;
+    border: 1px solid var(--line); background: var(--surface); color: var(--ink-2);
+    font-size: 13px; font-weight: 800;
+    transition: border-color .18s var(--ease-out), color .18s var(--ease-out), background .18s var(--ease-out);
+  }
+  .pp-back:hover { border-color: rgba(79,70,229,.4); color: var(--brand-deep); background: var(--brand-soft); }
+  .pp-title { flex: 1 1 auto; min-width: 0; font-size: 17px; font-weight: 800; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pp-lock {
+    flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px;
+    padding: 9px 14px; border-radius: 999px; cursor: pointer;
+    border: 1px solid var(--mint); background: var(--mint-soft); color: var(--mint-deep);
+    font-family: var(--font); font-size: 13px; font-weight: 800;
+  }
+  .pp-main { max-width: 660px; margin: 0 auto; padding: 18px 14px 60px; padding-left: max(14px, env(safe-area-inset-left, 0px)); padding-right: max(14px, env(safe-area-inset-right, 0px)); }
+  .pp-box {
+    background-color: var(--surface); border: 1px solid rgba(255,255,255,.6); border-radius: 20px;
+    background-image: linear-gradient(90deg, var(--brand), var(--cyan), var(--gold));
+    background-size: 100% 3px; background-repeat: no-repeat; background-position: top;
+    box-shadow: 0 18px 44px rgba(11,16,36,.14);
+    padding: 22px;
+  }
+  .pp-hint { text-align: center; font-size: 12px; font-weight: 600; color: var(--ink-3); margin: 14px 0 0; line-height: 1.6; }
+  a.parent-link { text-decoration: none; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+  .pp-acct-login { margin-top: 10px; }
+  @media (max-width: 560px) {
+    .pp-box { padding: 16px; border-radius: 16px; }
+    .pp-title { font-size: 15px; }
+    .pp-main { padding: 12px 10px 48px; }
+  }

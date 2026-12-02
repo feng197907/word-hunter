@@ -397,7 +397,7 @@ function startTask() {
   if (!pending.length) {
     if (taskAllFinished()) toast("今天的任务已经做完啦，明天再来 ✨", "good");else {
       toast("家长还没勾今日任务，先去「家长管理 → 每日任务」选几题", "oops");
-      openParentModal();
+      goParent();
     }
     return;
   }
@@ -1874,7 +1874,7 @@ document.getElementById("dailyRest").addEventListener("click", function () {
 document.getElementById("dailyPush").addEventListener("click", function () {
   if (!PUSH.key) {
     toast("还没配微信推送，先去家长管理里设置 🎯", "oops");
-    openParentModal();
+    goParent();
     return;
   }
   pushDailyReport(false);

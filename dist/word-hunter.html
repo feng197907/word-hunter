@@ -787,17 +787,6 @@
     .wr-go { flex: 1 1 auto; }
   }
 
-  /* ===== 存档导出码 ===== */
-  .code-area {
-    width: 100%; min-height: 78px; margin: 8px 0 4px; padding: 10px;
-    border: 1px solid var(--line); border-radius: 11px; background: var(--surface-2);
-    color: var(--ink); font-family: ui-monospace, Menlo, Consolas, "Courier New", monospace;
-    font-size: 12px; font-weight: 600; line-height: 1.55; resize: vertical;
-    word-break: break-all; overflow-wrap: anywhere;
-  }
-  .code-area:focus { outline: none; border-color: var(--brand-deep); box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--brand-deep); }
-  .code-label { display: block; margin-top: 12px; font-size: 12px; font-weight: 800; color: var(--ink-2); }
-  .code-meta { min-height: 18px; font-size: 12px; font-weight: 600; color: var(--ink-2); line-height: 1.55; }
   .gate-msg.ok { color: var(--mint-deep); }
 
   /* ===== 账号（家长面板内） ===== */
@@ -858,7 +847,7 @@
 
   /* iOS 上输入框字号小于 16px 时，一聚焦就把整页放大——这里统一抬到 16px */
   @media (max-width: 540px) {
-    .code-area, .gate-field input, .acct-field input, input[type="text"], textarea { font-size: 16px; }
+    .gate-field input, .acct-field input, input[type="text"], textarea { font-size: 16px; }
     .acct-card { padding: 22px 18px 18px; }
   }
 
@@ -868,6 +857,54 @@
     overflow-wrap: anywhere; word-break: break-word;
   }
   .card-slot .face { font-size: 24px; line-height: 1; }
+
+  /* ===== 独立家长页 parent.html ===== */
+  body.pp-body {
+    margin: 0; min-height: 100vh;
+    background:
+      radial-gradient(1100px 520px at 50% -220px, var(--brand-soft), transparent 65%),
+      var(--surface-2);
+    font-family: var(--font); color: var(--ink);
+  }
+  .pp-top {
+    position: sticky; top: 0; z-index: 20;
+    display: flex; align-items: center; gap: 12px;
+    padding: 12px 16px; padding-top: calc(12px + env(safe-area-inset-top, 0px));
+    background: rgba(255,255,255,.92);
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--line);
+  }
+  .pp-back {
+    flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px;
+    padding: 9px 14px; border-radius: 999px; text-decoration: none;
+    border: 1px solid var(--line); background: var(--surface); color: var(--ink-2);
+    font-size: 13px; font-weight: 800;
+    transition: border-color .18s var(--ease-out), color .18s var(--ease-out), background .18s var(--ease-out);
+  }
+  .pp-back:hover { border-color: rgba(79,70,229,.4); color: var(--brand-deep); background: var(--brand-soft); }
+  .pp-title { flex: 1 1 auto; min-width: 0; font-size: 17px; font-weight: 800; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pp-lock {
+    flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px;
+    padding: 9px 14px; border-radius: 999px; cursor: pointer;
+    border: 1px solid var(--mint); background: var(--mint-soft); color: var(--mint-deep);
+    font-family: var(--font); font-size: 13px; font-weight: 800;
+  }
+  .pp-main { max-width: 660px; margin: 0 auto; padding: 18px 14px 60px; padding-left: max(14px, env(safe-area-inset-left, 0px)); padding-right: max(14px, env(safe-area-inset-right, 0px)); }
+  .pp-box {
+    background-color: var(--surface); border: 1px solid rgba(255,255,255,.6); border-radius: 20px;
+    background-image: linear-gradient(90deg, var(--brand), var(--cyan), var(--gold));
+    background-size: 100% 3px; background-repeat: no-repeat; background-position: top;
+    box-shadow: 0 18px 44px rgba(11,16,36,.14);
+    padding: 22px;
+  }
+  .pp-hint { text-align: center; font-size: 12px; font-weight: 600; color: var(--ink-3); margin: 14px 0 0; line-height: 1.6; }
+  a.parent-link { text-decoration: none; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+  .pp-acct-login { margin-top: 10px; }
+  @media (max-width: 560px) {
+    .pp-box { padding: 16px; border-radius: 16px; }
+    .pp-title { font-size: 15px; }
+    .pp-main { padding: 12px 10px 48px; }
+  }
 
 </style>
 
@@ -885,7 +922,7 @@
       <button class="edit-words" id="editWordsBtn">📝 换课本单词</button>
       <button class="edit-words" id="editSentencesBtn">✏️ 句子题库</button>
       <button class="edit-words sfx-toggle" id="sfxToggle" title="音效已开，点一下静音">🔔</button>
-      <button class="edit-words" id="editRewardsBtn">🔒 家长管理</button>
+      <a class="edit-words parent-link" id="parentLink" href="parent.html">🔒 家长管理</a>
     </div>
   </header>
 
@@ -1028,272 +1065,6 @@
       <button class="primary" id="applySentences">✅ 保存并开始</button>
       <button id="fillSentenceExample">填入示例</button>
       <button id="restoreDefaultSentences">恢复内置句子</button>
-    </div>
-  </div>
-</div>
-
-<div class="modal" id="parentModal" hidden>
-  <div class="modal-box">
-    <div class="modal-head">
-      <span id="parentModalTitle">🔒 家长管理</span>
-      <button class="modal-x" id="closeParentModal" title="关闭">✕</button>
-    </div>
-
-    <div id="parentGate">
-      <p class="modal-tip" id="gateTip">首次使用请先设置家长密码，之后只有输入密码才能改积分和奖品。</p>
-      <div class="gate-field">
-        <label for="parentPwd" id="parentPwdLabel">设置家长密码</label>
-        <input id="parentPwd" type="password" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="4-8 位数字">
-        <input id="parentPwd2" type="password" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="再输入一次密码">
-      </div>
-      <div class="gate-msg" id="gateMsg"></div>
-      <div class="modal-actions">
-        <button class="primary" id="unlockParentBtn">✅ 设置并进入</button>
-      </div>
-      <button class="gate-link" id="forgotBtn" hidden>忘记密码？用找回码重置</button>
-      <p class="modal-note">密码只保存在这台设备的浏览器里，不会上传。关闭窗口或页面刷新后会自动上锁。</p>
-    </div>
-
-    <div id="parentRecover" hidden>
-      <p class="modal-tip">找回码是设置密码时生成的那串 8 位码，只在这台设备的浏览器里有效。</p>
-      <div id="recStep1">
-        <div class="gate-field">
-          <label for="recCode">找回码</label>
-          <input id="recCode" type="text" maxlength="9" autocomplete="off" placeholder="XXXX-XXXX，字母不分大小写">
-        </div>
-        <div class="gate-msg" id="recMsg"></div>
-        <div class="modal-actions">
-          <button class="primary" id="recVerifyBtn">验证找回码</button>
-          <button id="recBackBtn">← 返回密码登录</button>
-        </div>
-      </div>
-      <div id="recStep2" hidden>
-        <p class="rec-ok">✅ 找回码正确，设置一个新密码</p>
-        <div class="gate-field">
-          <label for="recNew1">新密码</label>
-          <input id="recNew1" type="password" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="4-8 位数字">
-          <label for="recNew2">再输入一次</label>
-          <input id="recNew2" type="password" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="确认新密码">
-        </div>
-        <div class="gate-msg" id="recMsg2"></div>
-        <div class="modal-actions">
-          <button class="primary" id="recSaveBtn">保存新密码并进入</button>
-        </div>
-      </div>
-      <button class="gate-link gate-link-warn" id="recFallbackBtn">连找回码也没有？重置家长模式</button>
-      <div id="recFallback" hidden>
-        <p class="modal-tip">只能重置家长模式：清掉家长密码，积分规则、奖品、每日任务恢复默认；孩子的星星和已收服的精灵不受影响。确认请在下框输入 <code>重置家长</code>。</p>
-        <div class="gate-field">
-          <input id="recResetWord" type="text" autocomplete="off" placeholder="输入：重置家长">
-        </div>
-        <div class="gate-msg" id="recResetMsg"></div>
-        <div class="modal-actions">
-          <button id="recResetBtn">确认重置家长模式</button>
-        </div>
-      </div>
-    </div>
-
-    <div id="recCard" hidden>
-      <p class="modal-tip" id="recCardTip">这串码只显示这一次，请抄在纸上或截图保存。忘记密码时只能靠它。</p>
-      <div class="rec-code-big" id="recCardCode">--------</div>
-      <div class="modal-actions">
-        <button id="recCardCopy">📋 复制找回码</button>
-        <button class="primary" id="recCardDone">我已抄好，继续</button>
-      </div>
-    </div>
-
-    <div id="parentPanel" hidden>
-      <div class="parent-lockbar">
-        <span>🔓 已进入家长模式</span>
-        <button class="tiny-btn" id="lockParentBtn">🔒 锁定并退出</button>
-      </div>
-
-      <div class="parent-section">
-        <h3>⭐ 积分配置</h3>
-        <p class="modal-tip">设置孩子答对、答错和用提示时怎么加减星星。保存后立即生效。</p>
-        <div class="score-grid">
-          <label>答对一题基础星星<input id="scoreBase" type="number" min="1" max="10" step="1"></label>
-          <label>收服新精灵额外奖励<input id="scoreNew" type="number" min="0" max="5" step="1"></label>
-          <label>用提示后本题少得<input id="scoreHint" type="number" min="0" max="5" step="1"></label>
-          <label>答错一题扣星<input id="scoreWrong" type="number" min="0" max="5" step="1"></label>
-        </div>
-        <label class="check-row">
-          <input id="scoreCombo" type="checkbox"> 开启连击加成（3 / 5 / 8 连击分别 ×1.5 / ×2 / ×3）
-        </label>
-        <div class="modal-actions">
-          <button class="primary" id="saveScoreBtn">保存积分配置并关闭</button>
-          <button id="resetScoreBtn">恢复默认积分</button>
-        </div>
-      </div>
-
-      <div class="parent-section">
-        <h3>🎯 每日任务</h3>
-        <p class="modal-tip">在下面的词库和句库里勾选今天要练的内容。孩子在首页点「▶️ 完成当日任务」，就只练你勾的这几题，全部做完自动把成绩发到你微信。</p>
-        <div class="task-toolbar">
-          <span class="task-count" id="taskCount">已选 0 题</span>
-          <button class="tiny-btn" id="taskAllWords">全选单词</button>
-          <button class="tiny-btn" id="taskNoWords">清空单词</button>
-          <button class="tiny-btn" id="taskAllSents">全选句子</button>
-          <button class="tiny-btn" id="taskNoSents">清空句子</button>
-        </div>
-        <div class="task-group">
-          <div class="task-group-head">单词 <small id="taskWordHint"></small></div>
-          <div class="task-chips" id="taskWordList"></div>
-        </div>
-        <div class="task-group">
-          <div class="task-group-head">句子 <small id="taskSentHint"></small></div>
-          <div class="task-sents" id="taskSentenceList"></div>
-        </div>
-        <div class="modal-actions">
-          <button class="primary" id="saveTaskBtn">✅ 保存今日任务并关闭</button>
-          <button id="clearTaskBtn">清空今日任务</button>
-        </div>
-        <p class="modal-note">任务清单按册保存，换教材不会串。今天做完后，明天同一份清单自动重置、再做一遍；想换内容随时回来改。</p>
-
-        <div class="task-fallback">
-          <div class="task-fallback-head">一个都没勾时：按数量达标</div>
-          <p class="modal-tip">上面没勾任何内容时，孩子端退回"练够多少个算完成"的老规则，自由出题。</p>
-          <div class="score-grid">
-            <label>每天完成多少个<input id="scoreDaily" type="number" min="3" max="40" step="1"></label>
-          </div>
-          <label class="check-row">
-            <input id="dailyUseWord" type="checkbox"> 单词题计入（听写模式也算单词）
-          </label>
-          <label class="check-row">
-            <input id="dailyUseSentence" type="checkbox"> 句子填空题计入
-          </label>
-          <label class="check-row">
-            <input id="dailyUseReading" type="checkbox"> 阅读闯关计入（一篇按 7 题算：答对 5 题 + 通关 2 题）
-          </label>
-          <div class="modal-actions">
-            <button id="saveDailyBtn">保存数量目标并关闭</button>
-          </div>
-        </div>
-      </div>
-
-      <div class="parent-section">
-        <h3>🎁 奖品配置</h3>
-        <p class="modal-tip">每行一个奖励：图标、名称、需要多少星。兑换后会出现"待兑现"，家长给完奖励再点"已给奖励"。<br>
-          定价建议按"天"算：小奖励约 1 天（200 星上下），中奖励 2–3 天（400–600 星），大奖励约 1 周（1200 星）。孩子每分钟大约能赚 15–25 星。</p>
-        <div id="rewardRows"></div>
-        <div class="modal-actions">
-          <button id="addRewardRow">＋ 加一个奖励</button>
-          <button class="primary" id="saveRewards">✅ 保存奖品并关闭</button>
-          <button id="resetRewards">恢复默认</button>
-        </div>
-      </div>
-
-      <div class="parent-section">
-        <h3>📤 微信推送</h3>
-        <p class="modal-tip">开启后，孩子每天完成目标时，成绩会自动发到你的微信（服务通知里），不用你守着问。<br>
-          密钥在这两个服务各用微信扫码登录即可领取：<code>sct.ftqq.com</code>（Server酱）或 <code>pushplus.plus</code>（PushPlus），复制 SendKey / token 填到下面。</p>
-        <label class="check-row">
-          <input id="pushEnabled" type="checkbox"> 完成每日目标后自动推送到微信
-        </label>
-        <div class="score-grid">
-          <label>推送通道
-            <select id="pushChannel">
-              <option value="serverchan">Server酱（推荐）</option>
-              <option value="pushplus">PushPlus</option>
-            </select>
-          </label>
-          <label>密钥（SendKey / token）
-            <input id="pushKey" type="text" autocomplete="off" spellcheck="false" placeholder="SCT… 或 pushplus token">
-          </label>
-        </div>
-        <div class="modal-actions">
-          <button class="primary" id="savePushBtn">保存推送设置并关闭</button>
-          <button id="testPushBtn">发送测试消息</button>
-        </div>
-        <p class="modal-note">密钥只存在这台设备的浏览器里。没配置也能用完成弹窗里的「复制成绩」手动发给家长。</p>
-      </div>
-
-      <div class="parent-section">
-        <h3>🔑 密码与找回码</h3>
-        <div class="rec-box" id="recBox">
-          <div class="rec-box-line">
-            <span class="rec-box-label">找回码</span>
-            <span class="rec-box-state" id="recBoxState">还没设置</span>
-          </div>
-          <button class="tiny-btn" id="recGenBtn">生成新的找回码</button>
-        </div>
-        <p class="modal-tip">忘记密码时用它重置。为了安全，码只在生成时显示一次，这里存的是摘要、看不到原文；重新生成后旧码立即失效。</p>
-        <div class="gate-field">
-          <label for="oldParentPwd">当前密码</label>
-          <input id="oldParentPwd" type="password" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="输入当前密码">
-          <label for="newParentPwd1">新密码</label>
-          <input id="newParentPwd1" type="password" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="4-8 位数字">
-          <label for="newParentPwd2">再输入一次新密码</label>
-          <input id="newParentPwd2" type="password" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="确认新密码">
-        </div>
-        <div class="gate-msg" id="changePwdMsg"></div>
-        <div class="modal-actions">
-          <button id="changePwdBtn">修改密码</button>
-        </div>
-      </div>
-
-      <div class="parent-section" id="acctSection">
-        <h3>👤 账号</h3>
-        <p class="modal-tip">孩子的星星、精灵图鉴、阅读记录和错词都记在账号里。<b>换手机、换浏览器时，用同一个账号登录就接上了</b>，不用导出、粘贴。</p>
-        <div class="acct-badge">当前账号：<b id="acctName">未登录</b></div>
-        <div class="acct-badge" id="acctStatus">检测中…</div>
-        <div class="modal-actions">
-          <button class="primary" id="acctSyncNow">↻ 立即同步</button>
-          <button id="acctLogout">退出登录</button>
-        </div>
-        <p class="modal-note">每次打开页面都要登录一次；同一浏览器里刷新不用重新登录。密码在本地先算成摘要再发送，服务器不保存原始密码。</p>
-      </div>
-
-      <div class="parent-section">
-        <h3>💾 备份与迁移</h3>
-        <p class="modal-tip">换手机、换浏览器、或者要清理浏览器缓存之前，用这串码把孩子的进度带走。<br>
-          码里只有 <b>星星、精灵图鉴、阅读记录、兑换记录</b>；<b>不含家长密码、积分配置、奖品和今日任务</b>——密码跟着码走等于把锁一起送人，换设备后重新设一次就好。</p>
-        <div class="modal-actions">
-          <button class="primary" id="saveCodeGen">① 生成导出码</button>
-          <button id="saveCodeCopy">📋 复制</button>
-        </div>
-        <textarea class="code-area" id="saveCodeOut" readonly spellcheck="false" placeholder="点「生成导出码」，这里会出现一串 WH1 开头的码"></textarea>
-        <div class="code-meta" id="saveCodeMeta"></div>
-        <label class="code-label" for="saveCodeIn">换到新设备后，把码粘贴到这里恢复</label>
-        <textarea class="code-area" id="saveCodeIn" spellcheck="false" placeholder="WH1.…"></textarea>
-        <div class="gate-msg" id="saveCodeMsg"></div>
-        <div class="modal-actions">
-          <button id="saveCodeApply">⬇️ 恢复这个存档</button>
-        </div>
-        <p class="modal-note">恢复会覆盖这台设备上的星星、图鉴、阅读和兑换记录（家长密码与各项配置不动）。粘贴时多几个空格、换行都不影响，末尾校验位会挡住复制残缺的码。</p>
-      </div>
-
-      <div class="parent-section" id="resetSection">
-        <h3>🧹 数据与重置</h3>
-        <p class="modal-tip">这里是孩子这台设备上的全部学习数据。想重新开始（比如换学期、或者奖励已经兑现完）时，勾选要清的项目，再输入「重置」两个字确认。</p>
-        <div class="reset-stats">
-          <div class="reset-stat"><span>当前积分</span><b id="rstStatStars">0</b></div>
-          <div class="reset-stat"><span>累计获得</span><b id="rstStatTotal">0</b></div>
-          <div class="reset-stat"><span>收服精灵</span><b id="rstStatAlbum">0</b></div>
-          <div class="reset-stat"><span>今日完成</span><b id="rstStatDaily">0</b></div>
-          <div class="reset-stat"><span>已读篇数</span><b id="rstStatRead">0</b></div>
-          <div class="reset-stat"><span>兑换记录</span><b id="rstStatRedeem">0</b></div>
-        </div>
-        <label class="check-row"><input id="rstChkStars" type="checkbox"> 积分：当前积分 + 累计获得一起清零</label>
-        <label class="check-row"><input id="rstChkAlbum" type="checkbox"> 精灵图鉴：收集记录与熟练度（本册）</label>
-        <label class="check-row"><input id="rstChkDaily" type="checkbox"> 今日进度：今日完成数、连击、每日任务的打勾（清单本身保留）</label>
-        <label class="check-row"><input id="rstChkRead" type="checkbox"> 阅读记录：已读完的篇目（可以重新从第 1 篇读）</label>
-        <label class="check-row"><input id="rstChkRedeem" type="checkbox"> 兑换记录：待兑现 / 已兑现的奖品</label>
-        <label class="check-row"><input id="rstChkWrong" type="checkbox"> 错词排行：把还欠着的错词清零（图鉴里的精灵保留）</label>
-        <div class="gate-field">
-          <label for="rstWord">确认：输入「重置」两个字</label>
-          <input id="rstWord" type="text" autocomplete="off" spellcheck="false" placeholder="重置">
-        </div>
-        <div class="gate-msg" id="rstMsg"></div>
-        <div class="modal-actions">
-          <button class="danger" id="rstBtn">执行重置</button>
-        </div>
-        <p class="modal-note">重置不影响家长密码、找回码、积分配置、奖品配置和今日任务清单。</p>
-      </div>
-
-      <div class="parent-foot">
-        <button class="parent-close" id="closeParentBottom" type="button">关闭家长管理</button>
-      </div>
     </div>
   </div>
 </div>
@@ -7391,6 +7162,35 @@ var DEFAULT_REWARDS = [{
   cost: 900
 }];
 var REWARDS = DEFAULT_REWARDS.slice();
+
+// 奖品读档：游戏页和独立家长页都要用，所以放在 store 里而不是页面脚本里
+function loadRewards() {
+  try {
+    var raw = localStorage.getItem(REWARDS_KEY);
+    if (!raw) return;
+    var arr = JSON.parse(raw);
+    if (Array.isArray(arr) && arr.every(function (r) {
+      return r && typeof r.name === "string" && typeof r.cost === "number";
+    })) {
+      REWARDS = arr;
+      // 定价迁移：只改"还是老默认价"的存档，家长自己改过的价格一律不动
+      // v1 默认 20/40/60/100（按分钟计价，去公园只要 7 分钟）
+      // v2 默认 200/400/600/1200（按 12 分钟 200 星算，比默认目标快 4 倍）
+      var prices = REWARDS.map(function (r) {
+        return r.cost;
+      }).join(",");
+      var migrate = localStorage.getItem(PRICE_KEY) !== "3" && (prices === "20,40,60,100" || prices === "200,400,600,1200");
+      if (migrate) {
+        REWARDS = DEFAULT_REWARDS.slice();
+        localStorage.setItem(REWARDS_KEY, JSON.stringify(REWARDS));
+      }
+      localStorage.setItem(PRICE_KEY, "3");
+    }
+  } catch (e) {
+    // 配置损坏时回退默认
+  }
+}
+
 var SENTENCES_KEY = "wordHunter_sentences_v1";
 var MODE_KEY = "wordHunter_mode_v1";
 var DEFAULT_SENTENCES = TEXTBOOKS["4上"].sentences;
@@ -7641,222 +7441,6 @@ function findSentenceIndex(text) {
   }
   return -1;
 }
-/* ---------- 存档导出码：换设备 / 清浏览器缓存前的备份 ----------
-   只带"孩子的成果"：星星、图鉴熟练度、阅读记录、兑换记录。
-   家长密码、积分配置、奖品、今日任务属于这台设备的管理设置，刻意不打包：
-   码是可以随便转发的东西，带上密码摘要等于把家长锁一并送人；
-   带上积分配置，孩子在新设备恢复后还能顺手把自己那份改松。
-   格式：WH1.<base64url(正文)>.<校验>
-   正文 = 用 ~ 分 10 段，词条里再用 | ; , 分级。
-   全 ASCII、无换行，粘到微信里被自动换行也不会坏（导入时会去掉所有空白）；
-   末尾校验位就是为了拦住"复制少了一截"这种最难查的坏档。 */
-var SAVE_CODE_PREFIX = "WH1";
-var SAVE_CODE_SEP = "~";
-var BOOK_CODES = {
-  "4上": "a",
-  "4下": "b",
-  "5上": "c",
-  "5下": "d",
-  "6上": "e",
-  "6下": "f",
-  "重点": "g"
-};
-function bookCodeOf(name) {
-  return BOOK_CODES[name] || "";
-}
-function bookNameOf(code) {
-  for (var k in BOOK_CODES) {
-    if (BOOK_CODES[k] === code) return k;
-  }
-  return "";
-}
-// 数字一律转 36 进制：星星、轮次这些能省掉一半字符，码短一点家长才愿意抄
-function n36(n) {
-  var v = Math.round(Number(n) || 0);
-  if (v < 0) v = 0;
-  if (v > 1e12) v = 1e12;
-  return v.toString(36);
-}
-function u36(s) {
-  var v = parseInt(String(s || "0"), 36);
-  if (!isFinite(v) || v < 0) return 0;
-  return v > 1e12 ? 1e12 : Math.round(v);
-}
-function cleanField(s) {
-  return String(s == null ? "" : s).replace(/[~|^,;:.\r\n\t]+/g, " ").replace(/^\s+|\s+$/g, "").slice(0, 40);
-}
-function b64urlEncode(str) {
-  var b = btoa(unescape(encodeURIComponent(str)));
-  return b.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-}
-function b64urlDecode(s) {
-  var t = String(s || "").replace(/-/g, "+").replace(/_/g, "/");
-  while (t.length % 4) t += "=";
-  return decodeURIComponent(escape(atob(t)));
-}
-function codeChecksum(str) {
-  var h = 0x811c9dc5;
-  for (var i = 0; i < str.length; i += 1) {
-    h = Math.imul(h ^ str.charCodeAt(i), 16777619) >>> 0;
-  }
-  return ("0000000" + h.toString(36)).slice(-7);
-}
-// 词键只可能是小写字母（含 New York 这种带空格的专有名词），其余一律不打包
-function isSaveKey(key) {
-  return /^[a-z]+(?: [a-z]+){0,3}$/.test(key) && key.length <= 24;
-}
-function buildSaveBody() {
-  var map = {};
-  for (var b in state.caughtByBook) {
-    if (state.caughtByBook[b]) map[b] = state.caughtByBook[b];
-  }
-  // 当前册以内存里的 state.caught 为准：它可能比落盘的那份更新
-  map[state.book] = state.caught || {};
-  var caughtParts = [];
-  for (var book in map) {
-    var bc = bookCodeOf(book);
-    if (!bc) continue; // 教材被删掉或改名了，这一册跳过，别拼出个读不回来的码
-    var rec = map[book];
-    for (var key in rec) {
-      var r = rec[key];
-      if (!r || typeof r !== "object") continue;
-      if (!isSaveKey(key)) continue;
-      var times = r.times || 0;
-      var misses = r.misses || 0;
-      var skips = r.skips || 0;
-      var last = r.lastRound || 0;
-      if (!times && !misses && !skips) continue; // 什么都没发生过的记录不占地方
-      caughtParts.push([bc, key, n36(times), n36(last > 0 ? last : 0), n36(misses), n36(skips)].join(","));
-    }
-  }
-  var readDone = [];
-  for (var id in state.readDone) {
-    if (state.readDone[id]) readDone.push(n36(id));
-  }
-  var readRedo = [];
-  for (var id2 in state.readRedo) {
-    if (state.readRedo[id2]) readRedo.push(n36(id2));
-  }
-  var redeems = [];
-  for (var i = 0; i < (state.redeems || []).length; i += 1) {
-    var it = state.redeems[i] || {};
-    redeems.push([cleanField(it.icon), cleanField(it.name), n36(it.cost), n36(it.time), it.done ? 1 : 0, n36(it.doneAt)].join("^"));
-  }
-  return [n36(state.stars), n36(state.totalEarned), n36(state.bestCombo), n36(state.streak), n36(state.bestStreak), String(state.streakDate || "").replace(/[^0-9\-]/g, ""), caughtParts.join("|"), readDone.join(","), readRedo.join(","), redeems.join("|")].join(SAVE_CODE_SEP);
-}
-function exportSaveCode() {
-  var body = buildSaveBody();
-  var b64 = b64urlEncode(body);
-  return SAVE_CODE_PREFIX + "." + b64 + "." + codeChecksum(b64);
-}
-// 估算码里装了多少东西，恢复前先让家长看清"要覆盖掉什么"
-function saveCodeSummary(data) {
-  var words = 0;
-  var books = 0;
-  for (var b in data.caughtByBook) {
-    books += 1;
-    for (var k in data.caughtByBook[b]) {
-      if (data.caughtByBook[b][k] && data.caughtByBook[b][k].times > 0) words += 1;
-    }
-  }
-  var read = 0;
-  for (var id in data.readDone) {
-    if (data.readDone[id]) read += 1;
-  }
-  return {
-    stars: data.stars,
-    books: books,
-    words: words,
-    read: read,
-    redeems: data.redeems.length
-  };
-}
-// 返回 { ok, msg, data }：宁可拒绝，也不要恢复出一份半截存档
-function readSaveCode(code) {
-  var raw = String(code || "").replace(/\s+/g, "");
-  if (!raw) return { ok: false, msg: "先把导出码粘贴进来。" };
-  var parts = raw.split(".");
-  if (parts.length !== 3) return { ok: false, msg: "这不像是完整的导出码，请整段复制。" };
-  if (parts[0] !== SAVE_CODE_PREFIX) return { ok: false, msg: "导出码版本不对，请用同一个游戏生成的码。" };
-  if (codeChecksum(parts[1]) !== parts[2]) return { ok: false, msg: "导出码校验不通过，多半是复制时少了一截。" };
-  var body;
-  try {
-    body = b64urlDecode(parts[1]);
-  } catch (e) {
-    return { ok: false, msg: "导出码内容已损坏，无法解析。" };
-  }
-  var seg = body.split(SAVE_CODE_SEP);
-  if (seg.length !== 10) return { ok: false, msg: "导出码结构不对，请重新生成一份。" };
-  var data = {
-    stars: u36(seg[0]),
-    totalEarned: u36(seg[1]),
-    bestCombo: u36(seg[2]),
-    streak: u36(seg[3]),
-    bestStreak: u36(seg[4]),
-    streakDate: /^\d{4}-\d{1,2}-\d{1,2}$/.test(seg[5]) ? seg[5] : "",
-    caughtByBook: {},
-    readDone: {},
-    readRedo: {},
-    redeems: []
-  };
-  var entries = seg[6] ? seg[6].split("|") : [];
-  for (var i = 0; i < entries.length; i += 1) {
-    var f = entries[i].split(",");
-    if (f.length < 6) continue;
-    var name = bookNameOf(f[0]);
-    if (!name) continue;
-    var key = f[1];
-    if (!isSaveKey(key)) continue;
-    if (!data.caughtByBook[name]) data.caughtByBook[name] = {};
-    data.caughtByBook[name][key] = {
-      times: u36(f[2]),
-      lastRound: u36(f[3]),
-      misses: u36(f[4]),
-      skips: u36(f[5])
-    };
-  }
-  seg[7].split(",").forEach(function (s) {
-    var id = u36(s);
-    if (id) data.readDone[id] = true;
-  });
-  seg[8].split(",").forEach(function (s) {
-    var id = u36(s);
-    if (id) data.readRedo[id] = true;
-  });
-  (seg[9] ? seg[9].split("|") : []).forEach(function (line) {
-    var f = line.split("^");
-    if (f.length < 5) return;
-    var rec = {
-      icon: cleanField(f[0]),
-      name: cleanField(f[1]),
-      cost: u36(f[2]),
-      time: u36(f[3]),
-      done: f[4] === "1"
-    };
-    if (f[5]) rec.doneAt = u36(f[5]);
-    data.redeems.push(rec);
-  });
-  return { ok: true, data: data };
-}
-// 恢复只覆盖"成果"，本地管理设置和密码原样保留
-function applySaveData(data) {
-  state.stars = data.stars;
-  state.totalEarned = data.totalEarned;
-  state.bestCombo = data.bestCombo;
-  state.streak = data.streak;
-  state.bestStreak = data.bestStreak;
-  state.streakDate = data.streakDate;
-  state.caughtByBook = data.caughtByBook;
-  state.caught = state.caughtByBook[state.book] || {};
-  state.readDone = data.readDone;
-  state.readRedo = data.readRedo;
-  state.redeems = data.redeems;
-  state.combo = 0;
-  state.round = 0;
-  state.locked = false;
-  save();
-}
-
 // 队列里存的是 key，出题时要还原成词库/句库里的下标
 function itemByKey(key) {
   var k = String(key || "");
@@ -9029,7 +8613,7 @@ function startTask() {
   if (!pending.length) {
     if (taskAllFinished()) toast("今天的任务已经做完啦，明天再来 ✨", "good");else {
       toast("家长还没勾今日任务，先去「家长管理 → 每日任务」选几题", "oops");
-      openParentModal();
+      goParent();
     }
     return;
   }
@@ -10506,7 +10090,7 @@ document.getElementById("dailyRest").addEventListener("click", function () {
 document.getElementById("dailyPush").addEventListener("click", function () {
   if (!PUSH.key) {
     toast("还没配微信推送，先去家长管理里设置 🎯", "oops");
-    openParentModal();
+    goParent();
     return;
   }
   pushDailyReport(false);
@@ -14059,7 +13643,7 @@ document.getElementById("rdOpts").addEventListener("click", function (e) {
   answerReading(i);
 });
 
-/* 弹窗、家长管理、事件绑定 */
+/* 游戏页自己的弹窗与事件绑定。家长管理在独立的 parent.html（js/parent.js） */
 var modal = document.getElementById("wordModal");
 var wordInput = document.getElementById("wordInput");
 var parseInfo = document.getElementById("parseInfo");
@@ -14137,1061 +13721,12 @@ document.getElementById("fillExample").addEventListener("click", function () {
   wordInput.value = "1. apple /ˈæpəl/ n. 苹果\n2. banana n. 香蕉\n3. orange 橙子\n4. school 学校\n🍎 5. fish 鱼\nbook 书\nmilk 牛奶";
   previewParse();
 });
-var parentModal = document.getElementById("parentModal");
-var parentGate = document.getElementById("parentGate");
-var parentPanel = document.getElementById("parentPanel");
-var parentModalTitle = document.getElementById("parentModalTitle");
-var parentPwd = document.getElementById("parentPwd");
-var parentPwd2 = document.getElementById("parentPwd2");
-var gateMsg = document.getElementById("gateMsg");
-var gateTip = document.getElementById("gateTip");
-var parentPwdLabel = document.getElementById("parentPwdLabel");
-var unlockParentBtn = document.getElementById("unlockParentBtn");
-/* 找回密码相关 */
-var parentRecover = document.getElementById("parentRecover");
-var recStep1 = document.getElementById("recStep1");
-var recStep2 = document.getElementById("recStep2");
-var recCodeInput = document.getElementById("recCode");
-var recMsg = document.getElementById("recMsg");
-var recMsg2 = document.getElementById("recMsg2");
-var recNew1 = document.getElementById("recNew1");
-var recNew2 = document.getElementById("recNew2");
-var recCard = document.getElementById("recCard");
-var recCardCode = document.getElementById("recCardCode");
-var recCardTip = document.getElementById("recCardTip");
-var recFallback = document.getElementById("recFallback");
-var recResetWord = document.getElementById("recResetWord");
-var recResetMsg = document.getElementById("recResetMsg");
-var forgotBtn = document.getElementById("forgotBtn");
-var recCardReturn = "gate";
-var rewardRows = document.getElementById("rewardRows");
-function loadRewards() {
-  try {
-    var raw = localStorage.getItem(REWARDS_KEY);
-    if (!raw) return;
-    var arr = JSON.parse(raw);
-    if (Array.isArray(arr) && arr.every(function (r) {
-      return r && typeof r.name === "string" && typeof r.cost === "number";
-    })) {
-      REWARDS = arr;
-      // 定价迁移：只改"还是老默认价"的存档，家长自己改过的价格一律不动
-      // v1 默认 20/40/60/100（按分钟计价，去公园只要 7 分钟）
-      // v2 默认 200/400/600/1200（按 12 分钟 200 星算，比默认目标快 4 倍）
-      var prices = REWARDS.map(function (r) {
-        return r.cost;
-      }).join(",");
-      var migrate = localStorage.getItem(PRICE_KEY) !== "3" && (prices === "20,40,60,100" || prices === "200,400,600,1200");
-      if (migrate) {
-        REWARDS = DEFAULT_REWARDS.slice();
-        localStorage.setItem(REWARDS_KEY, JSON.stringify(REWARDS));
-      }
-      localStorage.setItem(PRICE_KEY, "3");
-    }
-  } catch (e) {
-    // 配置损坏时回退默认
-  }
-}
-function updateParentButton() {
-  var btn = document.getElementById("editRewardsBtn");
-  btn.textContent = parentUnlocked ? "🔓 家长管理中" : "🔒 家长管理";
-  btn.classList.toggle("unlocked", parentUnlocked);
-}
-function refreshParentGate() {
-  var has = hasParentPin();
-  gateTip.textContent = has ? "请输入家长密码，解锁后才能修改积分规则和奖品。" : "首次使用请先设置家长密码，之后只有输入密码才能改积分和奖品。";
-  parentPwdLabel.textContent = has ? "家长密码" : "设置家长密码";
-  parentPwd2.hidden = has;
-  unlockParentBtn.textContent = has ? "🔓 解锁配置" : "✅ 设置并进入";
-  forgotBtn.hidden = !has;
-  parentPwd.value = "";
-  parentPwd2.value = "";
-  gateMsg.textContent = "";
-  document.getElementById("changePwdMsg").textContent = "";
-}
-function showGate() {
-  parentGate.hidden = false;
-  parentPanel.hidden = true;
-  parentRecover.hidden = true;
-  recCard.hidden = true;
-  parentModalTitle.textContent = "🔒 家长管理";
+
+/* 家长管理是独立页面：跳过去，配置改完回来这里刷新就生效 */
+function goParent() {
+  location.href = "parent.html";
 }
 
-/* ---------- 找回密码：找回码 / 兜底重置 ---------- */
-function showRecoverView() {
-  var left = recoveryLockLeft();
-  parentGate.hidden = true;
-  recCard.hidden = true;
-  parentRecover.hidden = false;
-  recStep1.hidden = false;
-  recStep2.hidden = true;
-  recFallback.hidden = true;
-  recCodeInput.value = "";
-  recMsg.textContent = "";
-  recMsg2.textContent = "";
-  recResetWord.value = "";
-  recResetMsg.textContent = "";
-  parentModalTitle.textContent = "🔑 找回家长密码";
-  if (!hasRecoveryCode()) {
-    recMsg.textContent = "这台设备还没生成过找回码，只能用下面的「重置家长模式」。";
-  } else if (left > 0) {
-    recMsg.textContent = "试错次数太多了，" + Math.ceil(left / 60000) + " 分钟后再试。";
-  }
-  setTimeout(function () {
-    try {
-      recCodeInput.focus();
-    } catch (e) {}
-  }, 0);
-}
-function showRecoveryCard(code, from) {
-  recCardReturn = from || "gate";
-  parentGate.hidden = true;
-  parentPanel.hidden = true;
-  parentRecover.hidden = true;
-  recCard.hidden = false;
-  recCardCode.textContent = formatRecoveryCode(code);
-  recCardTip.textContent = from === "panel" ? "新的找回码已生成，旧的立即失效。请抄下来或截图，关掉就看不到了。" : "这串码只在生成时显示一次，请抄在纸上或截图保存。忘记密码时只能靠它，关掉就看不到了。";
-  parentModalTitle.textContent = "🔑 请保存找回码";
-}
-function verifyRecoveryStep() {
-  var left = recoveryLockLeft();
-  if (left > 0) {
-    recMsg.textContent = "试错次数太多了，" + Math.ceil(left / 60000) + " 分钟后再试。";
-    return;
-  }
-  if (!hasRecoveryCode()) {
-    recMsg.textContent = "这台设备没有找回码记录，只能用下面的重置。";
-    return;
-  }
-  var code = normalizeRecoveryCode(recCodeInput.value);
-  if (code.length !== REC_LEN) {
-    recMsg.textContent = "找回码是 8 位（字母 + 数字），中间有没有横杠都行。";
-    recCodeInput.focus();
-    return;
-  }
-  if (!verifyRecoveryCode(code)) {
-    var wait = noteRecoveryFail();
-    recCodeInput.value = "";
-    recMsg.textContent = wait > 0 ? "连错 " + REC_MAX_FAIL + " 次，锁 10 分钟后再试。" : "找回码不对，再看看抄下来的那串。";
-    recCodeInput.focus();
-    return;
-  }
-  clearRecoveryFail();
-  recStep1.hidden = true;
-  recStep2.hidden = false;
-  recNew1.value = "";
-  recNew2.value = "";
-  recMsg2.textContent = "";
-  recNew1.focus();
-}
-function saveRecoveredPin() {
-  var p1 = recNew1.value.trim();
-  var p2 = recNew2.value.trim();
-  if (!isValidPin(p1)) {
-    recMsg2.textContent = "请输入 4-8 位数字密码。";
-    recNew1.focus();
-    return;
-  }
-  if (p1 !== p2) {
-    recMsg2.textContent = "两次输入的密码不一致。";
-    recNew2.focus();
-    return;
-  }
-  try {
-    setParentPin(p1);
-  } catch (e) {
-    recMsg2.textContent = "浏览器不允许保存密码，请检查隐私设置。";
-    return;
-  }
-  parentUnlocked = true;
-  recNew1.value = "";
-  recNew2.value = "";
-  recCodeInput.value = "";
-  showParentPanel();
-  toast("密码已重置，找回码保持不变", "good");
-}
-// 兜底：连找回码也没有，重置家长模式（清密码和配置，孩子的星星不受影响）
-function doResetParentMode() {
-  if (recResetWord.value.trim() !== "重置家长") {
-    recResetMsg.textContent = "请先在下框输入「重置家长」四个字。";
-    recResetWord.focus();
-    return;
-  }
-  var kill = [];
-  try {
-    localStorage.removeItem(PARENT_KEY);
-    localStorage.removeItem(SCORE_KEY);
-    localStorage.removeItem(REWARDS_KEY);
-    localStorage.removeItem(PUSH_KEY);
-    for (var i = 0; i < localStorage.length; i += 1) {
-      var k = localStorage.key(i);
-      if (k && k.indexOf(TASK_KEY) === 0) kill.push(k);
-    }
-    for (var j = 0; j < kill.length; j += 1) localStorage.removeItem(kill[j]);
-  } catch (e) {
-    recResetMsg.textContent = "浏览器不允许修改存储，请检查隐私设置。";
-    return;
-  }
-  SCORE = JSON.parse(JSON.stringify(DEFAULT_SCORE));
-  REWARDS = DEFAULT_REWARDS.slice();
-  PUSH = Object.assign({}, DEFAULT_PUSH);
-  loadTask();
-  state.taskMode = false;
-  state.taskQueue = [];
-  state.taskSkipUsed = [];
-  state.taskFinishedDate = "";
-  save();
-  parentUnlocked = false;
-  taskDirty = false;
-  render();
-  showGate();
-  refreshParentGate();
-  toast("家长模式已重置，请重新设置密码", "good");
-}
-// 数据概览：家长一眼看到孩子攒了多少
-function caughtCount() {
-  var n = 0;
-  for (var k in state.caught) {
-    if (state.caught[k] && state.caught[k].times > 0) n += 1;
-  }
-  return n;
-}
-function fillResetStats() {
-  var set = function (id, text) {
-    var el = document.getElementById(id);
-    if (el) el.textContent = text;
-  };
-  set("rstStatStars", String(state.stars));
-  set("rstStatTotal", String(state.totalEarned));
-  set("rstStatAlbum", caughtCount() + " / " + WORDS.length);
-  if (taskActive()) {
-    var total = taskItems().length;
-    var done = state.taskDone.length;
-    set("rstStatDaily", done + " / " + total + " 题");
-  } else {
-    var goal = SCORE.dailyGoal > 0 ? SCORE.dailyGoal : "-";
-    set("rstStatDaily", state.dailyCount + " / " + goal);
-  }
-  set("rstStatRead", readingDoneCount() + " / " + READING.length);
-  set("rstStatRedeem", String(state.redeems.length));
-}
-// 重置学习数据：保留家长密码、找回码、积分配置、奖品配置和今日任务清单
-function doResetProgress() {
-  var msg = document.getElementById("rstMsg");
-  var word = document.getElementById("rstWord");
-  var boxes = [{
-    id: "rstChkStars",
-    label: "积分"
-  }, {
-    id: "rstChkAlbum",
-    label: "精灵图鉴"
-  }, {
-    id: "rstChkDaily",
-    label: "今日进度"
-  }, {
-    id: "rstChkRead",
-    label: "阅读记录"
-  }, {
-    id: "rstChkRedeem",
-    label: "兑换记录"
-  }, {
-    id: "rstChkWrong",
-    label: "错词排行"
-  }];
-  if (String(word.value || "").trim() !== "重置") {
-    msg.textContent = "请在下面输入「重置」两个字再执行。";
-    word.focus();
-    return;
-  }
-  var picked = [];
-  for (var i = 0; i < boxes.length; i += 1) {
-    if (document.getElementById(boxes[i].id).checked) picked.push(i);
-  }
-  if (!picked.length) {
-    msg.textContent = "先勾选要重置的项目（至少一项）。";
-    return;
-  }
-  if (picked.indexOf(0) >= 0) {
-    state.stars = 0;
-    state.totalEarned = 0;
-  }
-  if (picked.indexOf(1) >= 0) {
-    state.caught = {};
-    state.caughtByBook[state.book] = {};
-    state.combo = 0;
-    state.bestCombo = 0;
-    state.round = 0;
-  }
-  if (picked.indexOf(2) >= 0) {
-    state.dailyCount = 0;
-    state.dailyWords = 0;
-    state.dailySentences = 0;
-    state.dailyRead = 0;
-    state.dailyStars = 0;
-    state.dailyNew = 0;
-    state.dailyBest = 0;
-    state.dailyPushed = "";
-    state.dailyDone = false;
-    state.dailyDate = todayKey();
-    state.taskDone = [];
-    state.taskQueue = [];
-    state.taskSkipUsed = [];
-    state.taskFinishedDate = "";
-    state.taskMode = false;
-    state.combo = 0;
-  }
-  if (picked.indexOf(3) >= 0) {
-    state.readDone = {};
-    state.readRedo = {};
-  }
-  if (picked.indexOf(4) >= 0) state.redeems = [];
-  if (picked.indexOf(5) >= 0) {
-    // 只清"欠账"，图鉴收集和熟练度不动：这两个数不是一回事
-    for (var wk in state.caught) {
-      if (state.caught[wk]) state.caught[wk].misses = 0;
-    }
-  }
-  if (picked.indexOf(1) >= 0) state.caught = state.caughtByBook[state.book] || {};
-  save();
-  word.value = "";
-  for (var j = 0; j < boxes.length; j += 1) document.getElementById(boxes[j].id).checked = false;
-  state.locked = false;
-  render();
-  fillResetStats();
-  var names = picked.map(function (k) {
-    return boxes[k].label;
-  }).join("、");
-  msg.textContent = "已重置：" + names + "。";
-  toast("已重置 " + names, "good");
-}
-function fillRecoveryBox() {
-  var stateEl = document.getElementById("recBoxState");
-  var genBtn = document.getElementById("recGenBtn");
-  if (hasRecoveryCode()) {
-    var at = recoveryCodeAt();
-    var d = at ? new Date(at) : new Date();
-    stateEl.textContent = "已设置（" + (d.getMonth() + 1) + "月" + d.getDate() + "日生成）";
-    stateEl.className = "rec-box-state ok";
-    genBtn.textContent = "重新生成";
-  } else {
-    stateEl.textContent = "还没设置，忘密码就只能重置";
-    stateEl.className = "rec-box-state warn";
-    genBtn.textContent = "生成找回码";
-  }
-}
-function genRecoveryCodeFromPanel() {
-  if (!parentUnlocked) {
-    toast("请先解锁家长模式", "oops");
-    return;
-  }
-  if (hasRecoveryCode() && !window.confirm("重新生成后，旧的找回码立即失效。确定要换一串新的吗？")) return;
-  var code = makeRecoveryCode();
-  if (!setRecoveryCode(code)) {
-    toast("生成失败，请刷新页面再试", "oops");
-    return;
-  }
-  fillRecoveryBox();
-  showRecoveryCard(code, "panel");
-}
-function fillScoreInputs() {
-  document.getElementById("scoreBase").value = SCORE.base;
-  document.getElementById("scoreNew").value = SCORE.newBonus;
-  document.getElementById("scoreHint").value = SCORE.hintPenalty;
-  document.getElementById("scoreWrong").value = SCORE.wrongPenalty;
-  document.getElementById("scoreCombo").checked = !!SCORE.comboBonus;
-}
-function fillDailyInputs() {
-  document.getElementById("scoreDaily").value = SCORE.dailyGoal;
-  document.getElementById("dailyUseWord").checked = !!SCORE.dailyWord;
-  document.getElementById("dailyUseSentence").checked = !!SCORE.dailySentence;
-  document.getElementById("dailyUseReading").checked = SCORE.dailyReading !== false;
-}
-/* 每日任务：家长在词库/句库里勾选具体内容，孩子端只练勾的这些 */
-var taskWordList = document.getElementById("taskWordList");
-var taskSentenceList = document.getElementById("taskSentenceList");
-var taskCountEl = document.getElementById("taskCount");
-// 有没有改了还没保存的勾选，用来提醒家长"点保存才会生效"
-var taskDirty = false;
-function taskEditorStats() {
-  var w = 0;
-  var s = 0;
-  for (var i = 0; i < WORDS.length; i += 1) {
-    if (TASK.words.indexOf(WORDS[i].en) >= 0) w += 1;
-  }
-  for (var j = 0; j < SENTENCES.length; j += 1) {
-    if (TASK.sentences.indexOf(SENTENCES[j].text) >= 0) s += 1;
-  }
-  return {
-    w: w,
-    s: s,
-    total: w + s
-  };
-}
-function updateTaskCount() {
-  var st = taskEditorStats();
-  taskCountEl.textContent = "已选 " + st.w + " 个单词 · " + st.s + " 个句子，共 " + st.total + " 题" + (taskDirty ? " · 还没保存" : "");
-  taskCountEl.classList.toggle("none", st.total === 0);
-  taskCountEl.classList.toggle("dirty", !!taskDirty);
-}
-function toggleTaskWord(en, btn) {
-  var i = TASK.words.indexOf(en);
-  if (i >= 0) {
-    TASK.words.splice(i, 1);
-    btn.classList.remove("on");
-  } else {
-    TASK.words.push(en);
-    btn.classList.add("on");
-  }
-  taskDirty = true;
-  updateTaskCount();
-}
-function toggleTaskSent(text, row) {
-  var i = TASK.sentences.indexOf(text);
-  var on;
-  if (i >= 0) {
-    TASK.sentences.splice(i, 1);
-    on = false;
-  } else {
-    TASK.sentences.push(text);
-    on = true;
-  }
-  row.classList.toggle("on", on);
-  var tick = row.querySelector(".tk");
-  if (tick) tick.textContent = on ? "✓" : "";
-  taskDirty = true;
-  updateTaskCount();
-}
-function renderTaskEditor() {
-  if (!taskWordList || !taskSentenceList) return;
-  // 词库/句库改过之后，清单里已经不存在的内容自动剔除
-  TASK.words = TASK.words.filter(function (en) {
-    return findWordIndex(en) >= 0;
-  });
-  TASK.sentences = TASK.sentences.filter(function (t) {
-    return findSentenceIndex(t) >= 0;
-  });
-  taskWordList.innerHTML = "";
-  WORDS.forEach(function (w) {
-    var btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "task-chip" + (TASK.words.indexOf(w.en) >= 0 ? " on" : "");
-    btn.textContent = w.en + (w.zh ? " " + w.zh : "");
-    btn.title = w.en + (w.zh ? " · " + w.zh : "");
-    btn.addEventListener("click", function () {
-      toggleTaskWord(w.en, btn);
-    });
-    taskWordList.appendChild(btn);
-  });
-  var wordHint = document.getElementById("taskWordHint");
-  if (wordHint) wordHint.textContent = WORDS.length ? "共 " + WORDS.length + " 个，点一下选中" : "这一册还没有单词";
-  taskSentenceList.innerHTML = "";
-  SENTENCES.forEach(function (s) {
-    var on = TASK.sentences.indexOf(s.text) >= 0;
-    var row = document.createElement("button");
-    row.type = "button";
-    row.className = "task-sent" + (on ? " on" : "");
-    var full = s.text.replace("___", s.answer);
-    row.innerHTML = '<span class="tk">' + (on ? "✓" : "") + "</span>" + '<span class="st">' + esc(full) + (s.zh ? "<em>" + esc(s.zh) + "</em>" : "") + "</span>";
-    row.addEventListener("click", function () {
-      toggleTaskSent(s.text, row);
-    });
-    taskSentenceList.appendChild(row);
-  });
-  var sentHint = document.getElementById("taskSentHint");
-  if (sentHint) sentHint.textContent = SENTENCES.length ? "共 " + SENTENCES.length + " 句，点一下选中" : "这一册还没有句子";
-  updateTaskCount();
-}
-// 保存清单后统一收尾：清掉已不在清单里的完成记录，退出任务模式，重渲染孩子端
-function applyTaskChange() {
-  TASK.words = TASK.words.filter(function (en) {
-    return findWordIndex(en) >= 0;
-  });
-  TASK.sentences = TASK.sentences.filter(function (t) {
-    return findSentenceIndex(t) >= 0;
-  });
-  TASK.savedAt = Date.now();
-  persistTask();
-  var keep = [];
-  var items = taskItems();
-  for (var i = 0; i < items.length; i += 1) {
-    if (state.taskDone.indexOf(items[i].key) >= 0) keep.push(items[i].key);
-  }
-  state.taskDone = keep;
-  state.taskMode = false;
-  state.taskQueue = [];
-  state.taskSkipUsed = [];
-  if (!taskActive()) state.taskFinishedDate = "";
-  taskDirty = false;
-  save();
-  render();
-  renderTaskEditor();
-}
-function saveTaskConfig() {
-  if (!parentUnlocked) {
-    toast("请先解锁家长模式", "oops");
-    return;
-  }
-  applyTaskChange();
-  var st = taskEditorStats();
-  if (!st.total) {
-    toast("已清空今日任务，孩子端回到按数量达标", "good");
-  } else {
-    toast("今日任务已保存：" + st.w + " 个单词 + " + st.s + " 个句子，共 " + st.total + " 题", "good");
-  }
-  // 保存后直接关窗，家长一眼就能看到孩子端顶部的新任务
-  lockParent();
-}
-function clearTaskConfig() {
-  if (!parentUnlocked) {
-    toast("请先解锁家长模式", "oops");
-    return;
-  }
-  TASK.words = [];
-  TASK.sentences = [];
-  applyTaskChange();
-  toast("已清空今日任务，回到按数量达标", "good");
-  lockParent();
-}
-function selectAllWords(on) {
-  TASK.words = [];
-  if (on) {
-    for (var i = 0; i < WORDS.length; i += 1) TASK.words.push(WORDS[i].en);
-  }
-  taskDirty = true;
-  renderTaskEditor();
-}
-function selectAllSentences(on) {
-  TASK.sentences = [];
-  if (on) {
-    for (var i = 0; i < SENTENCES.length; i += 1) TASK.sentences.push(SENTENCES[i].text);
-  }
-  taskDirty = true;
-  renderTaskEditor();
-}
-function fillPushInputs() {
-  document.getElementById("pushEnabled").checked = !!PUSH.enabled;
-  document.getElementById("pushChannel").value = PUSH.channel === "pushplus" ? "pushplus" : "serverchan";
-  document.getElementById("pushKey").value = PUSH.key || "";
-}
-/* ---------- 存档导出码：换设备搬家 ---------- */
-var saveCodeOut = document.getElementById("saveCodeOut");
-var saveCodeIn = document.getElementById("saveCodeIn");
-var saveCodeMsg = document.getElementById("saveCodeMsg");
-function setSaveCodeMsg(text, ok) {
-  if (!saveCodeMsg) return;
-  saveCodeMsg.textContent = text || "";
-  saveCodeMsg.className = "gate-msg" + (ok ? " ok" : "");
-}
-function clearSaveCodeBox(meta) {
-  if (saveCodeOut) saveCodeOut.value = "";
-  if (saveCodeIn) saveCodeIn.value = "";
-  setSaveCodeMsg("");
-  var m = document.getElementById("saveCodeMeta");
-  if (m) m.textContent = meta || "";
-}
-function genSaveCode() {
-  if (!parentUnlocked) {
-    toast("请先解锁家长模式", "oops");
-    return;
-  }
-  var code;
-  try {
-    code = exportSaveCode();
-  } catch (e) {
-    setSaveCodeMsg("生成失败，请刷新页面再试。");
-    return;
-  }
-  saveCodeOut.value = code;
-  // 码长了就把框撑高：别让家长在一个两行高的框里对着两千字符发呆
-  try {
-    var lines = Math.ceil(code.length / 52);
-    saveCodeOut.style.height = Math.min(240, 62 + lines * 18) + "px";
-  } catch (e) {/* 忽略 */}
-  var words = 0;
-  for (var k in state.caught) {
-    if (state.caught[k] && state.caught[k].times > 0) words += 1;
-  }
-  document.getElementById("saveCodeMeta").textContent = "码长 " + code.length + " 字符 · 本册收服 " + words + " 个词 · ⭐ " + state.stars + " · 兑换记录 " + state.redeems.length + " 条。这串码只在本机生成，没有上传到任何地方。";
-  // 生成完直接把内容选中，家长按 Ctrl+C 或长按复制都省一步
-  saveCodeOut.focus();
-  saveCodeOut.select();
-  if (saveCodeOut.setSelectionRange) {
-    try {
-      saveCodeOut.setSelectionRange(0, code.length);
-    } catch (e) {/* 部分浏览器对 readonly 这样设置会抛错，忽略 */}
-  }
-  setSaveCodeMsg("已生成。先复制存好，再去新设备粘贴恢复。", true);
-}
-function copySaveCode() {
-  if (!saveCodeOut || !saveCodeOut.value) {
-    toast("先点「生成导出码」", "oops");
-    return;
-  }
-  var ok = copyText(saveCodeOut.value);
-  toast(ok ? "导出码已复制，存到微信收藏或备忘录里" : "复制没成功，长按输入框手动复制", ok ? "good" : "oops");
-}
-function doApplySaveCode() {
-  if (!parentUnlocked) {
-    toast("请先解锁家长模式", "oops");
-    return;
-  }
-  var res = readSaveCode(saveCodeIn ? saveCodeIn.value : "");
-  if (!res.ok) {
-    setSaveCodeMsg(res.msg);
-    return;
-  }
-  var sum = saveCodeSummary(res.data);
-  var ok = window.confirm("这串码里装着：\n⭐ " + sum.stars + " 星\n🐾 收服 " + sum.words + " 个词（" + sum.books + " 册）\n📖 读完 " + sum.read + " 篇\n🎁 兑换记录 " + sum.redeems + " 条\n\n恢复会覆盖这台设备现在的学习进度（家长密码和各项配置不动）。确定恢复吗？");
-  if (!ok) return;
-  try {
-    applySaveData(res.data);
-  } catch (e) {
-    setSaveCodeMsg("恢复失败：浏览器不允许写入本地存储，请检查隐私设置。");
-    return;
-  }
-  state.locked = false;
-  render();
-  fillResetStats();
-  setSaveCodeMsg("✅ 已恢复：⭐ " + res.data.stars + " · 收服 " + sum.words + " 个词 · 读完 " + sum.read + " 篇", true);
-  toast("存档已恢复", "good");
-}
-
-/* ---------- 家长管理面板：一次把所有分区填好 ---------- */
-function renderRewardRowsForEdit() {
-  rewardRows.innerHTML = "";
-  REWARDS.forEach(addRewardRow);
-  if (!REWARDS.length) addRewardRow({
-    icon: "🎁",
-    name: "",
-    cost: 10
-  });
-}
-function showParentPanel() {
-  parentGate.hidden = true;
-  parentRecover.hidden = true;
-  recCard.hidden = true;
-  parentPanel.hidden = false;
-  parentModalTitle.textContent = "🔓 家长管理（已解锁）";
-  fillScoreInputs();
-  fillDailyInputs();
-  renderTaskEditor();
-  fillPushInputs();
-  fillRecoveryBox();
-  fillResetStats();
-  clearSaveCodeBox("导出码在本机生成，只有点了「恢复」才会覆盖进度。");
-  if (typeof acctPaint === "function") acctPaint();
-  renderRewardRowsForEdit();
-  updateParentButton();
-}
-function openParentModal() {
-  if (parentUnlocked) {
-    showParentPanel();
-  } else {
-    refreshParentGate();
-    showGate();
-  }
-  parentModal.hidden = false;
-  setTimeout(function () {
-    return parentPwd.focus();
-  }, 0);
-}
-function unlockParent() {
-  var pin = parentPwd.value.trim();
-  if (!isValidPin(pin)) {
-    gateMsg.textContent = "请输入 4-8 位数字密码。";
-    parentPwd.focus();
-    return;
-  }
-  if (!hasParentPin()) {
-    if (pin !== parentPwd2.value.trim()) {
-      gateMsg.textContent = "两次输入的密码不一致。";
-      parentPwd2.focus();
-      return;
-    }
-    try {
-      setParentPin(pin);
-    } catch (e) {
-      gateMsg.textContent = "浏览器不允许保存密码，请检查隐私设置。";
-      return;
-    }
-    parentUnlocked = true;
-    parentPwd.value = "";
-    parentPwd2.value = "";
-    // 首次设密码顺手生成找回码，逼家长当场抄下来，免得以后忘了没法救
-    var freshCode = makeRecoveryCode();
-    var codeOk = false;
-    try {
-      codeOk = setRecoveryCode(freshCode);
-    } catch (e2) {
-      codeOk = false;
-    }
-    if (codeOk) {
-      showRecoveryCard(freshCode, "gate");
-      toast("家长密码已设置，先把找回码记下来", "good");
-    } else {
-      showParentPanel();
-      toast("家长密码已设置，已进入家长模式", "good");
-    }
-    return;
-  }
-  if (!verifyParentPin(pin)) {
-    gateMsg.textContent = "密码不对，再试一次。";
-    parentPwd.value = "";
-    parentPwd.focus();
-    return;
-  }
-  parentUnlocked = true;
-  parentPwd.value = "";
-  gateMsg.textContent = "";
-  showParentPanel();
-  toast("已解锁积分和奖品配置", "good");
-}
-function lockParent() {
-  var unsavedTask = taskDirty;
-  parentUnlocked = false;
-  parentModal.hidden = true;
-  parentRecover.hidden = true;
-  recCard.hidden = true;
-  recFallback.hidden = true;
-  parentPwd.value = "";
-  parentPwd2.value = "";
-  gateMsg.textContent = "";
-  if (recCodeInput) recCodeInput.value = "";
-  if (recResetWord) recResetWord.value = "";
-  if (recResetMsg) recResetMsg.textContent = "";
-  document.getElementById("oldParentPwd").value = "";
-  document.getElementById("newParentPwd1").value = "";
-  document.getElementById("newParentPwd2").value = "";
-  document.getElementById("changePwdMsg").textContent = "";
-  updateParentButton();
-  // 勾了没保存就关窗：以落盘的清单为准回滚，避免"看着改了、刷新又变回去"
-  if (unsavedTask) {
-    loadTask();
-    taskDirty = false;
-  }
-  // 关窗后孩子端立刻按最新配置重绘，顶部任务条/进度必须马上跟上
-  try {
-    render();
-  } catch (e) {
-    // 当前题目已失效时也不能卡住配置生效
-  }
-  if (unsavedTask) toast("任务勾选还没点「保存今日任务」，已还原成上次的清单", "oops");
-}
-function saveScoreConfig() {
-  if (!parentUnlocked) {
-    toast("请先解锁家长模式", "oops");
-    return;
-  }
-  // 只改积分字段，每日目标和推送设置各自独立保存，互不覆盖
-  SCORE.base = clampInt(document.getElementById("scoreBase").value, 1, 10, DEFAULT_SCORE.base);
-  SCORE.newBonus = clampInt(document.getElementById("scoreNew").value, 0, 5, DEFAULT_SCORE.newBonus);
-  SCORE.hintPenalty = clampInt(document.getElementById("scoreHint").value, 0, 5, DEFAULT_SCORE.hintPenalty);
-  SCORE.wrongPenalty = clampInt(document.getElementById("scoreWrong").value, 0, 5, DEFAULT_SCORE.wrongPenalty);
-  SCORE.comboBonus = document.getElementById("scoreCombo").checked;
-  persistScore();
-  render(); // 计分规则可能影响连击显示，顺手重渲染一次
-  fillScoreInputs();
-  toast("积分规则已保存，立即生效", "good");
-  lockParent();
-}
-function resetScoreConfig() {
-  if (!parentUnlocked) {
-    toast("请先解锁家长模式", "oops");
-    return;
-  }
-  SCORE.base = DEFAULT_SCORE.base;
-  SCORE.newBonus = DEFAULT_SCORE.newBonus;
-  SCORE.hintPenalty = DEFAULT_SCORE.hintPenalty;
-  SCORE.wrongPenalty = DEFAULT_SCORE.wrongPenalty;
-  SCORE.comboBonus = DEFAULT_SCORE.comboBonus;
-  persistScore();
-  fillScoreInputs();
-  render();
-  toast("已恢复默认积分规则（每日目标不受影响）", "good");
-}
-function saveDailyConfig() {
-  if (!parentUnlocked) {
-    toast("请先解锁家长模式", "oops");
-    return;
-  }
-  var useWord = document.getElementById("dailyUseWord").checked;
-  var useSentence = document.getElementById("dailyUseSentence").checked;
-  var useReading = document.getElementById("dailyUseReading").checked;
-  if (!useWord && !useSentence && !useReading) {
-    toast("至少勾一种题型，否则每天的目标永远完成不了", "oops");
-    return;
-  }
-  if (useSentence && !useWord && !SENTENCES.length) {
-    toast("这一册还没有句子，先加几句或把单词也勾上", "oops");
-    return;
-  }
-  SCORE.dailyWord = useWord;
-  SCORE.dailySentence = useSentence;
-  SCORE.dailyReading = useReading;
-  SCORE.dailyGoal = clampInt(document.getElementById("scoreDaily").value, 3, 40, DEFAULT_SCORE.dailyGoal);
-  persistScore();
-  fillDailyInputs();
-  render(); // 右上角进度要立刻跟着变
-  toast(taskActive() ? "数量目标已保存（有任务清单时以清单为准）" : "数量目标已保存：" + dailyScopeText() + "，每天 " + SCORE.dailyGoal + " 个", "good");
-  lockParent();
-}
-function savePushConfig() {
-  if (!parentUnlocked) {
-    toast("请先解锁家长模式", "oops");
-    return;
-  }
-  var enabled = document.getElementById("pushEnabled").checked;
-  var key = document.getElementById("pushKey").value.trim();
-  if (enabled && !key) {
-    toast("开启推送需要先填密钥", "oops");
-    document.getElementById("pushKey").focus();
-    return;
-  }
-  PUSH.enabled = enabled;
-  PUSH.channel = document.getElementById("pushChannel").value === "pushplus" ? "pushplus" : "serverchan";
-  PUSH.key = key;
-  savePush();
-  fillPushInputs();
-  toast(enabled ? "已开启：完成目标后自动推送到微信" : "已关闭自动推送", "good");
-  lockParent();
-}
-function testPush() {
-  if (!parentUnlocked) {
-    toast("请先解锁家长模式", "oops");
-    return;
-  }
-  var key = document.getElementById("pushKey").value.trim();
-  if (!key) {
-    toast("先填密钥再测试", "oops");
-    document.getElementById("pushKey").focus();
-    return;
-  }
-  var btn = document.getElementById("testPushBtn");
-  btn.disabled = true;
-  btn.textContent = "发送中…";
-  var cfg = {
-    channel: document.getElementById("pushChannel").value === "pushplus" ? "pushplus" : "serverchan",
-    key: key
-  };
-  sendPush("🎯 单词猎手 · 测试消息", "这是一条测试消息。孩子完成每日目标时，成绩会以这个格式发到你的微信。", function (ok, info) {
-    btn.disabled = false;
-    btn.textContent = "发送测试消息";
-    toast(ok ? "请求已发出，去微信「服务通知」看看收到没有" : "发送失败：" + info, ok ? "good" : "oops");
-  }, cfg);
-}
-function addRewardRow(r) {
-  var row = document.createElement("div");
-  row.className = "edit-row";
-  row.innerHTML = '<input class="f-emoji" maxlength="4" title="图标" value="' + esc(r.icon || "🎁") + '">' + '<input class="f-name" maxlength="24" placeholder="奖励名称，如：看一集动画片" value="' + esc(r.name) + '">' + '<input class="f-cost" type="number" min="1" max="99999" title="需要多少星" value="' + (r.cost || 10) + '">' + '<button class="del" title="删除这一行">✕</button>';
-  row.querySelector(".del").addEventListener("click", function () {
-    return row.remove();
-  });
-  rewardRows.appendChild(row);
-}
-function saveRewards() {
-  if (!parentUnlocked) {
-    toast("请先解锁家长模式", "oops");
-    return;
-  }
-  var next = [];
-  Array.from(rewardRows.children).forEach(function (row) {
-    var inputs = row.querySelectorAll("input");
-    var name = inputs[1].value.trim();
-    var cost = Math.max(1, Math.min(99999, parseInt(inputs[2].value, 10) || 10));
-    if (name) next.push({
-      icon: inputs[0].value.trim() || "🎁",
-      name: name,
-      cost: cost
-    });
-  });
-  REWARDS = next;
-  try {
-    localStorage.setItem(REWARDS_KEY, JSON.stringify(REWARDS));
-  } catch (e) {
-    // 存储不可用时本次仍可用
-  }
-  renderRewards();
-  toast("已保存 " + REWARDS.length + " 个奖品", "good");
-  lockParent();
-}
-function resetRewards() {
-  if (!parentUnlocked) {
-    toast("请先解锁家长模式", "oops");
-    return;
-  }
-  REWARDS = DEFAULT_REWARDS.slice();
-  try {
-    localStorage.removeItem(REWARDS_KEY);
-  } catch (e) {/* 忽略 */}
-  renderRewardRowsForEdit();
-  renderRewards();
-  toast("已恢复默认奖品", "good");
-}
-function changeParentPin() {
-  if (!parentUnlocked) {
-    toast("请先解锁家长模式", "oops");
-    return;
-  }
-  var msg = document.getElementById("changePwdMsg");
-  var oldPin = document.getElementById("oldParentPwd").value.trim();
-  var nextPin = document.getElementById("newParentPwd1").value.trim();
-  var confirmPin = document.getElementById("newParentPwd2").value.trim();
-  if (!verifyParentPin(oldPin)) {
-    msg.textContent = "当前密码不对。";
-    return;
-  }
-  if (!isValidPin(nextPin)) {
-    msg.textContent = "新密码需要 4-8 位数字。";
-    return;
-  }
-  if (nextPin !== confirmPin) {
-    msg.textContent = "两次新密码不一致。";
-    return;
-  }
-  try {
-    setParentPin(nextPin);
-  } catch (e) {
-    msg.textContent = "浏览器不允许保存密码，请检查隐私设置。";
-    return;
-  }
-  document.getElementById("oldParentPwd").value = "";
-  document.getElementById("newParentPwd1").value = "";
-  document.getElementById("newParentPwd2").value = "";
-  msg.textContent = "";
-  toast("家长密码已修改", "good");
-  lockParent();
-}
-document.getElementById("editRewardsBtn").addEventListener("click", openParentModal);
-document.getElementById("closeParentModal").addEventListener("click", lockParent);
-document.getElementById("closeParentBottom").addEventListener("click", lockParent);
-parentModal.addEventListener("click", function (e) {
-  if (e.target === parentModal) lockParent();
-});
-document.getElementById("lockParentBtn").addEventListener("click", lockParent);
-document.getElementById("unlockParentBtn").addEventListener("click", unlockParent);
-/* 找回密码入口与流程 */
-forgotBtn.addEventListener("click", showRecoverView);
-document.getElementById("recBackBtn").addEventListener("click", function () {
-  showGate();
-  refreshParentGate();
-});
-document.getElementById("recVerifyBtn").addEventListener("click", verifyRecoveryStep);
-document.getElementById("recSaveBtn").addEventListener("click", saveRecoveredPin);
-document.getElementById("recFallbackBtn").addEventListener("click", function () {
-  recFallback.hidden = !recFallback.hidden;
-  if (!recFallback.hidden) recResetWord.focus();
-});
-document.getElementById("recResetBtn").addEventListener("click", doResetParentMode);
-document.getElementById("recGenBtn").addEventListener("click", genRecoveryCodeFromPanel);
-document.getElementById("recCardCopy").addEventListener("click", function () {
-  if (copyText(recCardCode.textContent)) toast("找回码已复制，粘贴到备忘录里存好", "good");else toast("复制失败，请长按文字手动抄下", "oops");
-});
-document.getElementById("recCardDone").addEventListener("click", function () {
-  recCard.hidden = true;
-  if (recCardReturn === "panel" && parentUnlocked) {
-    parentPanel.hidden = false;
-    parentModalTitle.textContent = "🔓 家长管理（已解锁）";
-    fillRecoveryBox();
-    return;
-  }
-  if (parentUnlocked) {
-    showParentPanel();
-  } else {
-    showGate();
-    refreshParentGate();
-  }
-});
-[recCodeInput, recResetWord].forEach(function (input) {
-  input.addEventListener("keydown", function (e) {
-    if (e.key !== "Enter") return;
-    if (input === recCodeInput) verifyRecoveryStep();else doResetParentMode();
-  });
-});
-[recNew1, recNew2].forEach(function (input) {
-  input.addEventListener("keydown", function (e) {
-    if (e.key === "Enter") saveRecoveredPin();
-  });
-});
-[parentPwd, parentPwd2].forEach(function (input) {
-  input.addEventListener("keydown", function (e) {
-    if (e.key === "Enter") unlockParent();
-  });
-});
-document.getElementById("saveScoreBtn").addEventListener("click", saveScoreConfig);
-document.getElementById("resetScoreBtn").addEventListener("click", resetScoreConfig);
-document.getElementById("saveDailyBtn").addEventListener("click", saveDailyConfig);
-document.getElementById("saveTaskBtn").addEventListener("click", saveTaskConfig);
-document.getElementById("clearTaskBtn").addEventListener("click", clearTaskConfig);
-document.getElementById("taskAllWords").addEventListener("click", function () {
-  return selectAllWords(true);
-});
-document.getElementById("taskNoWords").addEventListener("click", function () {
-  return selectAllWords(false);
-});
-document.getElementById("taskAllSents").addEventListener("click", function () {
-  return selectAllSentences(true);
-});
-document.getElementById("taskNoSents").addEventListener("click", function () {
-  return selectAllSentences(false);
-});
-document.getElementById("savePushBtn").addEventListener("click", savePushConfig);
-document.getElementById("testPushBtn").addEventListener("click", testPush);
-document.getElementById("addRewardRow").addEventListener("click", function () {
-  return addRewardRow({
-    icon: "🎁",
-    name: "",
-    cost: 10
-  });
-});
-document.getElementById("saveRewards").addEventListener("click", saveRewards);
-document.getElementById("resetRewards").addEventListener("click", resetRewards);
-document.getElementById("changePwdBtn").addEventListener("click", changeParentPin);
-document.getElementById("rstBtn").addEventListener("click", doResetProgress);
-document.getElementById("saveCodeGen").addEventListener("click", genSaveCode);
-document.getElementById("saveCodeCopy").addEventListener("click", copySaveCode);
-document.getElementById("saveCodeApply").addEventListener("click", doApplySaveCode);
-
-/* ---------- 账号：登录 / 注册 / 立即同步 / 退出 ---------- */
-(function () {
-  var tabLogin = document.getElementById("acctTabLogin");
-  var tabReg = document.getElementById("acctTabReg");
-  var btnSubmit = document.getElementById("acctSubmit");
-  var btnSync = document.getElementById("acctSyncNow");
-  var btnOut = document.getElementById("acctLogout");
-  var pwdInput = document.getElementById("acctPwd");
-
-  if (tabLogin) tabLogin.addEventListener("click", function () {
-    acctSetMode("login");
-  });
-  if (tabReg) tabReg.addEventListener("click", function () {
-    acctSetMode("register");
-  });
-  if (btnSubmit) btnSubmit.addEventListener("click", acctSubmit);
-
-  // 在输入框里按回车就当点了登录，孩子和家长都不用去找按钮
-  var fields = [document.getElementById("acctUser"), pwdInput];
-  for (var i = 0; i < fields.length; i += 1) {
-    if (!fields[i]) continue;
-    fields[i].addEventListener("keydown", function (e) {
-      if (e.key === "Enter" || e.keyCode === 13) {
-        e.preventDefault();
-        acctSubmit();
-      }
-    });
-  }
-
-  if (btnSync) btnSync.addEventListener("click", function () {
-    if (!ACCT.token) {
-      toast("还没登录，先登录再同步", "oops");
-      return;
-    }
-    acctPush(true);
-  });
-
-  if (btnOut) btnOut.addEventListener("click", function () {
-    if (!window.confirm("退出后要重新登录才能继续玩，进度已经存在账号里。\n确定退出吗？")) return;
-    acctLogout();
-  });
-})();
 var sentenceModal = document.getElementById("sentenceModal");
 var sentenceInput = document.getElementById("sentenceInput");
 var sentenceParseInfo = document.getElementById("sentenceParseInfo");
@@ -15304,7 +13839,7 @@ document.getElementById("modeBar").addEventListener("click", function (e) {
   toast("已切换：" + (modeNames[state.mode] || "") + (notCounted ? "（这个题型不计入今日目标）" : ""));
 });
 document.addEventListener("keydown", function (e) {
-  if (!modal.hidden || !parentModal.hidden || !sentenceModal.hidden) return;
+  if (!modal.hidden || !sentenceModal.hidden) return;
   if (state.locked) return;
   if (state.mode === "reading") return; // 阅读关靠点选项，键盘不接管
   if (state.stage === "recognize") return; // 认读关也只能点选项，别让键盘先把字母点进去
@@ -15340,7 +13875,6 @@ loadSfx();
 loadScore();
 loadRewards();
 loadPush();
-updateParentButton();
 try {
   var savedMode = localStorage.getItem(MODE_KEY);
   if (savedMode === "word" || savedMode === "listen" || savedMode === "sentence" || savedMode === "mixed" || savedMode === "reading") state.mode = savedMode;
