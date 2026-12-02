@@ -104,6 +104,13 @@ function battleNorm(str) {
 function battleSetScene(conf) {
   var field = battleEl("battleField");
   field.className = "battle-field theme-" + conf.theme;
+  var scenery = battleEl("battleScenery");
+  if (scenery && typeof BATTLE_ART !== "undefined" && BATTLE_ART.scenery[conf.theme]) {
+    var svg = BATTLE_ART.scenery[conf.theme];
+    scenery.style.backgroundImage = "url(\"data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg) + "\")";
+  } else if (scenery) {
+    scenery.style.backgroundImage = "";
+  }
   var deco = battleEl("battleDeco");
   deco.innerHTML = "";
   for (var i = 0; i < conf.deco.length; i += 1) {
@@ -112,6 +119,14 @@ function battleSetScene(conf) {
     span.textContent = conf.deco[i];
     deco.appendChild(span);
   }
+}
+/* 把 SVG 角色画进战场。enemyKey 由关卡序号决定，复仇轮固定用 revenge。 */
+function battleRenderArt(enemyKey) {
+  if (typeof BATTLE_ART === "undefined") return;
+  var hero = battleEl("battleHero").querySelector(".fighter-sprite");
+  var enemy = battleEl("battleEnemy").querySelector(".fighter-sprite");
+  if (hero) hero.innerHTML = BATTLE_ART.svg("hero");
+  if (enemy) enemy.innerHTML = BATTLE_ART.svg(enemyKey || "slime");
 }
 function battleRenderStagePicker() {
   var box = battleEl("battleStagePicker");
@@ -166,10 +181,10 @@ function battleStart() {
   BATTLE.spellHinted = false;
   battleShowLayer();
   battleSetScene(conf);
+  battleRenderArt(typeof BATTLE_ART !== "undefined" ? BATTLE_ART.enemyKey(BATTLE.stage) : "slime");
   battleEl("battleStageTitle").textContent = "第 " + BATTLE.stage + " 关 · " + conf.name;
   battleEl("battleStageSub").textContent = "「" + conf.skill + "」" + conf.tip;
   battleEl("enemyName").textContent = BATTLE.enemyName;
-  battleEl("enemySprite").textContent = BATTLE.enemySprite;
   battleRenderStagePicker();
   battleRenderHud();
   battleNextQuestion();
@@ -197,6 +212,7 @@ function battleSetupRevenge() {
   BATTLE.qType = "choice";
   BATTLE.spellHinted = false;
   battleSetScene({ theme: "revenge", deco: ["⚡", "👾", "⭐"] });
+  battleRenderArt("revenge");
   BATTLE.enemyMax = BATTLE.revenge.length;
   BATTLE.enemyHp = BATTLE.enemyMax;
   BATTLE.enemyName = "错词复仇怪";
@@ -204,7 +220,6 @@ function battleSetupRevenge() {
   battleEl("battleStageTitle").textContent = "复仇轮 · 把错词打回来";
   battleEl("battleStageSub").textContent = "这些词刚才答错啦，现在再认一次";
   battleEl("enemyName").textContent = BATTLE.enemyName;
-  battleEl("enemySprite").textContent = BATTLE.enemySprite;
   battleRenderHud();
   battleNextQuestion();
 }
@@ -370,18 +385,28 @@ function battleMarkWrong() {
   renderWrongRank();
   return lost;
 }
+function battleMood(target, mood) {
+  var svg = target && target.querySelector(".art-svg");
+  if (!svg) return;
+  svg.classList.remove("mood-attack", "mood-hurt");
+  if (mood) svg.classList.add("mood-" + mood);
+}
 function battleAnimate(actor, cls, text) {
   var target = actor === "hero" ? battleEl("battleHero") : battleEl("battleEnemy");
   target.classList.remove(cls);
   void target.offsetWidth;
   target.classList.add(cls);
+  battleMood(target, "attack");
   var other = actor === "hero" ? battleEl("battleEnemy") : battleEl("battleHero");
   other.classList.remove("hit");
   void other.offsetWidth;
   other.classList.add("hit");
+  battleMood(other, "hurt");
   setTimeout(function () {
     target.classList.remove(cls);
     other.classList.remove("hit");
+    battleMood(target, "");
+    battleMood(other, "");
   }, 520);
   var float = battleEl("battleFloat");
   float.textContent = text;

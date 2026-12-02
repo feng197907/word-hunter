@@ -1232,3 +1232,68 @@
   /* 战斗：卡片在视口内垂直居中，上下留白均分；战场保持原比例不被拉伸 */
   .battle-layer { display: flex; }
   .battle-shell { min-height: auto; margin: auto; }
+
+  /* ===== 战斗美术升级：SVG 角色 + 多层场景 ===== */
+  /* 场景层：SVG 剪影覆盖在渐变天空之上，云/植被/星光有独立层次 */
+  .battle-scenery {
+    position: absolute; inset: 0; z-index: 0; pointer-events: none;
+    background-repeat: no-repeat; background-position: center bottom;
+    background-size: 100% 100%;
+    transition: background-image .35s var(--ease-out);
+  }
+  .battle-deco { z-index: 1; }
+  .battle-sky { z-index: 0; opacity: .85; }
+  .battle-hill { z-index: 0; }
+  .battle-ground { z-index: 1; }
+  .fighter { z-index: 3; }
+
+  /* 角色 SVG 容器：替换原 emoji 的 font-size 渲染 */
+  .fighter-sprite {
+    width: 136px; height: 136px; margin: 8px auto 0;
+    font-size: 0; line-height: 0;
+    filter: drop-shadow(0 8px 6px rgba(27,36,64,.24));
+  }
+  .enemy .fighter-sprite { width: 128px; height: 128px; }
+  .art-svg { display: block; width: 100%; height: 100%; overflow: visible; }
+  .art-svg .art-shadow { transition: rx .3s var(--ease-out), opacity .3s var(--ease-out); }
+
+  /* 待机呼吸：整体轻微上下浮动，敌人略有差异 */
+  .hero .art-svg { animation: art-breathe-hero 3.2s ease-in-out infinite; transform-origin: 50% 100%; }
+  .enemy .art-svg { animation: art-breathe-enemy 3.8s ease-in-out infinite; transform-origin: 50% 100%; }
+  @keyframes art-breathe-hero { 0%,100%{transform:translateY(0) scale(1)} 50%{transform:translateY(-3px) scale(1.015)} }
+  @keyframes art-breathe-enemy { 0%,100%{transform:translateY(0) scale(1) rotate(0)} 50%{transform:translateY(-4px) scale(1.02) rotate(1deg)} }
+
+  /* 攻击姿势：前臂/翅膀/火焰动起来 */
+  .hero.attack .art-arm-front { animation: art-swing-front .48s var(--ease-out); transform-origin: 76px 62px; }
+  .hero.attack .art-weapon { animation: art-bow .48s var(--ease-out); transform-origin: 96px 70px; }
+  .hero.attack .art-eye { transform: scaleY(.55); transform-origin: center; }
+  .enemy.attack .art-wing { animation: art-flap .24s ease-in-out 2; transform-origin: 60px 60px; }
+  .enemy.attack .art-flame { animation: art-flame-pulse .3s ease-in-out 2; transform-origin: 76px 78px; }
+  @keyframes art-swing-front { 0%,100%{transform:rotate(0)} 45%{transform:rotate(-48deg)} 65%{transform:rotate(18deg)} }
+  @keyframes art-bow { 0%,100%{transform:scaleX(1)} 45%{transform:scaleX(.78) rotate(-8deg)} }
+  @keyframes art-flap { 0%,100%{transform:scaleX(1)} 50%{transform:scaleX(.72) rotate(-8deg)} }
+  @keyframes art-flame-pulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.3) translateY(-3px)} }
+
+  /* 受击姿势：整体抖动 + 表情切换 */
+  .fighter.hit .art-body { animation: art-body-shake .42s var(--ease-out); transform-origin: 50% 80%; }
+  @keyframes art-body-shake { 0%,100%{transform:translateX(0) rotate(0)} 25%{transform:translateX(-4px) rotate(-5deg)} 55%{transform:translateX(4px) rotate(4deg)} 80%{transform:translateX(-2px)} }
+  .art-svg .art-mouth-hurt, .art-svg .art-eye-hurt { display: none; }
+  .art-svg.mood-hurt .art-mouth-normal { display: none; }
+  .art-svg.mood-hurt .art-mouth-hurt { display: inline; }
+  .art-svg.mood-hurt .art-eye { transform: scaleY(.4); }
+  .art-svg.mood-attack .art-mouth-normal { d: path("M-6 2 Q0 10 6 2"); }
+  .art-svg.mood-attack .art-spark { animation: art-sparkle .5s ease-in-out; }
+  @keyframes art-sparkle { 0%,100%{transform:scale(1);opacity:1} 50%{transform:scale(1.5);opacity:.4} }
+
+  /* 果冻/史莱姆/复仇怪的弹性跳动 */
+  .art-svg .art-bounce { transform-origin: 50% 96px; animation: art-jelly 2.8s ease-in-out infinite; }
+  @keyframes art-jelly { 0%,100%{transform:scaleX(1) scaleY(1)} 50%{transform:scaleX(1.04) scaleY(.96)} }
+  .art-svg .art-float { animation: art-hover 3.4s ease-in-out infinite; }
+  @keyframes art-hover { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-6px)} }
+
+  /* 手机端：角色缩小到适配 260px 战场 */
+  @media (max-width: 560px) {
+    .fighter-sprite { width: 96px; height: 96px; }
+    .enemy .fighter-sprite { width: 92px; height: 92px; }
+    .battle-scenery { background-size: 100% 100%; }
+  }
