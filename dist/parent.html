@@ -1223,6 +1223,26 @@
     .result-actions button { font-size: 15px; }
   }
 
+  /* ===== 布局走查补强 =====
+     1) 家长页是独立页，上一轮可读性增强只覆盖了游戏页，这里补齐；
+     2) 阅读生词表仍是 12px，与已放大到 17px 的正文不统一；
+     3) 战斗答题区没有吸收 shell 的剩余高度，留白全堆在选项下方。 */
+  @media (max-width: 540px) {
+    .modal-tip { font-size: 14px; }
+    .gate-field label, .rec-box-label, .score-grid label { font-size: 14px; }
+    .modal-note { font-size: 14px; line-height: 1.7; }
+    .gate-msg { font-size: 14px; }
+    .gate-link, .gate-link-warn { font-size: 14px; }
+    .pp-back, .pp-lock { font-size: 14px; }
+    .modal-actions button { font-size: 15px; }
+    .pp-hint { font-size: 14px; }
+    .rd-word { font-size: 15px; }
+    .rd-level, .rd-count, .rd-qnum { font-size: 14px; }
+  }
+  /* 战斗：卡片在视口内垂直居中，上下留白均分；战场保持原比例不被拉伸 */
+  .battle-layer { display: flex; }
+  .battle-shell { min-height: auto; margin: auto; }
+
 </style>
 </head>
 <body class="pp-body">
