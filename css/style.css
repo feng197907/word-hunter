@@ -623,8 +623,7 @@
     #editWordsBtn { margin-left: 0; padding-left: 0; border-left: none; }
     #editWordsBtn::before { content: "📝"; }
     #editSentencesBtn::before { content: "✏️"; }
-    #editRewardsBtn::before { content: "🔒"; }
-    #editRewardsBtn.unlocked::before { content: "🔓"; }
+    #parentLink::before { content: "🔒"; }
     .pill.combo, .pill.streak { font-size: 0; gap: 4px; }
     .pill.streak::before { content: "📆"; font-size: 17px; line-height: 1; }
     #streakCount { font-size: 18px; font-weight: 800; }
