@@ -8029,6 +8029,37 @@ function acctFlush() {
 
 /* ---------- 闸门 ---------- */
 
+/* 登录闸门上的按钮/回车绑定归账号模块自己管。
+   以前挂在 ui.js 里，家长管理拆成独立页面时被连带删掉过一次，
+   结果「登录」点了没反应、Network 里连请求都没有。 */
+function acctBindGate() {
+  if (ACCT.bound) return;
+  ACCT.bound = true;
+  var loginTab = document.getElementById("acctTabLogin");
+  var regTab = document.getElementById("acctTabReg");
+  var submitBtn = document.getElementById("acctSubmit");
+  if (loginTab) loginTab.addEventListener("click", function () {
+    acctSetMode("login");
+  });
+  if (regTab) regTab.addEventListener("click", function () {
+    acctSetMode("register");
+  });
+  if (submitBtn) submitBtn.addEventListener("click", function () {
+    acctSubmit();
+  });
+  var ids = ["acctUser", "acctPwd"];
+  for (var i = 0; i < ids.length; i += 1) {
+    var el = document.getElementById(ids[i]);
+    if (!el) continue;
+    el.addEventListener("keydown", function (e) {
+      if (e.key === "Enter" || e.keyCode === 13) {
+        e.preventDefault();
+        acctSubmit();
+      }
+    });
+  }
+}
+
 function acctShowGate(mode) {
   ACCT.mode = mode === "register" ? "register" : "login";
   var gate = document.getElementById("acctGate");
@@ -8099,6 +8130,7 @@ function acctPaint() {
 
 function acctBoot() {
   acctLoad();
+  acctBindGate();
   if (!acctHttp()) {
     // 双击本地文件打开：没有服务器，登录不可用，直接放行让孩子能玩
     acctHideGate();
