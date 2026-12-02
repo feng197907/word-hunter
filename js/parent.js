@@ -411,6 +411,7 @@ function fillResetStats() {
     var goal = SCORE.dailyGoal > 0 ? SCORE.dailyGoal : "-";
     set("rstStatDaily", state.dailyCount + " / " + goal);
   }
+  set("rstStatStreak", (state.streak || 0) + " / " + (state.bestStreak || 0));
   set("rstStatRead", readDoneCount() + " 篇");
   set("rstStatRedeem", String(state.redeems.length));
 }
@@ -427,6 +428,9 @@ function doResetProgress() {
   }, {
     id: "rstChkDaily",
     label: "今日进度"
+  }, {
+    id: "rstChkStreak",
+    label: "连续天数"
   }, {
     id: "rstChkRead",
     label: "阅读记录"
@@ -480,11 +484,17 @@ function doResetProgress() {
     state.combo = 0;
   }
   if (picked.indexOf(3) >= 0) {
+    // 顶部 📆 连续打卡：当前、最长、当天标记一起清，孩子页刷新后归零
+    state.streak = 0;
+    state.bestStreak = 0;
+    state.streakDate = "";
+  }
+  if (picked.indexOf(4) >= 0) {
     state.readDone = {};
     state.readRedo = {};
   }
-  if (picked.indexOf(4) >= 0) state.redeems = [];
-  if (picked.indexOf(5) >= 0) {
+  if (picked.indexOf(5) >= 0) state.redeems = [];
+  if (picked.indexOf(6) >= 0) {
     // 只清"欠账"，图鉴收集和熟练度不动：这两个数不是一回事
     for (var wk in state.caught) {
       if (state.caught[wk]) state.caught[wk].misses = 0;

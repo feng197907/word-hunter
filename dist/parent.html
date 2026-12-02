@@ -1483,12 +1483,14 @@
           <div class="reset-stat"><span>累计获得</span><b id="rstStatTotal">0</b></div>
           <div class="reset-stat"><span>收服精灵</span><b id="rstStatAlbum">0</b></div>
           <div class="reset-stat"><span>今日完成</span><b id="rstStatDaily">0</b></div>
+          <div class="reset-stat" title="当前连续天数 / 最长记录"><span>连续天数</span><b id="rstStatStreak">0 / 0</b></div>
           <div class="reset-stat"><span>已读篇数</span><b id="rstStatRead">0</b></div>
           <div class="reset-stat"><span>兑换记录</span><b id="rstStatRedeem">0</b></div>
         </div>
         <label class="check-row"><input id="rstChkStars" type="checkbox"> 积分：当前积分 + 累计获得一起清零</label>
         <label class="check-row"><input id="rstChkAlbum" type="checkbox"> 精灵图鉴：收集记录与熟练度（本册）</label>
         <label class="check-row"><input id="rstChkDaily" type="checkbox"> 今日进度：今日完成数、连击、每日任务的打勾（清单本身保留）</label>
+        <label class="check-row"><input id="rstChkStreak" type="checkbox"> 连续天数：顶部 📆 打卡清零（最长记录也一起清）</label>
         <label class="check-row"><input id="rstChkRead" type="checkbox"> 阅读记录：已读完的篇目（可以重新从第 1 篇读）</label>
         <label class="check-row"><input id="rstChkRedeem" type="checkbox"> 兑换记录：待兑现 / 已兑现的奖品</label>
         <label class="check-row"><input id="rstChkWrong" type="checkbox"> 错词排行：把还欠着的错词清零（图鉴里的精灵保留）</label>
@@ -9105,6 +9107,7 @@ function fillResetStats() {
     var goal = SCORE.dailyGoal > 0 ? SCORE.dailyGoal : "-";
     set("rstStatDaily", state.dailyCount + " / " + goal);
   }
+  set("rstStatStreak", (state.streak || 0) + " / " + (state.bestStreak || 0));
   set("rstStatRead", readDoneCount() + " 篇");
   set("rstStatRedeem", String(state.redeems.length));
 }
@@ -9121,6 +9124,9 @@ function doResetProgress() {
   }, {
     id: "rstChkDaily",
     label: "今日进度"
+  }, {
+    id: "rstChkStreak",
+    label: "连续天数"
   }, {
     id: "rstChkRead",
     label: "阅读记录"
@@ -9174,11 +9180,17 @@ function doResetProgress() {
     state.combo = 0;
   }
   if (picked.indexOf(3) >= 0) {
+    // 顶部 📆 连续打卡：当前、最长、当天标记一起清，孩子页刷新后归零
+    state.streak = 0;
+    state.bestStreak = 0;
+    state.streakDate = "";
+  }
+  if (picked.indexOf(4) >= 0) {
     state.readDone = {};
     state.readRedo = {};
   }
-  if (picked.indexOf(4) >= 0) state.redeems = [];
-  if (picked.indexOf(5) >= 0) {
+  if (picked.indexOf(5) >= 0) state.redeems = [];
+  if (picked.indexOf(6) >= 0) {
     // 只清"欠账"，图鉴收集和熟练度不动：这两个数不是一回事
     for (var wk in state.caught) {
       if (state.caught[wk]) state.caught[wk].misses = 0;
