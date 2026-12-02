@@ -179,6 +179,7 @@
       <div class="battle-heading">
         <b id="battleStageTitle">第 1 关 · 森林入口</b>
         <span id="battleStageSub">答对一次，攻击一次</span>
+        <div class="battle-stage-picker" id="battleStagePicker" aria-label="选择关卡"></div>
       </div>
       <div class="battle-score">⭐ <span id="battleStars">0</span></div>
     </div>
@@ -209,8 +210,8 @@
     </div>
 
     <div class="battle-quiz">
-      <div class="battle-progress"><span id="battleWaveLabel">普通波次</span><span id="battleQuestionCount">第 1 / 6 题</span></div>
-      <div class="battle-prompt">这个单词是什么意思？</div>
+      <div class="battle-progress"><span id="battleWaveLabel">普通波次</span><span class="battle-skill" id="battleSkill">普通</span><span id="battleQuestionCount">第 1 / 6 题</span></div>
+      <div class="battle-prompt" id="battlePrompt">这个单词是什么意思？</div>
       <div class="battle-word" id="battleWord">apple</div>
       <button class="battle-listen" id="battleListen" type="button">🔊 听一听</button>
       <div class="battle-options" id="battleOptions"></div>

@@ -942,6 +942,16 @@
   .battle-heading { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
   .battle-heading b { font-size: 15px; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .battle-heading span { font-size: 11px; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .battle-stage-picker { display: flex; gap: 4px; margin-top: 5px; }
+  .stage-chip {
+    width: 22px; height: 22px; padding: 0; flex: 0 0 auto;
+    border: 1px solid var(--line); border-radius: 7px;
+    background: var(--surface-2); color: var(--ink-3);
+    font: 800 11px var(--font-num); cursor: pointer;
+  }
+  .stage-chip.tough:not(.active) { border-color: var(--gold); color: var(--gold-deep); }
+  .stage-chip.boss:not(.active) { border-color: var(--coral); color: var(--coral-deep); background: var(--coral-soft); }
+  .stage-chip.active { border-color: var(--brand); background: var(--brand); color: #fff; }
   .battle-score {
     flex: 0 0 auto; padding: 8px 12px; border-radius: 999px;
     background: var(--gold-soft); color: var(--gold-deep);
@@ -1017,6 +1027,7 @@
   @keyframes battle-float { 0%{opacity:0;transform:translate(-50%,16px) scale(.7)} 25%{opacity:1;transform:translate(-50%,0) scale(1.15)} 100%{opacity:0;transform:translate(-50%,-34px) scale(1)} }
   .battle-quiz { padding: 18px 18px 26px; background: var(--surface); }
   .battle-progress { display: flex; justify-content: space-between; gap: 10px; color: var(--ink-3); font-size: 12px; font-weight: 700; }
+  .battle-skill { padding: 1px 8px; border-radius: 999px; background: var(--brand-soft); color: var(--brand-deep); white-space: nowrap; }
   .battle-prompt { margin-top: 10px; text-align: center; color: var(--ink-2); font-size: 13px; }
   .battle-word {
     margin: 4px 0 2px; text-align: center; color: var(--ink);
@@ -1029,6 +1040,7 @@
     background: var(--cyan-soft); color: var(--brand-deep); font: 700 12px var(--font); cursor: pointer;
   }
   .battle-options { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 10px; }
+  .battle-options.four { grid-template-columns: repeat(2, minmax(0,1fr)); }
   .battle-option {
     min-height: 58px; padding: 10px 12px; border: 1.5px solid var(--line); border-radius: 14px;
     background: var(--surface-2); color: var(--ink); font: 800 15px var(--font); cursor: pointer;
@@ -1079,6 +1091,11 @@
     .battle-top { padding-left: 10px; padding-right: 10px; gap: 8px; }
     .battle-back { padding: 0 10px; }
     .battle-heading span { display: none; }
+    .battle-stage-picker { gap: 3px; margin-top: 4px; }
+    .stage-chip { width: 20px; height: 20px; font-size: 10px; }
+    .battle-progress { gap: 6px; font-size: 11px; }
+    .battle-options.four { grid-template-columns: repeat(2, minmax(0,1fr)); }
+    .battle-options.four .battle-option { text-align: center; padding: 8px; }
     @keyframes hero-lunge { 0%,100%{transform:translateX(0) rotate(0)} 45%{transform:translateX(48px) rotate(8deg) scale(1.08)} 65%{transform:translateX(36px) rotate(-3deg)} }
     @keyframes enemy-lunge { 0%,100%{transform:translateX(0) rotate(0)} 45%{transform:translateX(-48px) rotate(-8deg) scale(1.08)} 65%{transform:translateX(-36px) rotate(3deg)} }
   }
