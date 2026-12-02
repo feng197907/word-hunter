@@ -813,3 +813,10 @@
     .sync-row .sync-link { flex: 1 1 100%; }
     .sync-row button { flex: 0 0 auto; }
   }
+
+  /* 北京版有 National Library of China 这类长词组，图鉴卡片里必须能折行 */
+  .card-slot .en {
+    max-width: 100%; font-size: 10px; line-height: 1.15;
+    overflow-wrap: anywhere; word-break: break-word;
+  }
+  .card-slot .face { font-size: 24px; line-height: 1; }

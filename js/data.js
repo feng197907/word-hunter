@@ -1,2200 +1,3718 @@
 /* 教材词库、句型库与默认配置 */
-// 教材包：北师大三起 4-6 年级（2022 课标修订版），词表/句型取自教材 Word Bank 与课文原句
+// 教材包：北京版（北京出版社）4-6 年级，2022 年课标修订版（2026 学年使用）
+// 词表按各册 Word List 逐单元录入；句型为配套练习句，取自单元功能句与主题句改写
 var TEXTBOOKS = {
   "4上": {
     label: "四年级上册",
     words: [{
-      zh: "新的",
-      en: "new",
-      emoji: "✨"
+      zh: "担心的",
+      en: "worried",
+      emoji: "😟"
     }, {
-      zh: "午餐",
-      en: "lunch",
-      emoji: "🍱"
+      zh: "晚的",
+      en: "late",
+      emoji: "📅"
     }, {
-      zh: "图书馆",
-      en: "library",
-      emoji: "📚"
+      zh: "担心",
+      en: "worry",
+      emoji: "😟"
     }, {
-      zh: "电脑",
-      en: "computer",
-      emoji: "💻"
+      zh: "正，恰恰",
+      en: "just",
+      emoji: "🦄"
     }, {
-      zh: "音乐",
-      en: "music",
-      emoji: "🎵"
+      zh: "及时，按时",
+      en: "in time",
+      emoji: "🐧"
     }, {
-      zh: "科学",
-      en: "science",
-      emoji: "🔬"
+      zh: "欢迎",
+      en: "welcome",
+      emoji: "🐙"
     }, {
-      zh: "科目",
-      en: "subject",
-      emoji: "📖"
-    }, {
-      zh: "白天",
-      en: "day",
-      emoji: "☀️"
+      zh: "感受",
+      en: "feel",
+      emoji: "🦄"
     }, {
       zh: "今天",
       en: "today",
       emoji: "📅"
     }, {
-      zh: "在某一天",
-      en: "on",
-      emoji: "📆"
+      zh: "如此，非常",
+      en: "so",
+      emoji: "🐨"
     }, {
-      zh: "星期一",
-      en: "monday",
-      emoji: "1️⃣"
+      zh: "兴奋的",
+      en: "excited",
+      emoji: "🤩"
     }, {
-      zh: "星期二",
-      en: "tuesday",
-      emoji: "2️⃣"
+      zh: "问题；事情",
+      en: "matter",
+      emoji: "💬"
     }, {
-      zh: "星期三",
-      en: "wednesday",
-      emoji: "3️⃣"
-    }, {
-      zh: "星期四",
-      en: "thursday",
-      emoji: "4️⃣"
-    }, {
-      zh: "星期五",
-      en: "friday",
-      emoji: "5️⃣"
-    }, {
-      zh: "故事",
-      en: "story",
-      emoji: "📖"
+      zh: "悲伤的",
+      en: "sad",
+      emoji: "😢"
     }, {
       zh: "找到",
       en: "find",
-      emoji: "🔍"
-    }, {
-      zh: "许多",
-      en: "many",
-      emoji: "🔢"
-    }, {
-      zh: "单词",
-      en: "word",
-      emoji: "🔤"
-    }, {
-      zh: "事情",
-      en: "thing",
-      emoji: "📦"
-    }, {
-      zh: "放置",
-      en: "put",
-      emoji: "📥"
-    }, {
-      zh: "地图",
-      en: "map",
-      emoji: "🗺️"
-    }, {
-      zh: "容易的",
-      en: "easy",
-      emoji: "👍"
-    }, {
-      zh: "制定",
-      en: "make",
-      emoji: "🛠️"
-    }, {
-      zh: "计划",
-      en: "plan",
-      emoji: "📝"
-    }, {
-      zh: "星期六",
-      en: "saturday",
-      emoji: "6️⃣"
-    }, {
-      zh: "星期日",
-      en: "sunday",
-      emoji: "7️⃣"
-    }, {
-      zh: "居住",
-      en: "live",
-      emoji: "🏠"
-    }, {
-      zh: "听起来",
-      en: "sound",
-      emoji: "🔊"
-    }, {
-      zh: "那些",
-      en: "those",
-      emoji: "👆"
-    }, {
-      zh: "鸟",
-      en: "bird",
-      emoji: "🐦"
-    }, {
-      zh: "兔子",
-      en: "rabbit",
-      emoji: "🐰"
-    }, {
-      zh: "鹿",
-      en: "deer",
-      emoji: "🦌"
-    }, {
-      zh: "狮子",
-      en: "lion",
-      emoji: "🦁"
-    }, {
-      zh: "老虎",
-      en: "tiger",
-      emoji: "🐯"
-    }, {
-      zh: "猴子",
-      en: "monkey",
-      emoji: "🐵"
-    }, {
-      zh: "聪明的",
-      en: "clever",
-      emoji: "🧠"
-    }, {
-      zh: "人们",
-      en: "people",
-      emoji: "👥"
-    }, {
-      zh: "蜂蜜",
-      en: "honey",
-      emoji: "🍯"
-    }, {
-      zh: "强壮的",
-      en: "strong",
-      emoji: "💪"
-    }, {
-      zh: "可爱的",
-      en: "cute",
-      emoji: "🥰"
-    }, {
-      zh: "大象",
-      en: "elephant",
-      emoji: "🐘"
-    }, {
-      zh: "猫",
-      en: "cat",
-      emoji: "🐱"
-    }, {
-      zh: "蜜蜂",
-      en: "bee",
-      emoji: "🐝"
-    }, {
-      zh: "老鼠",
-      en: "mouse",
-      emoji: "🐭"
+      emoji: "🐸"
     }, {
       zh: "狗",
       en: "dog",
       emoji: "🐶"
     }, {
-      zh: "海龟",
-      en: "turtle",
-      emoji: "🐢"
-    }, {
-      zh: "在那里",
-      en: "there",
-      emoji: "👉"
-    }, {
-      zh: "十一",
-      en: "eleven",
-      emoji: "1️⃣"
-    }, {
-      zh: "十二",
-      en: "twelve",
-      emoji: "2️⃣"
-    }, {
-      zh: "十三",
-      en: "thirteen",
-      emoji: "3️⃣"
-    }, {
-      zh: "十四",
-      en: "fourteen",
-      emoji: "4️⃣"
-    }, {
-      zh: "十五",
-      en: "fifteen",
-      emoji: "5️⃣"
-    }, {
-      zh: "十六",
-      en: "sixteen",
-      emoji: "6️⃣"
-    }, {
-      zh: "十七",
-      en: "seventeen",
-      emoji: "7️⃣"
-    }, {
-      zh: "十八",
-      en: "eighteen",
-      emoji: "8️⃣"
-    }, {
-      zh: "十九",
-      en: "nineteen",
-      emoji: "9️⃣"
-    }, {
-      zh: "二十",
-      en: "twenty",
-      emoji: "🔟"
-    }, {
-      zh: "他们",
-      en: "they",
-      emoji: "👨‍👩‍👧"
-    }, {
-      zh: "足球",
-      en: "football",
-      emoji: "⚽"
-    }, {
-      zh: "卖",
-      en: "sell",
-      emoji: "💰"
-    }, {
-      zh: "买",
-      en: "buy",
-      emoji: "🛒"
-    }, {
-      zh: "篮球",
-      en: "basketball",
-      emoji: "🏀"
-    }, {
-      zh: "有趣的",
-      en: "fun",
-      emoji: "🎉"
-    }, {
-      zh: "游戏",
-      en: "game",
-      emoji: "🎲"
-    }, {
-      zh: "踢",
-      en: "kick",
-      emoji: "🦵"
-    }, {
-      zh: "接住",
-      en: "catch",
-      emoji: "🤲"
-    }, {
-      zh: "小组",
-      en: "group",
-      emoji: "👥"
-    }, {
-      zh: "尝试",
-      en: "try",
-      emoji: "🎯"
-    }, {
-      zh: "或者",
-      en: "or",
-      emoji: "🔀"
-    }, {
-      zh: "准备",
-      en: "get",
-      emoji: "🎁"
-    }, {
-      zh: "任何的",
-      en: "any",
-      emoji: "❓"
-    }, {
-      zh: "茶",
-      en: "tea",
-      emoji: "🍵"
-    }, {
-      zh: "围绕",
-      en: "around",
-      emoji: "🔄"
-    }, {
-      zh: "这里",
-      en: "here",
-      emoji: "📍"
-    }, {
-      zh: "附近",
-      en: "near",
-      emoji: "📏"
-    }, {
-      zh: "电影院",
-      en: "cinema",
-      emoji: "🎬"
-    }, {
-      zh: "超市",
-      en: "supermarket",
-      emoji: "🏪"
-    }, {
-      zh: "在旁边",
-      en: "beside",
-      emoji: "↔️"
-    }, {
-      zh: "医院",
-      en: "hospital",
-      emoji: "🏥"
-    }, {
-      zh: "参观",
-      en: "visit",
-      emoji: "👋"
-    }, {
-      zh: "在后面",
-      en: "behind",
-      emoji: "⬅️"
-    }, {
-      zh: "饿的",
-      en: "hungry",
-      emoji: "🍽️"
-    }, {
-      zh: "圆的",
-      en: "round",
-      emoji: "⭕"
-    }, {
-      zh: "钟",
-      en: "clock",
-      emoji: "🕐"
-    }, {
-      zh: "塔",
-      en: "tower",
-      emoji: "🗼"
-    }, {
-      zh: "叫作",
-      en: "call",
-      emoji: "📞"
-    }, {
-      zh: "房子",
-      en: "house",
-      emoji: "🏠"
-    }, {
-      zh: "窗户",
-      en: "window",
-      emoji: "🪟"
-    }, {
-      zh: "假期",
-      en: "holiday",
-      emoji: "🏖️"
-    }, {
-      zh: "拿",
-      en: "take",
-      emoji: "✋"
-    }, {
-      zh: "连衣裙",
-      en: "dress",
-      emoji: "👗"
-    }, {
-      zh: "毛衣",
-      en: "sweater",
-      emoji: "🧥"
-    }, {
-      zh: "外套",
-      en: "coat",
-      emoji: "🧥"
-    }, {
-      zh: "帽子",
-      en: "cap",
-      emoji: "🧢"
-    }, {
-      zh: "袜子",
-      en: "sock",
-      emoji: "🧦"
-    }, {
-      zh: "短裤",
-      en: "shorts",
-      emoji: "🩳"
-    }, {
-      zh: "衬衫",
-      en: "shirt",
-      emoji: "👕"
-    }, {
-      zh: "礼物",
-      en: "gift",
-      emoji: "🎁"
-    }, {
-      zh: "袋子",
-      en: "bag",
-      emoji: "👜"
-    }, {
-      zh: "三十",
-      en: "thirty",
-      emoji: "3️⃣"
-    }, {
-      zh: "四十",
-      en: "forty",
-      emoji: "4️⃣"
-    }, {
-      zh: "五十",
-      en: "fifty",
-      emoji: "5️⃣"
-    }, {
-      zh: "六十",
-      en: "sixty",
-      emoji: "6️⃣"
-    }, {
-      zh: "七十",
-      en: "seventy",
-      emoji: "7️⃣"
-    }, {
-      zh: "八十",
-      en: "eighty",
-      emoji: "8️⃣"
-    }, {
-      zh: "九十",
-      en: "ninety",
-      emoji: "9️⃣"
-    }, {
-      zh: "观看",
-      en: "watch",
-      emoji: "👀"
-    }],
-    sentences: [{
-      text: "Nice to see you ___.",
-      answer: "again",
-      zh: "很高兴再次见到你。"
-    }, {
-      text: "There is a new ___ in my school.",
-      answer: "library",
-      zh: "我们学校有一个新图书馆。"
-    }, {
-      text: "We have ___ on Monday and Wednesday.",
-      answer: "science",
-      zh: "我们周一和周三有科学课。"
-    }, {
-      text: "What day is it ___?",
-      answer: "today",
-      zh: "今天是星期几？"
-    }, {
-      text: "It is ___ today.",
-      answer: "thursday",
-      zh: "今天是星期四。"
-    }, {
-      text: "I like it very ___.",
-      answer: "much",
-      zh: "我非常喜欢它。"
-    }, {
-      text: "This is our new ___.",
-      answer: "classroom",
-      zh: "这是我们的新教室。"
-    }, {
-      text: "We can read ___ at lunch time.",
-      answer: "stories",
-      zh: "我们可以在午餐时间读故事。"
-    }, {
-      text: "I am so ___ to be back.",
-      answer: "happy",
-      zh: "我很高兴回来。"
-    }, {
-      text: "Where is my English ___?",
-      answer: "book",
-      zh: "我的英语书在哪里？"
-    }, {
-      text: "I cannot ___ it.",
-      answer: "find",
-      zh: "我找不到它了。"
-    }, {
-      text: "Put your books in the right ___.",
-      answer: "place",
-      zh: "把你的书放在正确的地方。"
-    }, {
-      text: "You can make a word ___.",
-      answer: "map",
-      zh: "你可以制作一张单词导图。"
-    }, {
-      text: "It is ___ to learn.",
-      answer: "easy",
-      zh: "这很容易学。"
-    }, {
-      text: "I can begin this ___.",
-      answer: "saturday",
-      zh: "我可以在这个星期六开始。"
-    }, {
-      text: "There are some new ping-pong ___.",
-      answer: "tables",
-      zh: "有一些新的乒乓球桌。"
-    }, {
-      text: "We have ___ on Friday.",
-      answer: "english",
-      zh: "我们星期五有英语课。"
-    }, {
-      text: "What classes do you have on ___?",
-      answer: "monday",
-      zh: "你星期一有什么课？"
-    }, {
-      text: "Science is my favourite ___.",
-      answer: "subject",
-      zh: "科学是我最喜欢的科目。"
-    }, {
-      text: "Watch ___.",
-      answer: "carefully",
-      zh: "请仔细观看。"
-    }]
-  },
-  "4下": {
-    label: "四年级下册",
-    words: [{
-      zh: "重的",
-      en: "heavy",
-      emoji: "🏋️"
-    }, {
-      zh: "高的",
-      en: "tall",
-      emoji: "📏"
-    }, {
-      zh: "草地",
-      en: "grass",
-      emoji: "🌱"
-    }, {
-      zh: "勇敢的",
-      en: "brave",
-      emoji: "🦸"
-    }, {
-      zh: "任何人",
-      en: "anyone",
-      emoji: "🙋"
-    }, {
-      zh: "滑稽的",
-      en: "funny",
-      emoji: "🤣"
-    }, {
-      zh: "任何东西",
-      en: "anything",
-      emoji: "📦"
-    }, {
-      zh: "英雄",
-      en: "hero",
-      emoji: "🦸"
-    }, {
-      zh: "乐于助人的",
-      en: "helpful",
-      emoji: "🤝"
-    }, {
-      zh: "年老的",
-      en: "old",
-      emoji: "👴"
-    }, {
-      zh: "年轻的",
-      en: "young",
-      emoji: "👶"
-    }, {
-      zh: "可爱的",
-      en: "lovely",
-      emoji: "💖"
-    }, {
-      zh: "来自",
-      en: "from",
-      emoji: "➡️"
-    }, {
-      zh: "法国",
-      en: "france",
-      emoji: "🇫🇷"
-    }, {
-      zh: "电影",
-      en: "film",
-      emoji: "🎞️"
-    }, {
-      zh: "运动员",
-      en: "player",
-      emoji: "🏅"
-    }, {
-      zh: "汤",
-      en: "soup",
-      emoji: "🍲"
-    }, {
-      zh: "俄罗斯",
-      en: "russia",
-      emoji: "🇷🇺"
-    }, {
-      zh: "父亲或母亲",
-      en: "parent",
-      emoji: "👨‍👩"
-    }, {
-      zh: "妈妈",
-      en: "mother",
-      emoji: "👩"
-    }, {
-      zh: "战争",
-      en: "war",
-      emoji: "⚔️"
-    }, {
-      zh: "爸爸",
-      en: "father",
-      emoji: "👨"
-    }, {
-      zh: "停留",
-      en: "stay",
-      emoji: "🛑"
-    }, {
-      zh: "他",
-      en: "him",
-      emoji: "👦"
-    }, {
-      zh: "亲爱的",
-      en: "dear",
-      emoji: "💌"
-    }, {
-      zh: "女孩",
-      en: "girl",
-      emoji: "👧"
-    }, {
-      zh: "运动",
-      en: "sport",
-      emoji: "🏃"
-    }, {
-      zh: "更多",
-      en: "more",
-      emoji: "➕"
-    }, {
-      zh: "赛跑",
-      en: "race",
-      emoji: "🏁"
-    }, {
-      zh: "和",
+      zh: "哭泣",
+      en: "cry",
+      emoji: "😭"
+    }, {
+      zh: "一起",
+      en: "together",
+      emoji: "🐼"
+    }, {
+      zh: "有",
       en: "with",
-      emoji: "🤝"
+      emoji: "🐝"
     }, {
-      zh: "等待",
-      en: "wait",
-      emoji: "⏳"
+      zh: "模型",
+      en: "model",
+      emoji: "🐧"
     }, {
-      zh: "睡觉",
-      en: "sleep",
-      emoji: "😴"
+      zh: "飞机",
+      en: "plane",
+      emoji: "✈️"
     }, {
-      zh: "获胜",
-      en: "win",
-      emoji: "🏆"
+      zh: "生气的",
+      en: "angry",
+      emoji: "😠"
     }, {
-      zh: "忙碌的",
-      en: "busy",
-      emoji: "⏰"
-    }, {
-      zh: "必须",
-      en: "must",
-      emoji: "❗"
-    }, {
-      zh: "穿戴",
-      en: "wear",
-      emoji: "👕"
-    }, {
-      zh: "因为",
-      en: "because",
-      emoji: "🔗"
-    }, {
-      zh: "能",
-      en: "can",
-      emoji: "✅"
-    }, {
-      zh: "需要",
-      en: "need",
-      emoji: "🙌"
-    }, {
-      zh: "鼓",
-      en: "drum",
-      emoji: "🥁"
-    }, {
-      zh: "问",
-      en: "ask",
-      emoji: "❓"
-    }, {
-      zh: "钢琴",
-      en: "piano",
-      emoji: "🎹"
-    }, {
-      zh: "抱歉",
-      en: "sorry",
-      emoji: "😔"
-    }, {
-      zh: "烹饪",
-      en: "cook",
-      emoji: "👨‍🍳"
-    }, {
-      zh: "移动",
-      en: "move",
-      emoji: "🚶"
-    }, {
-      zh: "再一次",
-      en: "again",
-      emoji: "🔁"
-    }, {
-      zh: "分钟",
-      en: "minute",
-      emoji: "⏱️"
-    }, {
-      zh: "迟的",
-      en: "late",
-      emoji: "⏰"
-    }, {
-      zh: "时间",
-      en: "time",
-      emoji: "🕒"
-    }, {
-      zh: "练习",
-      en: "exercise",
-      emoji: "🏋️"
-    }, {
-      zh: "节省",
-      en: "save",
-      emoji: "💾"
-    }, {
-      zh: "什么时候",
-      en: "when",
-      emoji: "🕰️"
-    }, {
-      zh: "梦",
-      en: "dream",
-      emoji: "💭"
-    }, {
-      zh: "小时",
-      en: "hour",
-      emoji: "⏳"
-    }, {
-      zh: "天气",
-      en: "weather",
-      emoji: "🌤️"
-    }, {
-      zh: "有风的",
-      en: "windy",
-      emoji: "🌬️"
-    }, {
-      zh: "晴朗的",
-      en: "sunny",
-      emoji: "☀️"
-    }, {
-      zh: "下雨的",
-      en: "rainy",
-      emoji: "🌧️"
-    }, {
-      zh: "雨衣",
-      en: "raincoat",
-      emoji: "🧥"
-    }, {
-      zh: "雨伞",
-      en: "umbrella",
-      emoji: "☂️"
-    }, {
-      zh: "下雪的",
-      en: "snowy",
-      emoji: "❄️"
-    }, {
-      zh: "多云的",
-      en: "cloudy",
-      emoji: "☁️"
-    }, {
-      zh: "昆虫",
-      en: "insect",
-      emoji: "🐛"
-    }, {
-      zh: "裤子",
-      en: "trousers",
-      emoji: "👖"
-    }, {
-      zh: "温暖的",
-      en: "warm",
-      emoji: "🌡️"
-    }, {
-      zh: "炎热的",
-      en: "hot",
-      emoji: "🔥"
-    }, {
-      zh: "裙子",
-      en: "skirt",
-      emoji: "👗"
-    }, {
-      zh: "非常",
-      en: "very",
-      emoji: "💯"
-    }, {
-      zh: "凉爽的",
-      en: "cool",
-      emoji: "😎"
-    }, {
-      zh: "寒冷的",
-      en: "cold",
-      emoji: "🥶"
-    }, {
-      zh: "开始",
-      en: "begin",
-      emoji: "🚀"
-    }, {
-      zh: "带来",
-      en: "bring",
-      emoji: "📦"
-    }, {
-      zh: "坏的",
-      en: "bad",
-      emoji: "👎"
-    }, {
-      zh: "站立",
-      en: "stand",
-      emoji: "🧍"
-    }, {
-      zh: "在下面",
-      en: "under",
-      emoji: "⬇️"
-    }, {
-      zh: "树",
-      en: "tree",
-      emoji: "🌳"
-    }],
-    sentences: [{
-      text: "I get up at ___ o'clock.",
-      answer: "seven",
-      zh: "我七点起床。"
-    }, {
-      text: "When does Maisy get ___?",
-      answer: "up",
-      zh: "梅茜什么时候起床？"
-    }, {
-      text: "I cannot play football but I can ___.",
-      answer: "sing",
-      zh: "我不会踢足球，但我会唱歌。"
-    }, {
-      text: "I am good at playing the ___.",
-      answer: "piano",
-      zh: "我擅长弹钢琴。"
-    }, {
-      text: "My mum is ___.",
-      answer: "super",
-      zh: "我的妈妈很了不起。"
-    }, {
-      text: "She is a ___.",
-      answer: "teacher",
-      zh: "她是一名老师。"
-    }, {
-      text: "She is ___.",
-      answer: "friendly",
-      zh: "她很友善。"
-    }, {
-      text: "Her students all like ___.",
-      answer: "her",
-      zh: "她的学生都喜欢她。"
-    }, {
-      text: "What is the ___ like?",
-      answer: "weather",
-      zh: "天气怎么样？"
-    }, {
-      text: "It is ___ today.",
-      answer: "sunny",
-      zh: "今天阳光充足。"
-    }, {
-      text: "I am from ___.",
-      answer: "china",
-      zh: "我来自中国。"
-    }, {
-      text: "I like playing ___.",
-      answer: "football",
-      zh: "我喜欢踢足球。"
-    }, {
-      text: "We always try our ___.",
-      answer: "best",
-      zh: "我们总是尽最大努力。"
-    }, {
-      text: "I love ___.",
-      answer: "insects",
-      zh: "我爱昆虫。"
-    }, {
-      text: "I can watch them for ___.",
-      answer: "hours",
-      zh: "我可以观察它们好几个小时。"
-    }, {
-      text: "I cannot move my ___.",
-      answer: "head",
-      zh: "我的头不能动。"
-    }, {
-      text: "But I can think about the ___.",
-      answer: "world",
-      zh: "但我可以思考整个世界。"
-    }, {
-      text: "Why do we need ___?",
-      answer: "sports",
-      zh: "为什么我们需要运动？"
-    }, {
-      text: "Are they ___?",
-      answer: "dancing",
-      zh: "他们正在跳舞吗？"
-    }, {
-      text: "No, they are ___ kung fu.",
-      answer: "doing",
-      zh: "不，他们正在练功夫。"
-    }, {
-      text: "Are they jumping ___ together?",
-      answer: "rope",
-      zh: "他们在一起跳绳吗？"
-    }, {
-      text: "That is so ___.",
-      answer: "fun",
-      zh: "那太有趣了。"
-    }, {
-      text: "Is Max ___ now?",
-      answer: "running",
-      zh: "马克斯正在跑步吗？"
-    }, {
-      text: "You can do ___!",
-      answer: "it",
-      zh: "你能行！"
-    }, {
-      text: "Well ___, Max!",
-      answer: "done",
-      zh: "干得漂亮，马克斯！"
-    }, {
-      text: "Look at the ___ and hit it back.",
-      answer: "ball",
-      zh: "看着球，把它打回去。"
-    }, {
-      text: "Sorry, I am not playing very ___.",
-      answer: "well",
-      zh: "对不起，我打得不太好。"
-    }, {
-      text: "Give up, Xiaobei. You cannot ___.",
-      answer: "win",
-      zh: "放弃吧，小北。你赢不了。"
-    }, {
-      text: "You are playing very ___!",
-      answer: "well",
-      zh: "你打得真棒！"
-    }, {
-      text: "I must wear these to stay ___.",
-      answer: "safe",
-      zh: "我必须戴上这些来保证安全。"
-    }, {
-      text: "I must not ride ___.",
-      answer: "here",
-      zh: "我不能在这里骑车。"
-    }, {
-      text: "You must not play football in the ___.",
-      answer: "classroom",
-      zh: "你不能在教室里踢足球。"
-    }, {
-      text: "You must wear sports ___ in PE classes.",
-      answer: "shoes",
-      zh: "上体育课你必须穿运动鞋。"
-    }, {
-      text: "Where would you like to ___ on vacation?",
-      answer: "go",
-      zh: "假期你想去哪里？"
-    }, {
-      text: "I would like to visit ___.",
-      answer: "beijing",
-      zh: "我想去游览北京。"
-    }, {
-      text: "Why do you love this ___?",
-      answer: "place",
-      zh: "你为什么喜欢这个地方？"
-    }, {
-      text: "Because it has beautiful ___.",
-      answer: "beaches",
-      zh: "因为这里有美丽的沙滩。"
-    }, {
-      text: "I want to visit the Great ___.",
-      answer: "wall",
-      zh: "我想去游览长城。"
-    }]
-  },
-  "5上": {
-    label: "五年级上册",
-    words: [{
-      zh: "种子",
-      en: "seed",
-      emoji: "🌱"
-    }, {
-      zh: "醒来",
-      en: "wake",
-      emoji: "⏰"
-    }, {
-      zh: "闪耀",
-      en: "shine",
-      emoji: "☀️"
-    }, {
-      zh: "快速移动",
-      en: "sweep",
-      emoji: "🐰"
-    }, {
-      zh: "雪",
-      en: "snow",
-      emoji: "❄️"
-    }, {
-      zh: "这么",
-      en: "so",
-      emoji: "🦁"
-    }, {
-      zh: "海滩",
-      en: "beach",
-      emoji: "🏖️"
-    }, {
-      zh: "月份",
-      en: "month",
-      emoji: "📅"
-    }, {
-      zh: "一月",
-      en: "january",
-      emoji: "1️⃣"
-    }, {
-      zh: "二月",
-      en: "february",
-      emoji: "2️⃣"
-    }, {
-      zh: "三月",
-      en: "march",
-      emoji: "3️⃣"
-    }, {
-      zh: "四月",
-      en: "april",
-      emoji: "4️⃣"
-    }, {
-      zh: "五月",
-      en: "may",
-      emoji: "5️⃣"
-    }, {
-      zh: "六月",
-      en: "june",
-      emoji: "6️⃣"
-    }, {
-      zh: "七月",
-      en: "july",
-      emoji: "7️⃣"
-    }, {
-      zh: "八月",
-      en: "august",
-      emoji: "8️⃣"
-    }, {
-      zh: "九月",
-      en: "september",
-      emoji: "9️⃣"
-    }, {
-      zh: "十月",
-      en: "october",
-      emoji: "🔟"
-    }, {
-      zh: "十一月",
-      en: "november",
-      emoji: "1️⃣"
-    }, {
-      zh: "十二月",
-      en: "december",
-      emoji: "1️⃣"
-    }, {
-      zh: "健康",
-      en: "well",
-      emoji: "🐨"
-    }, {
-      zh: "生病",
-      en: "ill",
-      emoji: "🤒"
-    }, {
-      zh: "太",
-      en: "too",
-      emoji: "🐯"
-    }, {
-      zh: "认为",
-      en: "think",
-      emoji: "🐮"
-    }, {
-      zh: "早的",
-      en: "early",
-      emoji: "🐸"
-    }, {
-      zh: "健康的",
-      en: "healthy",
-      emoji: "💪"
-    }, {
-      zh: "应该",
-      en: "should",
-      emoji: "🐙"
-    }, {
-      zh: "吃",
-      en: "eat",
-      emoji: "🍽️"
-    }, {
-      zh: "蛋",
-      en: "egg",
-      emoji: "🥚"
-    }, {
-      zh: "喝",
-      en: "drink",
-      emoji: "🥤"
-    }, {
-      zh: "米饭",
-      en: "rice",
-      emoji: "🍚"
-    }, {
-      zh: "电视",
-      en: "tv",
-      emoji: "📺"
-    }, {
-      zh: "更好的",
+      zh: "更好地",
       en: "better",
-      emoji: "⬆️"
-    }, {
-      zh: "成为",
-      en: "become",
-      emoji: "🐻"
-    }, {
-      zh: "以前",
-      en: "before",
-      emoji: "🐼"
-    }, {
-      zh: "会说",
-      en: "speak",
-      emoji: "🐰"
-    }, {
-      zh: "最好的",
-      en: "best",
-      emoji: "🏆"
-    }, {
-      zh: "看",
-      en: "see",
-      emoji: "🦁"
-    }, {
-      zh: "谁的",
-      en: "whose",
-      emoji: "🐯"
-    }, {
-      zh: "男孩",
-      en: "boy",
-      emoji: "👦"
-    }, {
-      zh: "家务",
-      en: "chore",
-      emoji: "🐸"
-    }, {
-      zh: "儿童",
-      en: "child",
-      emoji: "🧒"
-    }, {
-      zh: "下午",
-      en: "afternoon",
-      emoji: "🌤️"
-    }, {
-      zh: "总是",
-      en: "always",
-      emoji: "🔁"
-    }, {
-      zh: "经常",
-      en: "often",
-      emoji: "🔁"
-    }, {
-      zh: "有时",
-      en: "sometimes",
-      emoji: "🔀"
-    }, {
-      zh: "从不",
-      en: "never",
-      emoji: "🚫"
-    }, {
-      zh: "马桶",
-      en: "toilet",
-      emoji: "🚻"
-    }, {
-      zh: "帮手",
-      en: "helper",
-      emoji: "🤝"
-    }, {
-      zh: "消防员",
-      en: "fireman",
-      emoji: "👨‍🚒"
-    }, {
-      zh: "女士",
-      en: "ms",
-      emoji: "🐼"
-    }, {
-      zh: "护士",
-      en: "nurse",
-      emoji: "👩‍⚕️"
-    }, {
-      zh: "体贴的",
-      en: "kind",
-      emoji: "💗"
-    }, {
-      zh: "女警察",
-      en: "policewoman",
-      emoji: "👮‍♀️"
-    }, {
-      zh: "清洁工",
-      en: "cleaner",
-      emoji: "🧹"
-    }, {
-      zh: "整洁的",
-      en: "tidy",
-      emoji: "✨"
-    }, {
-      zh: "信",
-      en: "letter",
-      emoji: "✉️"
-    }, {
-      zh: "下一个",
-      en: "next",
       emoji: "🦄"
     }, {
-      zh: "图片",
-      en: "picture",
-      emoji: "🖼️"
-    }, {
-      zh: "钱",
-      en: "money",
-      emoji: "💰"
-    }, {
-      zh: "亲爱的",
-      en: "dear",
-      emoji: "💌"
-    }],
-    sentences: [{
-      text: "Rain is falling, ___ are waking.",
-      answer: "seeds",
-      zh: "雨在下，种子在苏醒。"
-    }, {
-      text: "The sun is ___.",
-      answer: "shining",
-      zh: "太阳在闪耀。"
-    }, {
-      text: "Birds are ___.",
-      answer: "singing",
-      zh: "鸟儿在唱歌。"
-    }, {
-      text: "What is the ___ like in winter?",
-      answer: "weather",
-      zh: "冬天天气怎么样？"
-    }, {
-      text: "I don't like winter because it's so ___.",
-      answer: "cold",
-      zh: "我不喜欢冬天，因为太冷了。"
-    }, {
-      text: "But you can play on the ___.",
-      answer: "beach",
-      zh: "但是你可以在沙滩上玩。"
-    }, {
-      text: "What is your favourite ___?",
-      answer: "season",
-      zh: "你最喜欢的季节是什么？"
-    }, {
-      text: "We are March, April and ___.",
-      answer: "may",
-      zh: "我们是三月、四月和五月。"
-    }, {
-      text: "I love all the ___!",
-      answer: "seasons",
-      zh: "所有季节我都喜欢！"
-    }, {
-      text: "We have great ___ around us.",
-      answer: "helpers",
-      zh: "我们身边有很棒的帮手。"
-    }, {
-      text: "Mr Li is a ___.",
-      answer: "fireman",
-      zh: "李先生是一名消防员。"
-    }, {
-      text: "Ms Tan is a ___.",
-      answer: "nurse",
-      zh: "谭女士是一名护士。"
-    }, {
-      text: "She works at a ___.",
-      answer: "hospital",
-      zh: "她在医院工作。"
-    }, {
-      text: "He is very ___.",
-      answer: "kind",
-      zh: "他非常和蔼。"
-    }, {
-      text: "Don't walk on the ___.",
-      answer: "grass",
-      zh: "不要踩踏草坪。"
-    }, {
-      text: "I want to be a ___.",
-      answer: "fireman",
-      zh: "我想成为一名消防员。"
-    }, {
-      text: "I like helping ___.",
-      answer: "people",
-      zh: "我喜欢帮助别人。"
-    }, {
-      text: "We can plant ___ and flowers.",
-      answer: "trees",
-      zh: "我们可以种树和花。"
-    }]
-  },
-  "5下": {
-    label: "五年级下册",
-    words: [{
-      zh: "一天",
-      en: "day",
-      emoji: "📅"
-    }, {
-      zh: "星期",
-      en: "week",
-      emoji: "📆"
-    }, {
-      zh: "星期三",
-      en: "wednesday",
-      emoji: "3️⃣"
-    }, {
-      zh: "星期四",
-      en: "thursday",
-      emoji: "4️⃣"
-    }, {
-      zh: "星期一",
-      en: "monday",
-      emoji: "1️⃣"
-    }, {
-      zh: "星期日",
-      en: "sunday",
-      emoji: "7️⃣"
-    }, {
-      zh: "星期二",
-      en: "tuesday",
-      emoji: "2️⃣"
-    }, {
-      zh: "星期五",
-      en: "friday",
-      emoji: "5️⃣"
-    }, {
-      zh: "星期六",
-      en: "saturday",
-      emoji: "6️⃣"
-    }, {
-      zh: "今天",
-      en: "today",
-      emoji: "📅"
-    }, {
-      zh: "每一个",
-      en: "every",
-      emoji: "🐙"
-    }, {
-      zh: "日记",
-      en: "diary",
-      emoji: "🦋"
-    }, {
-      zh: "记住",
-      en: "remember",
-      emoji: "🌻"
-    }, {
-      zh: "全部",
-      en: "all",
-      emoji: "🍀"
-    }, {
-      zh: "明天",
-      en: "tomorrow",
-      emoji: "⏭️"
-    }, {
-      zh: "拜访",
-      en: "visit",
-      emoji: "🌈"
-    }, {
-      zh: "看",
-      en: "watch",
-      emoji: "🦊"
-    }, {
-      zh: "时间",
-      en: "time",
-      emoji: "🕒"
-    }, {
-      zh: "赶紧",
-      en: "hurry",
-      emoji: "🏃"
-    }, {
-      zh: "晚的",
-      en: "late",
-      emoji: "⏰"
-    }, {
-      zh: "知道",
-      en: "know",
-      emoji: "🐨"
+      zh: "冷静",
+      en: "calm down",
+      emoji: "🐳"
     }, {
       zh: "修理",
       en: "fix",
-      emoji: "🦁"
+      emoji: "🔧"
     }, {
-      zh: "告诉",
-      en: "tell",
-      emoji: "🐯"
-    }, {
-      zh: "夜晚",
-      en: "night",
-      emoji: "🌙"
-    }, {
-      zh: "晚上",
-      en: "evening",
-      emoji: "🌆"
-    }, {
-      zh: "早晨",
-      en: "morning",
-      emoji: "🌅"
-    }, {
-      zh: "太空",
-      en: "space",
-      emoji: "🚀"
-    }, {
-      zh: "问",
-      en: "ask",
-      emoji: "🦋"
-    }, {
-      zh: "宇航员",
-      en: "astronaut",
-      emoji: "👨‍🚀"
-    }, {
-      zh: "什么时候",
-      en: "when",
-      emoji: "🍀"
-    }, {
-      zh: "早餐",
-      en: "breakfast",
-      emoji: "🍳"
-    }, {
-      zh: "肉",
-      en: "meat",
-      emoji: "🌈"
-    }, {
-      zh: "报纸",
-      en: "newspaper",
+      zh: "他的",
+      en: "his",
       emoji: "🦊"
     }, {
-      zh: "活动",
-      en: "activity",
-      emoji: "🎯"
+      zh: "老鼠",
+      en: "mouse",
+      emoji: "🐭"
     }, {
-      zh: "博物馆",
-      en: "museum",
-      emoji: "🏛️"
+      zh: "来",
+      en: "come",
+      emoji: "🐧"
     }, {
-      zh: "恐龙",
-      en: "dinosaur",
-      emoji: "🦕"
-    }, {
-      zh: "电影",
-      en: "film",
-      emoji: "🎬"
-    }, {
-      zh: "家庭作业",
-      en: "homework",
-      emoji: "📝"
-    }, {
-      zh: "小组",
-      en: "group",
-      emoji: "🐯"
-    }, {
-      zh: "关于",
-      en: "about",
-      emoji: "🐮"
-    }, {
-      zh: "足够的",
-      en: "enough",
-      emoji: "🐸"
-    }, {
-      zh: "免费的",
-      en: "free",
-      emoji: "🦄"
-    }, {
-      zh: "关闭",
-      en: "close",
-      emoji: "🐙"
-    }, {
-      zh: "买",
-      en: "buy",
+      zh: "有",
+      en: "have",
       emoji: "🦋"
     }, {
-      zh: "机器人",
-      en: "robot",
-      emoji: "🤖"
+      zh: "主意",
+      en: "idea",
+      emoji: "💡"
     }, {
-      zh: "天气",
-      en: "weather",
-      emoji: "🌤️"
+      zh: "停止",
+      en: "stop",
+      emoji: "🐙"
     }, {
-      zh: "阴雨的",
-      en: "rainy",
-      emoji: "🌧️"
+      zh: "但是",
+      en: "but",
+      emoji: "🦄"
     }, {
-      zh: "晴朗的",
-      en: "sunny",
-      emoji: "☀️"
+      zh: "动物",
+      en: "animal",
+      emoji: "🐾"
     }, {
-      zh: "多云的",
-      en: "cloudy",
-      emoji: "☁️"
-    }, {
-      zh: "下雪的",
-      en: "snowy",
-      emoji: "❄️"
-    }, {
-      zh: "农场",
-      en: "farm",
-      emoji: "🚜"
-    }, {
-      zh: "黑暗的",
-      en: "dark",
-      emoji: "🐰"
-    }, {
-      zh: "云",
-      en: "cloud",
-      emoji: "☁️"
-    }, {
-      zh: "雨",
-      en: "rain",
-      emoji: "🌧️"
-    }, {
-      zh: "害怕的",
-      en: "scared",
-      emoji: "🐯"
+      zh: "不同的",
+      en: "different",
+      emoji: "🐸"
     }, {
       zh: "有趣的",
-      en: "fun",
-      emoji: "🐮"
+      en: "interesting",
+      emoji: "🐳"
     }, {
-      zh: "有风的",
-      en: "windy",
-      emoji: "🌬️"
+      zh: "故事",
+      en: "story",
+      emoji: "📖"
     }, {
-      zh: "温暖的",
-      en: "warm",
-      emoji: "🌡️"
+      zh: "刷子；画笔",
+      en: "brush",
+      emoji: "✍️"
     }, {
-      zh: "外套",
-      en: "coat",
-      emoji: "🧥"
+      zh: "记住",
+      en: "remember",
+      emoji: "🦊"
     }, {
-      zh: "太阳镜",
-      en: "sunglasses",
-      emoji: "🕶️"
-    }],
-    sentences: [{
-      text: "What day is it ___?",
-      answer: "today",
-      zh: "今天星期几？"
+      zh: "诗",
+      en: "poem",
+      emoji: "📜"
     }, {
-      text: "Today is ___.",
-      answer: "monday",
-      zh: "今天是星期一。"
+      zh: "难的",
+      en: "hard",
+      emoji: "🦁"
     }, {
-      text: "We go to ___ on Monday.",
-      answer: "school",
-      zh: "我们星期一上学。"
+      zh: "可能，也许",
+      en: "may",
+      emoji: "🐙"
     }, {
-      text: "What do you do on ___?",
-      answer: "tuesday",
-      zh: "你星期二做什么？"
+      zh: "尝试",
+      en: "try",
+      emoji: "🦄"
     }, {
-      text: "There are seven days in a ___.",
-      answer: "week",
-      zh: "一周有七天。"
+      zh: "生病的",
+      en: "ill",
+      emoji: "🤒"
     }, {
-      text: "I can't ___ all the days!",
-      answer: "remember",
-      zh: "我记不住每一天！"
+      zh: "打电话",
+      en: "call",
+      emoji: "🐢"
     }, {
-      text: "I play ___ on Monday.",
-      answer: "sports",
-      zh: "我星期一做运动。"
+      zh: "她（宾格）",
+      en: "her",
+      emoji: "🐙"
     }, {
-      text: "I have ___ class today.",
-      answer: "art",
-      zh: "我今天有美术课。"
+      zh: "明天",
+      en: "tomorrow",
+      emoji: "🌅"
     }, {
-      text: "I love ___.",
-      answer: "music",
-      zh: "我喜欢音乐。"
+      zh: "应该",
+      en: "should",
+      emoji: "🦔"
     }, {
-      text: "What ___ is it?",
-      answer: "time",
-      zh: "几点了？"
+      zh: "休息",
+      en: "rest",
+      emoji: "😴"
     }, {
-      text: "I get up at ___.",
-      answer: "seven",
-      zh: "我七点起床。"
+      zh: "等待",
+      en: "wait",
+      emoji: "🦄"
     }, {
-      text: "I go to bed at ___.",
-      answer: "nine",
-      zh: "我九点上床睡觉。"
+      zh: "嘴",
+      en: "mouth",
+      emoji: "🐙"
     }, {
-      text: "What is the ___ like?",
-      answer: "weather",
-      zh: "天气怎么样？"
+      zh: "最好的",
+      en: "best",
+      emoji: "🐿"
     }, {
-      text: "It is ___ today.",
-      answer: "sunny",
-      zh: "今天阳光充足。"
+      zh: "分享",
+      en: "share",
+      emoji: "🤝"
     }, {
-      text: "Look at the ___.",
-      answer: "clouds",
-      zh: "看那些云。"
+      zh: "小的",
+      en: "little",
+      emoji: "🐼"
     }, {
-      text: "It is ___ outside.",
-      answer: "windy",
-      zh: "外面刮风。"
-    }]
-  },
-  "6上": {
-    label: "六年级上册",
-    words: [{
-      zh: "生长",
-      en: "grow",
-      emoji: "🌱"
+      zh: "小的",
+      en: "small",
+      emoji: "🦔"
+    }, {
+      zh: "抱歉",
+      en: "excuse me",
+      emoji: "🐿"
+    }, {
+      zh: "请",
+      en: "please",
+      emoji: "🦁"
+    }, {
+      zh: "球拍",
+      en: "bat",
+      emoji: "🦋"
+    }, {
+      zh: "使用",
+      en: "use",
+      emoji: "🦊"
+    }, {
+      zh: "抱歉的",
+      en: "sorry",
+      emoji: "🦒"
+    }, {
+      zh: "将会",
+      en: "would",
+      emoji: "🦁"
+    }, {
+      zh: "打开",
+      en: "open",
+      emoji: "🔓"
+    }, {
+      zh: "门",
+      en: "door",
+      emoji: "🚪"
+    }, {
+      zh: "问题",
+      en: "problem",
+      emoji: "❓"
+    }, {
+      zh: "必须",
+      en: "must",
+      emoji: "🦄"
+    }, {
+      zh: "站立",
+      en: "stand",
+      emoji: "🐝"
+    }, {
+      zh: "有礼貌的",
+      en: "polite",
+      emoji: "🙇"
+    }, {
+      zh: "能够",
+      en: "could",
+      emoji: "🐙"
+    }, {
+      zh: "得到",
+      en: "get",
+      emoji: "🦄"
+    }, {
+      zh: "猴子",
+      en: "monkey",
+      emoji: "🐵"
+    }, {
+      zh: "香蕉",
+      en: "banana",
+      emoji: "🍌"
+    }, {
+      zh: "花园",
+      en: "garden",
+      emoji: "🌷"
+    }, {
+      zh: "想要",
+      en: "want",
+      emoji: "🦔"
+    }, {
+      zh: "三明治",
+      en: "sandwich",
+      emoji: "🥪"
     }, {
       zh: "西红柿",
       en: "tomato",
       emoji: "🍅"
     }, {
-      zh: "大约",
-      en: "about",
-      emoji: "🐼"
+      zh: "土豆",
+      en: "potato",
+      emoji: "🥔"
     }, {
-      zh: "以前",
-      en: "ago",
-      emoji: "🐰"
+      zh: "肉丸子",
+      en: "meatball",
+      emoji: "🍡"
     }, {
-      zh: "种植",
-      en: "plant",
-      emoji: "🪴"
+      zh: "吃",
+      en: "eat",
+      emoji: "🍽"
     }, {
-      zh: "小的",
-      en: "little",
-      emoji: "🦁"
+      zh: "牛排",
+      en: "steak",
+      emoji: "🥩"
     }, {
-      zh: "但是",
-      en: "but",
-      emoji: "🐯"
+      zh: "汤",
+      en: "soup",
+      emoji: "🍲"
     }, {
-      zh: "昨天",
-      en: "yesterday",
-      emoji: "⏮️"
+      zh: "甜点",
+      en: "dessert",
+      emoji: "🍮"
     }, {
-      zh: "年",
-      en: "year",
-      emoji: "🐸"
+      zh: "冰激凌",
+      en: "ice cream",
+      emoji: "🍦"
     }, {
-      zh: "熊猫",
-      en: "panda",
-      emoji: "🐼"
+      zh: "筷子",
+      en: "chopsticks",
+      emoji: "🥢"
     }, {
-      zh: "给",
-      en: "give",
-      emoji: "🐙"
-    }, {
-      zh: "说",
-      en: "say",
+      zh: "他们",
+      en: "them",
       emoji: "🦋"
     }, {
-      zh: "难题",
-      en: "problem",
-      emoji: "🌻"
+      zh: "切",
+      en: "cut",
+      emoji: "✂️"
     }, {
-      zh: "嗓音",
-      en: "voice",
-      emoji: "🗣️"
+      zh: "餐刀",
+      en: "knife",
+      emoji: "🔪"
     }, {
-      zh: "噪音",
-      en: "noise",
-      emoji: "🔊"
+      zh: "餐叉",
+      en: "fork",
+      emoji: "🍴"
     }, {
-      zh: "晚上",
-      en: "evening",
-      emoji: "🌆"
+      zh: "右边",
+      en: "right",
+      emoji: "🐨"
     }, {
-      zh: "星期",
-      en: "week",
-      emoji: "📆"
+      zh: "左边",
+      en: "left",
+      emoji: "🦁"
     }, {
-      zh: "也",
-      en: "also",
-      emoji: "🐻"
+      zh: "苹果",
+      en: "apple",
+      emoji: "🍎"
+    }, {
+      zh: "沙拉",
+      en: "salad",
+      emoji: "🥗"
+    }, {
+      zh: "首先",
+      en: "first",
+      emoji: "🥇"
+    }, {
+      zh: "接下来",
+      en: "next",
+      emoji: "🐢"
+    }, {
+      zh: "然后",
+      en: "then",
+      emoji: "🐢"
+    }, {
+      zh: "盘子",
+      en: "plate",
+      emoji: "🍽"
+    }, {
+      zh: "最后",
+      en: "last",
+      emoji: "🐧"
+    }, {
+      zh: "自然",
+      en: "nature",
+      emoji: "🐧"
+    }, {
+      zh: "互联网",
+      en: "Internet",
+      emoji: "🌐"
+    }, {
+      zh: "每件事",
+      en: "everything",
+      emoji: "🐝"
+    }, {
+      zh: "空气",
+      en: "air",
+      emoji: "💨"
+    }, {
+      zh: "到处",
+      en: "around",
+      emoji: "🦁"
+    }, {
+      zh: "生活",
+      en: "live",
+      emoji: "🦁"
+    }, {
+      zh: "没有",
+      en: "without",
+      emoji: "🐙"
+    }, {
+      zh: "农场",
+      en: "farm",
+      emoji: "🦄"
+    }, {
+      zh: "饲养",
+      en: "feed",
+      emoji: "🐨"
+    }, {
+      zh: "猪",
+      en: "pig",
+      emoji: "🐷"
+    }, {
+      zh: "闻",
+      en: "smell",
+      emoji: "🐙"
+    }, {
+      zh: "听",
+      en: "listen",
+      emoji: "👂"
+    }, {
+      zh: "听到",
+      en: "hear",
+      emoji: "👂"
+    }, {
+      zh: "玻璃",
+      en: "glass",
+      emoji: "🥛"
+    }, {
+      zh: "转向",
+      en: "turn",
+      emoji: "🦔"
+    }, {
+      zh: "在……之后",
+      en: "after",
+      emoji: "🐸"
+    }, {
+      zh: "太阳",
+      en: "sun",
+      emoji: "☀️"
+    }, {
+      zh: "糟糕的",
+      en: "bad",
+      emoji: "🦋"
+    }, {
+      zh: "开始",
+      en: "start",
+      emoji: "🐼"
+    }, {
+      zh: "森林",
+      en: "forest",
+      emoji: "🌲"
+    }, {
+      zh: "穿过",
+      en: "cross",
+      emoji: "🐝"
+    }, {
+      zh: "礼物",
+      en: "gift",
+      emoji: "🎁"
+    }, {
+      zh: "烟花",
+      en: "firework",
+      emoji: "🎆"
+    }, {
+      zh: "一月",
+      en: "January",
+      emoji: "1️⃣"
+    }, {
+      zh: "目标",
+      en: "goal",
+      emoji: "🎯"
+    }, {
+      zh: "五十",
+      en: "fifty",
+      emoji: "5️⃣0️⃣"
+    }, {
+      zh: "六十",
+      en: "sixty",
+      emoji: "6️⃣0️⃣"
+    }, {
+      zh: "春节",
+      en: "Spring Festival",
+      emoji: "🧨"
+    }, {
+      zh: "女士；太太",
+      en: "Mrs",
+      emoji: "🐨"
+    }, {
+      zh: "幸运的",
+      en: "lucky",
+      emoji: "🍀"
+    }, {
+      zh: "金钱",
+      en: "money",
+      emoji: "💰"
+    }, {
+      zh: "希望",
+      en: "wish",
+      emoji: "🌠"
+    }, {
+      zh: "意味着",
+      en: "mean",
+      emoji: "🐧"
+    }, {
+      zh: "元宵节",
+      en: "Lantern Festival",
+      emoji: "🏮"
+    }, {
+      zh: "二月",
+      en: "February",
+      emoji: "2️⃣"
+    }, {
+      zh: "谜语",
+      en: "riddle",
+      emoji: "❓"
+    }, {
+      zh: "猜测",
+      en: "guess",
+      emoji: "🐧"
+    }, {
+      zh: "……的",
+      en: "of",
+      emoji: "🐳"
+    }, {
+      zh: "大声的",
+      en: "loud",
+      emoji: "👂"
+    }, {
+      zh: "声音",
+      en: "sound",
+      emoji: "👂"
+    }, {
+      zh: "跑",
+      en: "run",
+      emoji: "🏃"
+    }],
+    sentences: [{
+      text: "Why do you look so ___?",
+      answer: "worried",
+      zh: "你为什么看起来这么着急？"
+    }, {
+      text: "Don't ___ about it. I can help you.",
+      answer: "worry",
+      zh: "别担心，我能帮你。"
+    }, {
+      text: "The dog is ___ and the boy is crying.",
+      answer: "sad",
+      zh: "狗不见了，男孩在哭。"
+    }, {
+      text: "Please ___ and tell me what happened.",
+      answer: "calm down",
+      zh: "请冷静下来，告诉我发生了什么。"
+    }, {
+      text: "Can you ___ my toy plane?",
+      answer: "fix",
+      zh: "你能修好我的玩具飞机吗？"
+    }, {
+      text: "That's a good ___!",
+      answer: "idea",
+      zh: "这主意真好！"
+    }, {
+      text: "This story is very ___ .",
+      answer: "interesting",
+      zh: "这个故事很有趣。"
+    }, {
+      text: "I ___ a poem every week.",
+      answer: "remember",
+      zh: "我每周背一首诗。"
+    }, {
+      text: "You ___ wait for me at the door.",
+      answer: "should",
+      zh: "你应该在门口等我。"
+    }, {
+      text: "Let's ___ the cake together.",
+      answer: "share",
+      zh: "我们一起分享蛋糕吧。"
+    }, {
+      text: "___ , where is the library?",
+      answer: "excuse me",
+      zh: "打扰一下，图书馆在哪里？"
+    }, {
+      text: "___ you open the door for me?",
+      answer: "would",
+      zh: "你能帮我开一下门吗？"
+    }, {
+      text: "You ___ stand in line.",
+      answer: "must",
+      zh: "你必须排队。"
+    }, {
+      text: "The ___ is eating a banana in the garden.",
+      answer: "monkey",
+      zh: "猴子正在花园里吃香蕉。"
+    }, {
+      text: "I would like some ___ , please.",
+      answer: "soup",
+      zh: "我想要一些汤。"
+    }, {
+      text: "Pass me the ___ , please.",
+      answer: "fork",
+      zh: "请把叉子递给我。"
+    }, {
+      text: "We should protect ___ .",
+      answer: "nature",
+      zh: "我们应该保护自然。"
+    }, {
+      text: "The ___ is very big and green.",
+      answer: "forest",
+      zh: "这片森林又大又绿。"
+    }, {
+      text: "We get light from the ___ .",
+      answer: "sun",
+      zh: "我们从太阳那里得到光。"
+    }, {
+      text: "Happy ___ ! Here is a gift for you.",
+      answer: "Spring Festival",
+      zh: "春节快乐！这是给你的礼物。"
+    }]
+  },
+  "4下": {
+    label: "四年级下册",
+    words: [{
+      zh: "爱好",
+      en: "hobby",
+      emoji: "🐙"
+    }, {
+      zh: "种类",
+      en: "kind",
+      emoji: "🐸"
+    }, {
+      zh: "民间的",
+      en: "folk",
+      emoji: "🐼"
+    }, {
+      zh: "俱乐部",
+      en: "club",
+      emoji: "🐨"
+    }, {
+      zh: "参加",
+      en: "join",
+      emoji: "🐳"
+    }, {
+      zh: "因为",
+      en: "because",
+      emoji: "🐢"
+    }, {
+      zh: "科学",
+      en: "science",
+      emoji: "🔬"
+    }, {
+      zh: "国际象棋",
+      en: "chess",
+      emoji: "🌍"
+    }, {
+      zh: "好",
+      en: "well",
+      emoji: "🦒"
+    }, {
+      zh: "为什么",
+      en: "why",
+      emoji: "🐼"
+    }, {
+      zh: "迷",
+      en: "fan",
+      emoji: "🐼"
+    }, {
+      zh: "旅游",
+      en: "travel",
+      emoji: "✈️"
+    }, {
+      zh: "学习；研究",
+      en: "study",
+      emoji: "🐿"
+    }, {
+      zh: "脸",
+      en: "face",
+      emoji: "🦁"
+    }, {
+      zh: "情绪",
+      en: "feeling",
+      emoji: "🦊"
+    }, {
+      zh: "扔",
+      en: "throw",
+      emoji: "🏐"
+    }, {
+      zh: "东西",
+      en: "thing",
+      emoji: "🧭"
+    }, {
+      zh: "在……之外",
+      en: "out",
+      emoji: "🐳"
+    }, {
+      zh: "安全的",
+      en: "safe",
+      emoji: "⚠️"
+    }, {
+      zh: "向下",
+      en: "down",
+      emoji: "🐢"
+    }, {
+      zh: "楼梯",
+      en: "stair",
+      emoji: "🦋"
+    }, {
+      zh: "滑冰",
+      en: "skate",
+      emoji: "⛸"
+    }, {
+      zh: "摔进",
+      en: "fall",
+      emoji: "🐢"
+    }, {
+      zh: "三月",
+      en: "March",
+      emoji: "3️⃣"
+    }, {
+      zh: "薄的",
+      en: "thin",
+      emoji: "🐝"
+    }, {
+      zh: "危险的",
+      en: "dangerous",
+      emoji: "⚠️"
+    }, {
+      zh: "告示牌",
+      en: "board",
+      emoji: "🐿"
+    }, {
+      zh: "湖",
+      en: "lake",
+      emoji: "🏞"
+    }, {
+      zh: "小心的",
+      en: "careful",
+      emoji: "⚠️"
+    }, {
+      zh: "推",
+      en: "push",
+      emoji: "👐"
+    }, {
+      zh: "人群",
+      en: "crowd",
+      emoji: "🐸"
+    }, {
+      zh: "缓慢地",
+      en: "slowly",
+      emoji: "🦊"
+    }, {
+      zh: "快速地",
+      en: "fast",
+      emoji: "🐧"
+    }, {
+      zh: "街道",
+      en: "street",
+      emoji: "🛣"
+    }, {
+      zh: "灯",
+      en: "light",
+      emoji: "💡"
+    }, {
+      zh: "再一次",
+      en: "again",
+      emoji: "🐼"
+    }, {
+      zh: "有趣的",
+      en: "fun",
+      emoji: "🦒"
+    }, {
+      zh: "游戏；比赛",
+      en: "game",
+      emoji: "🎮"
+    }, {
+      zh: "擅长",
+      en: "be good at",
+      emoji: "🦄"
+    }, {
+      zh: "七十",
+      en: "seventy",
+      emoji: "7️⃣0️⃣"
+    }, {
+      zh: "八十",
+      en: "eighty",
+      emoji: "8️⃣0️⃣"
+    }, {
+      zh: "九十",
+      en: "ninety",
+      emoji: "9️⃣0️⃣"
+    }, {
+      zh: "疲惫的",
+      en: "tired",
+      emoji: "😴"
+    }, {
+      zh: "赢",
+      en: "win",
+      emoji: "🐝"
+    }, {
+      zh: "一百",
+      en: "hundred",
+      emoji: "💯"
+    }, {
+      zh: "功夫",
+      en: "kung fu",
+      emoji: "🥋"
+    }, {
+      zh: "腿",
+      en: "leg",
+      emoji: "🐨"
+    }, {
+      zh: "受伤",
+      en: "hurt",
+      emoji: "🐝"
+    }, {
+      zh: "严重地",
+      en: "badly",
+      emoji: "🐨"
+    }, {
+      zh: "国王",
+      en: "king",
+      emoji: "🌍"
+    }, {
+      zh: "拜访",
+      en: "visit",
+      emoji: "🐳"
+    }, {
+      zh: "长城",
+      en: "the Great Wall",
+      emoji: "🧱"
+    }, {
+      zh: "英雄",
+      en: "hero",
+      emoji: "🐧"
+    }, {
+      zh: "他（宾格）",
+      en: "him",
+      emoji: "🐧"
+    }, {
+      zh: "劳动节",
+      en: "Labour Day",
+      emoji: "🛠"
+    }, {
+      zh: "假期",
+      en: "holiday",
+      emoji: "🎉"
+    }, {
+      zh: "五月",
+      en: "May",
+      emoji: "5️⃣"
+    }, {
+      zh: "家务",
+      en: "chore",
+      emoji: "🧹"
+    }, {
+      zh: "美国",
+      en: "the USA",
+      emoji: "🌍"
+    }, {
+      zh: "九月",
+      en: "September",
+      emoji: "9️⃣"
+    }, {
+      zh: "六月",
+      en: "June",
+      emoji: "6️⃣"
+    }, {
+      zh: "十一月",
+      en: "November",
+      emoji: "1️⃣1️⃣"
+    }, {
+      zh: "加拿大",
+      en: "Canada",
+      emoji: "🐸"
+    }, {
+      zh: "经常",
+      en: "often",
+      emoji: "🐳"
+    }, {
+      zh: "电影院",
+      en: "cinema",
+      emoji: "🎬"
+    }, {
+      zh: "动物园",
+      en: "zoo",
+      emoji: "🦁"
+    }, {
+      zh: "国庆节",
+      en: "National Day",
+      emoji: "🇨🇳"
+    }, {
+      zh: "十月",
+      en: "October",
+      emoji: "🔟"
+    }, {
+      zh: "旗",
+      en: "flag",
+      emoji: "🚩"
+    }, {
+      zh: "观看",
+      en: "watch",
+      emoji: "📖"
+    }, {
+      zh: "早的",
+      en: "early",
+      emoji: "📅"
+    }, {
+      zh: "特别的",
+      en: "special",
+      emoji: "🐨"
+    }, {
+      zh: "泼水节",
+      en: "Water-Splashing Festival",
+      emoji: "💦"
+    }, {
+      zh: "四月",
+      en: "April",
+      emoji: "4️⃣"
+    }, {
+      zh: "内蒙古",
+      en: "Inner Mongolia",
+      emoji: "🐝"
+    }, {
+      zh: "那达慕",
+      en: "Naadam",
+      emoji: "🐎"
+    }, {
+      zh: "七月",
+      en: "July",
+      emoji: "7️⃣"
+    }, {
+      zh: "八月",
+      en: "August",
+      emoji: "8️⃣"
+    }, {
+      zh: "奶奶",
+      en: "grandma",
+      emoji: "👵"
+    }, {
+      zh: "亲爱的",
+      en: "dear",
+      emoji: "🐿"
+    }, {
+      zh: "电视",
+      en: "TV",
+      emoji: "🐸"
+    }, {
+      zh: "爷爷",
+      en: "grandpa",
+      emoji: "👴"
+    }, {
+      zh: "植物",
+      en: "plant",
+      emoji: "🌿"
+    }, {
+      zh: "厨房",
+      en: "kitchen",
+      emoji: "🍳"
+    }, {
+      zh: "周末",
+      en: "weekend",
+      emoji: "🗓"
+    }, {
+      zh: "人们",
+      en: "people",
+      emoji: "👥"
+    }, {
+      zh: "他们",
+      en: "they",
+      emoji: "🦄"
+    }, {
+      zh: "天空",
+      en: "sky",
+      emoji: "🌌"
+    }, {
+      zh: "飞",
+      en: "fly",
+      emoji: "🕊"
+    }, {
+      zh: "放",
+      en: "put",
+      emoji: "🦋"
+    }, {
+      zh: "角色",
+      en: "role",
+      emoji: "🦁"
+    }, {
+      zh: "描绘",
+      en: "paint",
+      emoji: "🐙"
+    }, {
+      zh: "滑稽的",
+      en: "funny",
+      emoji: "🤣"
+    }, {
+      zh: "勇敢的",
+      en: "brave",
+      emoji: "🦸"
+    }, {
+      zh: "享受",
+      en: "enjoy",
+      emoji: "🦄"
+    }, {
+      zh: "世界",
+      en: "world",
+      emoji: "🌍"
+    }, {
+      zh: "成年女子",
+      en: "woman",
+      emoji: "👩"
+    }, {
+      zh: "茶",
+      en: "tea",
+      emoji: "🍵"
+    }, {
+      zh: "兔子",
+      en: "rabbit",
+      emoji: "🐰"
+    }, {
+      zh: "高兴的",
+      en: "glad",
+      emoji: "😄"
+    }, {
+      zh: "需要",
+      en: "need",
+      emoji: "🐨"
+    }, {
+      zh: "买",
+      en: "buy",
+      emoji: "🛒"
     }, {
       zh: "告诉",
       en: "tell",
-      emoji: "🐼"
+      emoji: "💬"
     }, {
-      zh: "现在",
-      en: "now",
-      emoji: "🐰"
-    }, {
-      zh: "那时",
-      en: "then",
-      emoji: "🐨"
-    }, {
-      zh: "太空",
-      en: "space",
-      emoji: "🚀"
-    }, {
-      zh: "变化",
-      en: "change",
-      emoji: "🐯"
-    }, {
-      zh: "村庄",
-      en: "village",
-      emoji: "🏘️"
-    }, {
-      zh: "仅有",
-      en: "only",
-      emoji: "🐸"
-    }, {
-      zh: "脏的",
-      en: "dirty",
-      emoji: "🧼"
-    }, {
-      zh: "道路",
-      en: "road",
-      emoji: "🛣️"
-    }, {
-      zh: "发生",
-      en: "happen",
+      zh: "路",
+      en: "way",
       emoji: "🦋"
     }, {
-      zh: "乐队",
-      en: "band",
-      emoji: "🎺"
+      zh: "商店",
+      en: "shop",
+      emoji: "🏪"
     }, {
-      zh: "困难的",
-      en: "difficult",
-      emoji: "😵"
+      zh: "在……附近",
+      en: "near",
+      emoji: "🐿"
     }, {
-      zh: "著名的",
-      en: "famous",
-      emoji: "⭐"
+      zh: "前面",
+      en: "front",
+      emoji: "🍽"
     }, {
-      zh: "作品",
-      en: "work",
-      emoji: "🌈"
+      zh: "在……前面",
+      en: "in front of",
+      emoji: "🍽"
     }, {
-      zh: "火星",
-      en: "mars",
-      emoji: "🔴"
+      zh: "房子",
+      en: "building",
+      emoji: "🏠"
     }, {
-      zh: "宇航员",
-      en: "astronaut",
-      emoji: "👨‍🚀"
+      zh: "较远的",
+      en: "far",
+      emoji: "🐝"
+    }, {
+      zh: "机器人",
+      en: "robot",
+      emoji: "🤖"
     }, {
       zh: "知道",
       en: "know",
+      emoji: "🐢"
+    }, {
+      zh: "第三",
+      en: "third",
+      emoji: "🥉"
+    }, {
+      zh: "架子",
+      en: "shelf",
+      emoji: "🦒"
+    }, {
+      zh: "字母；信",
+      en: "letter",
+      emoji: "✍️"
+    }, {
+      zh: "第二",
+      en: "second",
+      emoji: "🥈"
+    }, {
+      zh: "在……旁边",
+      en: "beside",
+      emoji: "🧭"
+    }, {
+      zh: "操场",
+      en: "playground",
+      emoji: "🏟"
+    }, {
+      zh: "中心",
+      en: "centre",
+      emoji: "🦁"
+    }, {
+      zh: "智能的",
+      en: "smart",
       emoji: "🐼"
     }, {
-      zh: "训练",
-      en: "train",
-      emoji: "🐰"
+      zh: "社区",
+      en: "community",
+      emoji: "🏘"
     }, {
-      zh: "顶级",
-      en: "top",
+      zh: "他们自己",
+      en: "themselves",
+      emoji: "🐳"
+    }, {
+      zh: "黑暗的",
+      en: "dark",
+      emoji: "🐸"
+    }, {
+      zh: "卫生间",
+      en: "toilet",
+      emoji: "🚽"
+    }, {
+      zh: "在……之间",
+      en: "between",
+      emoji: "🦒"
+    }, {
+      zh: "超市",
+      en: "supermarket",
+      emoji: "🏬"
+    }, {
+      zh: "快速地",
+      en: "quickly",
+      emoji: "🐧"
+    }],
+    sentences: [{
+      text: "What is your ___ ?",
+      answer: "hobby",
+      zh: "你的爱好是什么？"
+    }, {
+      text: "I want to ___ the chess club.",
+      answer: "join",
+      zh: "我想加入国际象棋俱乐部。"
+    }, {
+      text: "I like science ___ it is interesting.",
+      answer: "because",
+      zh: "我喜欢科学，因为它很有趣。"
+    }, {
+      text: "___ do you like folk music?",
+      answer: "why",
+      zh: "你为什么喜欢民乐？"
+    }, {
+      text: "I am a big ___ of basketball.",
+      answer: "fan",
+      zh: "我是个十足的篮球迷。"
+    }, {
+      text: "Don't ___ things out of the window.",
+      answer: "throw",
+      zh: "不要把东西扔出窗外。"
+    }, {
+      text: "It is ___ to skate on the thin ice.",
+      answer: "dangerous",
+      zh: "在薄冰上滑冰很危险。"
+    }, {
+      text: "Look at the ___ ! There are so many people.",
+      answer: "crowd",
+      zh: "看那群人！人真多。"
+    }, {
+      text: "Please walk ___ near the lake.",
+      answer: "slowly",
+      zh: "在湖边请慢慢走。"
+    }, {
+      text: "Don't run in the ___ .",
+      answer: "street",
+      zh: "不要在街上跑。"
+    }, {
+      text: "I am good at ___ .",
+      answer: "kung fu",
+      zh: "我擅长功夫。"
+    }, {
+      text: "There are one ___ students in our school.",
+      answer: "hundred",
+      zh: "我们学校有一百名学生。"
+    }, {
+      text: "My ___ hurts. I can't walk.",
+      answer: "leg",
+      zh: "我的腿疼，走不了路。"
+    }, {
+      text: "We will ___ the Great Wall tomorrow.",
+      answer: "visit",
+      zh: "我们明天去参观长城。"
+    }, {
+      text: "___ is on October 1st.",
+      answer: "National Day",
+      zh: "国庆节在十月一日。"
+    }, {
+      text: "My grandma is in the ___ now.",
+      answer: "kitchen",
+      zh: "我奶奶现在在厨房里。"
+    }, {
+      text: "The birds are flying in the ___ .",
+      answer: "sky",
+      zh: "鸟儿在天上飞。"
+    }, {
+      text: "I am ___ to see you again.",
+      answer: "glad",
+      zh: "很高兴再次见到你。"
+    }, {
+      text: "The ___ can help us clean the room.",
+      answer: "robot",
+      zh: "机器人能帮我们打扫房间。"
+    }, {
+      text: "There is a ___ near my home.",
+      answer: "supermarket",
+      zh: "我家附近有一家超市。"
+    }]
+  },
+  "5上": {
+    label: "五年级上册",
+    words: [{
+      zh: "哪个",
+      en: "which",
+      emoji: "🐼"
+    }, {
+      zh: "旅程",
+      en: "journey",
+      emoji: "🧭"
+    }, {
+      zh: "困难的",
+      en: "difficult",
+      emoji: "🦔"
+    }, {
+      zh: "古代的",
+      en: "ancient",
       emoji: "🐨"
     }, {
-      zh: "中国航天员",
-      en: "taikonaut",
-      emoji: "👨‍🚀"
+      zh: "印度",
+      en: "India",
+      emoji: "🦉"
+    }, {
+      zh: "猪八戒",
+      en: "Pigsy",
+      emoji: "🐾"
+    }, {
+      zh: "学科",
+      en: "subject",
+      emoji: "📚"
+    }, {
+      zh: "数学",
+      en: "maths",
+      emoji: "➗"
+    }, {
+      zh: "音乐",
+      en: "music",
+      emoji: "🎵"
+    }, {
+      zh: "书法",
+      en: "calligraphy",
+      emoji: "🖌"
+    }, {
+      zh: "体育",
+      en: "PE",
+      emoji: "⚽"
+    }, {
+      zh: "重要的",
+      en: "important",
+      emoji: "🦋"
+    }, {
+      zh: "在……远处",
+      en: "over",
+      emoji: "🐼"
+    }, {
+      zh: "安静的",
+      en: "quiet",
+      emoji: "🐼"
+    }, {
+      zh: "地方",
+      en: "place",
+      emoji: "🌍"
+    }, {
+      zh: "小山",
+      en: "hill",
+      emoji: "⛰"
+    }, {
+      zh: "带领",
+      en: "take",
+      emoji: "🐙"
+    }, {
+      zh: "一些",
+      en: "some",
+      emoji: "🐧"
+    }, {
+      zh: "美味的",
+      en: "delicious",
+      emoji: "🦒"
+    }, {
+      zh: "我们",
+      en: "us",
+      emoji: "🐿"
+    }, {
+      zh: "练习",
+      en: "practice",
+      emoji: "🐙"
+    }, {
+      zh: "每一个",
+      en: "every",
+      emoji: "🐨"
+    }, {
+      zh: "写",
+      en: "write",
+      emoji: "✍️"
+    }, {
+      zh: "汉字",
+      en: "character",
+      emoji: "✍️"
+    }, {
+      zh: "中秋节",
+      en: "Mid-Autumn Festival",
+      emoji: "🥮"
+    }, {
+      zh: "第十五",
+      en: "fifteenth",
+      emoji: "1️⃣5️⃣"
+    }, {
+      zh: "第八",
+      en: "eighth",
+      emoji: "8️⃣"
+    }, {
+      zh: "月份",
+      en: "month",
+      emoji: "📅"
+    }, {
+      zh: "日历",
+      en: "calendar",
+      emoji: "📅"
+    }, {
+      zh: "通常",
+      en: "usually",
+      emoji: "🐢"
+    }, {
+      zh: "中间",
+      en: "middle",
+      emoji: "🧭"
     }, {
       zh: "月亮",
       en: "moon",
       emoji: "🌙"
     }, {
-      zh: "相同的",
-      en: "same",
-      emoji: "🐮"
+      zh: "蛋糕",
+      en: "cake",
+      emoji: "🍰"
     }, {
-      zh: "脸",
-      en: "face",
-      emoji: "😊"
+      zh: "任何",
+      en: "any",
+      emoji: "🦔"
     }, {
-      zh: "一半",
-      en: "half",
-      emoji: "◑"
+      zh: "重阳节",
+      en: "Double Ninth Festival",
+      emoji: "🌼"
     }, {
-      zh: "笑容",
-      en: "smile",
-      emoji: "😄"
+      zh: "第九",
+      en: "ninth",
+      emoji: "9️⃣"
     }, {
-      zh: "光",
-      en: "light",
-      emoji: "💡"
+      zh: "年长者",
+      en: "elder",
+      emoji: "📅"
     }, {
-      zh: "伦敦",
-      en: "london",
-      emoji: "🇬🇧"
-    }, {
-      zh: "菜肴",
-      en: "dish",
-      emoji: "🍽️"
-    }, {
-      zh: "欧洲",
-      en: "europe",
-      emoji: "🌍"
-    }, {
-      zh: "巴黎",
-      en: "paris",
-      emoji: "🇫🇷"
-    }, {
-      zh: "布鲁塞尔",
-      en: "brussels",
+      zh: "这里",
+      en: "here",
       emoji: "🦊"
     }, {
-      zh: "百",
-      en: "hundred",
-      emoji: "💯"
+      zh: "生活",
+      en: "life",
+      emoji: "🌱"
     }, {
-      zh: "照片",
-      en: "photo",
-      emoji: "📷"
-    }, {
-      zh: "澳大利亚",
-      en: "australia",
-      emoji: "🇦🇺"
-    }, {
-      zh: "玻璃",
-      en: "glass",
-      emoji: "🐨"
-    }, {
-      zh: "非洲",
-      en: "africa",
+      zh: "某事",
+      en: "something",
       emoji: "🦁"
     }, {
-      zh: "玻利维亚",
-      en: "bolivia",
-      emoji: "🐯"
+      zh: "关心",
+      en: "care",
+      emoji: "🐨"
     }, {
-      zh: "精彩的",
-      en: "wonderful",
-      emoji: "🤩"
+      zh: "清明节",
+      en: "Tomb-sweeping Day",
+      emoji: "🐸"
     }, {
-      zh: "绘画",
-      en: "painting",
-      emoji: "🎨"
+      zh: "传统的",
+      en: "traditional",
+      emoji: "🏮"
     }, {
-      zh: "使用",
-      en: "use",
-      emoji: "🦄"
+      zh: "大多",
+      en: "mostly",
+      emoji: "🔢"
     }, {
-      zh: "画笔",
-      en: "brush",
-      emoji: "🖌️"
+      zh: "坟墓",
+      en: "tomb",
+      emoji: "🐳"
     }, {
-      zh: "纸",
-      en: "paper",
-      emoji: "📄"
+      zh: "他们的",
+      en: "their",
+      emoji: "🐨"
     }, {
-      zh: "象征",
-      en: "symbol",
-      emoji: "🔣"
+      zh: "国家的",
+      en: "national",
+      emoji: "🏠"
     }, {
-      zh: "愿望",
-      en: "wish",
-      emoji: "🌟"
+      zh: "公共的",
+      en: "public",
+      emoji: "🦒"
     }, {
-      zh: "看见",
-      en: "see",
-      emoji: "🚀"
+      zh: "南方",
+      en: "south",
+      emoji: "🧭"
     }, {
-      zh: "移动",
-      en: "move",
-      emoji: "🌈"
+      zh: "球",
+      en: "ball",
+      emoji: "🐢"
     }, {
-      zh: "有趣的",
-      en: "interesting",
-      emoji: "🦊"
+      zh: "电子邮件",
+      en: "email",
+      emoji: "📧"
     }, {
-      zh: "艺术家",
-      en: "artist",
-      emoji: "👨‍🎨"
+      zh: "节气",
+      en: "solar term",
+      emoji: "🦔"
     }, {
-      zh: "海报",
-      en: "poster",
-      emoji: "📜"
+      zh: "庄稼",
+      en: "crop",
+      emoji: "🌾"
     }, {
-      zh: "笔迹",
-      en: "handwriting",
-      emoji: "🐰"
-    }],
-    sentences: [{
-      text: "How do things change when they ___?",
-      answer: "grow",
-      zh: "事物成长时会发生怎样的变化？"
+      zh: "北方",
+      en: "north",
+      emoji: "🧭"
     }, {
-      text: "About four months ago, I planted some ___ seeds.",
-      answer: "tomato",
-      zh: "大约四个月前，我种了些西红柿种子。"
+      zh: "生长",
+      en: "grow",
+      emoji: "🦋"
     }, {
-      text: "I watched them every ___.",
-      answer: "day",
-      zh: "我每天观察它们。"
+      zh: "收割",
+      en: "harvest",
+      emoji: "🐢"
     }, {
-      text: "I was very ___.",
-      answer: "happy",
-      zh: "我特别开心。"
+      zh: "保持",
+      en: "keep",
+      emoji: "🦋"
     }, {
-      text: "Yesterday, I tried one ___.",
-      answer: "tomato",
-      zh: "昨天我尝了一个西红柿。"
+      zh: "储存",
+      en: "store up",
+      emoji: "🐢"
     }, {
-      text: "It was not ___ to grow tomatoes.",
-      answer: "easy",
-      zh: "种西红柿不容易。"
-    }, {
-      text: "When I was in Year 2, I got a toy ___.",
-      answer: "panda",
-      zh: "我二年级时得到了一只玩具熊猫。"
-    }, {
-      text: "It was so ___.",
-      answer: "cute",
-      zh: "它太可爱了。"
-    }, {
-      text: "I loved it very ___.",
-      answer: "much",
-      zh: "我非常喜欢它。"
-    }, {
-      text: "My ___ began to change last month.",
-      answer: "voice",
-      zh: "我上个月开始变声了。"
-    }, {
-      text: "What should I ___?",
-      answer: "do",
-      zh: "我该怎么办？"
-    }, {
-      text: "Don't ___.",
-      answer: "worry",
-      zh: "别担心。"
-    }, {
-      text: "I played ___ yesterday.",
-      answer: "football",
-      zh: "我昨天踢了足球。"
-    }, {
-      text: "What is in ___?",
-      answer: "space",
-      zh: "太空里有什么？"
-    }, {
-      text: "He went to ___.",
-      answer: "mars",
-      zh: "他去了火星。"
-    }, {
-      text: "I feel like an ___.",
-      answer: "astronaut",
-      zh: "我感觉自己像个宇航员。"
-    }, {
-      text: "She trained very ___.",
-      answer: "hard",
-      zh: "她训练非常刻苦。"
-    }, {
-      text: "The ___ is like a face.",
-      answer: "moon",
-      zh: "月亮像一张脸。"
-    }, {
-      text: "I saw the ___.",
-      answer: "earth",
-      zh: "我看到了地球。"
-    }, {
-      text: "It looked very ___.",
-      answer: "beautiful",
-      zh: "它看起来非常漂亮。"
-    }]
-  },
-  "6下": {
-    label: "六年级下册",
-    words: [{
-      zh: "假期",
-      en: "vacation",
-      emoji: "🏖️"
-    }, {
-      zh: "家务",
-      en: "housework",
-      emoji: "🧹"
-    }, {
-      zh: "结束",
-      en: "over",
-      emoji: "🐼"
+      zh: "露营",
+      en: "camp",
+      emoji: "🏕"
     }, {
       zh: "旅行",
       en: "trip",
       emoji: "🧳"
     }, {
-      zh: "伦敦",
-      en: "london",
-      emoji: "🇬🇧"
+      zh: "摘",
+      en: "pick",
+      emoji: "🐢"
     }, {
-      zh: "令人兴奋的",
-      en: "exciting",
-      emoji: "🤩"
+      zh: "蔬菜",
+      en: "vegetable",
+      emoji: "🍽"
     }, {
-      zh: "照片",
-      en: "photo",
-      emoji: "📷"
+      zh: "设置",
+      en: "set",
+      emoji: "🦁"
     }, {
-      zh: "游览",
-      en: "tour",
-      emoji: "🗺️"
+      zh: "我们自己",
+      en: "ourselves",
+      emoji: "🦊"
     }, {
-      zh: "顶部",
-      en: "top",
+      zh: "我自己",
+      en: "myself",
+      emoji: "🐳"
+    }, {
+      zh: "从不",
+      en: "never",
+      emoji: "🦒"
+    }, {
+      zh: "以前",
+      en: "before",
+      emoji: "🐧"
+    }, {
+      zh: "拿出去",
+      en: "take out",
+      emoji: "🦒"
+    }, {
+      zh: "垃圾",
+      en: "rubbish",
+      emoji: "🐨"
+    }, {
+      zh: "全部",
+      en: "all",
+      emoji: "🦄"
+    }, {
+      zh: "帮手",
+      en: "helper",
+      emoji: "🐳"
+    }, {
+      zh: "海报",
+      en: "poster",
+      emoji: "💧"
+    }, {
+      zh: "询问",
+      en: "ask",
+      emoji: "💬"
+    }, {
+      zh: "服务",
+      en: "service",
+      emoji: "🐢"
+    }, {
+      zh: "分类",
+      en: "sort",
+      emoji: "🦄"
+    }, {
+      zh: "墙",
+      en: "wall",
+      emoji: "🐢"
+    }, {
+      zh: "有帮助的",
+      en: "helpful",
+      emoji: "🤝"
+    }, {
+      zh: "可回收的",
+      en: "recyclable",
+      emoji: "🦔"
+    }, {
+      zh: "有害的",
+      en: "harmful",
+      emoji: "🦊"
+    }, {
+      zh: "废弃物",
+      en: "waste",
       emoji: "🐸"
     }, {
-      zh: "特别的",
-      en: "special",
-      emoji: "✨"
+      zh: "袋子",
+      en: "bag",
+      emoji: "👜"
     }, {
-      zh: "周末",
-      en: "weekend",
-      emoji: "🎉"
-    }, {
-      zh: "音乐会",
-      en: "concert",
-      emoji: "🎤"
-    }, {
-      zh: "节目",
-      en: "program",
-      emoji: "📋"
-    }, {
-      zh: "钢琴",
-      en: "piano",
-      emoji: "🎹"
-    }, {
-      zh: "鼓",
-      en: "drum",
-      emoji: "🥁"
-    }, {
-      zh: "吉他",
-      en: "guitar",
-      emoji: "🎸"
-    }, {
-      zh: "长笛",
-      en: "flute",
-      emoji: "🪈"
+      zh: "垃圾桶",
+      en: "bin",
+      emoji: "🗑"
     }, {
       zh: "将要",
       en: "will",
-      emoji: "🔮"
+      emoji: "🐼"
     }, {
-      zh: "美妙的",
-      en: "wonderful",
-      emoji: "🤩"
+      zh: "令人惊喜的",
+      en: "amazing",
+      emoji: "🦒"
     }, {
-      zh: "开始",
-      en: "begin",
-      emoji: "🚀"
+      zh: "著名的",
+      en: "famous",
+      emoji: "🦊"
     }, {
-      zh: "不久",
-      en: "soon",
-      emoji: "⏩"
+      zh: "家乡",
+      en: "hometown",
+      emoji: "🏠"
     }, {
-      zh: "今晚",
-      en: "tonight",
-      emoji: "🌃"
+      zh: "停留",
+      en: "stay",
+      emoji: "🐧"
     }, {
-      zh: "担忧的",
-      en: "worried",
-      emoji: "😟"
+      zh: "一些",
+      en: "a few",
+      emoji: "🐢"
     }, {
-      zh: "小提琴",
-      en: "violin",
-      emoji: "🎻"
+      zh: "乘",
+      en: "by",
+      emoji: "🐳"
     }, {
-      zh: "年",
-      en: "year",
-      emoji: "🐸"
+      zh: "选择",
+      en: "choice",
+      emoji: "🐢"
     }, {
-      zh: "居住",
-      en: "live",
-      emoji: "🦄"
+      zh: "火车",
+      en: "train",
+      emoji: "🚂"
     }, {
-      zh: "人们",
-      en: "people",
+      zh: "汽车",
+      en: "car",
+      emoji: "🚗"
+    }, {
+      zh: "确定",
+      en: "sure",
+      emoji: "🦉"
+    }, {
+      zh: "仅",
+      en: "only",
+      emoji: "🐿"
+    }, {
+      zh: "小时",
+      en: "hour",
+      emoji: "🦔"
+    }, {
+      zh: "高铁",
+      en: "high-speed train",
+      emoji: "🚄"
+    }, {
+      zh: "方便的",
+      en: "convenient",
+      emoji: "🦔"
+    }, {
+      zh: "超过",
+      en: "more than",
+      emoji: "🐼"
+    }, {
+      zh: "计划",
+      en: "plan",
+      emoji: "🐨"
+    }, {
+      zh: "下午",
+      en: "p.m.",
+      emoji: "🦊"
+    }, {
+      zh: "历史",
+      en: "history",
       emoji: "🐙"
     }, {
-      zh: "认为",
-      en: "think",
+      zh: "忙的",
+      en: "busy",
+      emoji: "🐢"
+    }, {
+      zh: "离开",
+      en: "leave",
+      emoji: "🦔"
+    }, {
+      zh: "上午",
+      en: "a.m.",
+      emoji: "🦊"
+    }, {
+      zh: "说",
+      en: "say",
+      emoji: "💬"
+    }, {
+      zh: "骑",
+      en: "ride",
+      emoji: "🐸"
+    }, {
+      zh: "自行车",
+      en: "bike",
+      emoji: "🚲"
+    }, {
+      zh: "东方",
+      en: "east",
+      emoji: "🧭"
+    }, {
+      zh: "西方",
+      en: "west",
+      emoji: "🧭"
+    }, {
+      zh: "景色",
+      en: "view",
+      emoji: "🐙"
+    }, {
+      zh: "清澈的",
+      en: "clear",
+      emoji: "🐼"
+    }, {
+      zh: "慢的",
+      en: "slow",
+      emoji: "🐳"
+    }, {
+      zh: "地图",
+      en: "map",
+      emoji: "🗺"
+    }, {
+      zh: "中国",
+      en: "China",
+      emoji: "🌍"
+    }, {
+      zh: "亚洲",
+      en: "Asia",
+      emoji: "🐢"
+    }, {
+      zh: "公鸡",
+      en: "rooster",
+      emoji: "🐓"
+    }, {
+      zh: "北美洲",
+      en: "North America",
+      emoji: "🧭"
+    }, {
+      zh: "英国",
+      en: "UK",
+      emoji: "🌍"
+    }, {
+      zh: "欧洲",
+      en: "Europe",
+      emoji: "🐙"
+    }, {
+      zh: "首都",
+      en: "capital",
+      emoji: "🏛"
+    }, {
+      zh: "城市",
+      en: "city",
+      emoji: "🏙"
+    }, {
+      zh: "法国",
+      en: "France",
+      emoji: "🌍"
+    }, {
+      zh: "巴黎",
+      en: "Paris",
+      emoji: "🦁"
+    }, {
+      zh: "说",
+      en: "speak",
+      emoji: "🗣"
+    }, {
+      zh: "法语",
+      en: "French",
+      emoji: "🗣"
+    }, {
+      zh: "加拿大人",
+      en: "Canadian",
+      emoji: "🐙"
+    }, {
+      zh: "伦敦",
+      en: "London",
+      emoji: "🦁"
+    }, {
+      zh: "泰晤士河",
+      en: "River Thames",
+      emoji: "🌊"
+    }, {
+      zh: "其他的",
+      en: "other",
+      emoji: "🐢"
+    }, {
+      zh: "大本钟",
+      en: "Big Ben",
+      emoji: "🕰"
+    }, {
+      zh: "钟",
+      en: "clock",
+      emoji: "⏰"
+    }, {
+      zh: "重的",
+      en: "heavy",
+      emoji: "🐢"
+    }, {
+      zh: "塔",
+      en: "tower",
+      emoji: "🗼"
+    }, {
+      zh: "轮子",
+      en: "wheel",
+      emoji: "⚙️"
+    }, {
+      zh: "摩天轮",
+      en: "sky wheel",
+      emoji: "🎡"
+    }, {
+      zh: "岸；银行",
+      en: "bank",
+      emoji: "🦉"
+    }, {
+      zh: "顶部",
+      en: "top",
+      emoji: "🐿"
+    }, {
+      zh: "报告",
+      en: "report",
+      emoji: "📊"
+    }, {
+      zh: "新德里",
+      en: "New Delhi",
+      emoji: "🐙"
+    }, {
+      zh: "泰姬陵",
+      en: "Taj Mahal",
+      emoji: "🕌"
+    }, {
+      zh: "奇观",
+      en: "wonder",
+      emoji: "🐼"
+    }, {
+      zh: "意大利",
+      en: "Italy",
       emoji: "🦋"
     }, {
-      zh: "生活",
-      en: "life",
-      emoji: "🌻"
+      zh: "罗马",
+      en: "Rome",
+      emoji: "🐧"
     }, {
-      zh: "困难的",
-      en: "hard",
-      emoji: "🍀"
+      zh: "威尼斯",
+      en: "Venice",
+      emoji: "🦉"
+    }, {
+      zh: "出租车",
+      en: "taxi",
+      emoji: "🚕"
+    }, {
+      zh: "联合国",
+      en: "UN",
+      emoji: "🌍"
+    }, {
+      zh: "纽约",
+      en: "New York",
+      emoji: "🦁"
+    }, {
+      zh: "工作",
+      en: "work",
+      emoji: "💼"
+    }, {
+      zh: "受欢迎的",
+      en: "popular",
+      emoji: "🦉"
+    }, {
+      zh: "羽毛球",
+      en: "badminton",
+      emoji: "🏸"
+    }, {
+      zh: "打",
+      en: "hit",
+      emoji: "🏏"
+    }, {
+      zh: "错过",
+      en: "miss",
+      emoji: "🐨"
+    }, {
+      zh: "另一个",
+      en: "another",
+      emoji: "🐧"
+    }, {
+      zh: "英国人",
+      en: "British",
+      emoji: "🌍"
+    }, {
+      zh: "很多",
+      en: "much",
+      emoji: "🔢"
+    }, {
+      zh: "网球",
+      en: "tennis",
+      emoji: "🎾"
+    }, {
+      zh: "英式橄榄球",
+      en: "rugby",
+      emoji: "🏉"
+    }, {
+      zh: "一节课",
+      en: "lesson",
+      emoji: "🏫"
+    }, {
+      zh: "队",
+      en: "team",
+      emoji: "👥"
+    }, {
+      zh: "确实",
+      en: "really",
+      emoji: "🐧"
+    }, {
+      zh: "新闻",
+      en: "news",
+      emoji: "📰"
+    }, {
+      zh: "滑雪",
+      en: "skiing",
+      emoji: "⛷"
+    }, {
+      zh: "冰球",
+      en: "ice hockey",
+      emoji: "🏒"
+    }, {
+      zh: "年龄",
+      en: "age",
+      emoji: "📅"
+    }, {
+      zh: "奖牌",
+      en: "medal",
+      emoji: "🏅"
+    }, {
+      zh: "奥运会",
+      en: "Olympics",
+      emoji: "🏅"
+    }, {
+      zh: "令人兴奋的",
+      en: "exciting",
+      emoji: "😊"
+    }, {
+      zh: "单个的",
+      en: "single",
+      emoji: "🐨"
+    }, {
+      zh: "双的",
+      en: "double",
+      emoji: "🐢"
+    }],
+    sentences: [{
+      text: "___ subject do you like best?",
+      answer: "which",
+      zh: "你最喜欢哪门学科？"
+    }, {
+      text: "Maths is too ___ for me.",
+      answer: "difficult",
+      zh: "数学对我来说太难了。"
+    }, {
+      text: "Chinese ___ is a kind of art.",
+      answer: "calligraphy",
+      zh: "中国书法是一种艺术。"
+    }, {
+      text: "It is ___ to learn English every day.",
+      answer: "important",
+      zh: "每天学英语很重要。"
+    }, {
+      text: "The park is ___ and beautiful.",
+      answer: "quiet",
+      zh: "这个公园安静又漂亮。"
+    }, {
+      text: "I ___ writing characters every day.",
+      answer: "practice",
+      zh: "我每天练习写汉字。"
+    }, {
+      text: "We eat moon ___ on Mid-Autumn Festival.",
+      answer: "cake",
+      zh: "我们中秋节吃月饼。"
+    }, {
+      text: "The ___ is round and bright tonight.",
+      answer: "moon",
+      zh: "今晚的月亮又圆又亮。"
+    }, {
+      text: "This is a ___ festival in China.",
+      answer: "traditional",
+      zh: "这是中国的传统节日。"
+    }, {
+      text: "We should ___ our parents when they are old.",
+      answer: "care",
+      zh: "父母老了我们应该关心他们。"
+    }, {
+      text: "There is a big ___ in the south of China.",
+      answer: "city",
+      zh: "中国南方有一座大城市。"
+    }, {
+      text: "The farmers ___ rice in autumn.",
+      answer: "harvest",
+      zh: "农民在秋天收割水稻。"
+    }, {
+      text: "Our classroom is very ___ in the morning.",
+      answer: "quiet",
+      zh: "早上我们的教室很安静。"
+    }, {
+      text: "Don't leave ___ behind when you go camping.",
+      answer: "rubbish",
+      zh: "露营离开时不要留下垃圾。"
+    }, {
+      text: "Paper bags are ___ , so we can use them again.",
+      answer: "recyclable",
+      zh: "纸袋是可回收的，可以再用。"
+    }, {
+      text: "We will go to Beijing by ___ .",
+      answer: "train",
+      zh: "我们将坐火车去北京。"
+    }, {
+      text: "It takes only two hours by ___ .",
+      answer: "high-speed train",
+      zh: "坐高铁只要两个小时。"
+    }, {
+      text: "My ___ is a small and beautiful city.",
+      answer: "hometown",
+      zh: "我的家乡是一座美丽的小城。"
+    }, {
+      text: "Table tennis is very ___ in China.",
+      answer: "popular",
+      zh: "乒乓球在中国很受欢迎。"
+    }, {
+      text: "He is a famous ___ player.",
+      answer: "tennis",
+      zh: "他是个著名的网球运动员。"
+    }]
+  },
+  "5下": {
+    label: "五年级下册",
+    words: [{
+      zh: "杂乱",
+      en: "mess",
+      emoji: "🦒"
+    }, {
+      zh: "昨天",
+      en: "yesterday",
+      emoji: "🌇"
+    }, {
+      zh: "谁的",
+      en: "whose",
+      emoji: "🦔"
+    }, {
+      zh: "客厅",
+      en: "living room",
+      emoji: "🛋"
     }, {
       zh: "发生",
       en: "happen",
+      emoji: "🐢"
+    }, {
+      zh: "湿的",
+      en: "wet",
+      emoji: "🦔"
+    }, {
+      zh: "忘记",
+      en: "forget",
+      emoji: "🐨"
+    }, {
+      zh: "处理",
+      en: "deal with",
+      emoji: "🐿"
+    }, {
+      zh: "带来",
+      en: "bring",
+      emoji: "📦"
+    }, {
+      zh: "后面",
+      en: "back",
+      emoji: "🍽"
+    }, {
+      zh: "清单",
+      en: "list",
+      emoji: "🦒"
+    }, {
+      zh: "检查",
+      en: "check",
+      emoji: "✅"
+    }, {
+      zh: "方法",
+      en: "method",
+      emoji: "🦒"
+    }, {
+      zh: "单词",
+      en: "word",
+      emoji: "🦄"
+    }, {
+      zh: "女士",
+      en: "Ms",
+      emoji: "🦉"
+    }, {
+      zh: "卡片",
+      en: "card",
+      emoji: "🪪"
+    }, {
+      zh: "温习",
+      en: "go over",
+      emoji: "🐸"
+    }, {
+      zh: "免费的",
+      en: "free",
+      emoji: "🦊"
+    }, {
+      zh: "歌曲",
+      en: "song",
+      emoji: "🎵"
+    }, {
+      zh: "大声地",
+      en: "aloud",
+      emoji: "👂"
+    }, {
+      zh: "解决",
+      en: "solve",
+      emoji: "🦄"
+    }, {
+      zh: "打破",
+      en: "break",
+      emoji: "🐧"
+    }, {
+      zh: "害怕的",
+      en: "afraid",
+      emoji: "😨"
+    }, {
+      zh: "关闭",
+      en: "close",
+      emoji: "🔒"
+    }, {
+      zh: "窗户",
+      en: "window",
+      emoji: "🪟"
+    }, {
+      zh: "离开",
+      en: "away",
+      emoji: "🦒"
+    }, {
+      zh: "张贴",
+      en: "put up",
+      emoji: "🐧"
+    }, {
+      zh: "布告",
+      en: "notice",
+      emoji: "🦁"
+    }, {
+      zh: "图片",
+      en: "picture",
+      emoji: "🐼"
+    }, {
+      zh: "电话",
+      en: "phone",
+      emoji: "📱"
+    }, {
+      zh: "部分",
+      en: "part",
+      emoji: "🦁"
+    }, {
+      zh: "草",
+      en: "grass",
+      emoji: "🌿"
+    }, {
+      zh: "根",
+      en: "root",
+      emoji: "🌱"
+    }, {
+      zh: "茎",
+      en: "stem",
+      emoji: "🌾"
+    }, {
+      zh: "种子",
+      en: "seed",
+      emoji: "🌱"
+    }, {
+      zh: "地面",
+      en: "ground",
+      emoji: "🍽"
+    }, {
+      zh: "吸收",
+      en: "take in",
+      emoji: "🦋"
+    }, {
+      zh: "土壤",
+      en: "soil",
+      emoji: "🟫"
+    }, {
+      zh: "运送",
+      en: "carry",
+      emoji: "🦔"
+    }, {
+      zh: "保护",
+      en: "protect",
+      emoji: "🛡"
+    }, {
+      zh: "脚",
+      en: "foot",
+      emoji: "🐳"
+    }, {
+      zh: "风",
+      en: "wind",
+      emoji: "🌬"
+    }, {
+      zh: "带走",
+      en: "take away",
+      emoji: "🏃"
+    }, {
+      zh: "粘",
+      en: "stick",
+      emoji: "🐧"
+    }, {
+      zh: "厚的",
+      en: "thick",
+      emoji: "🦔"
+    }, {
+      zh: "成长",
+      en: "growth",
+      emoji: "🦒"
+    }, {
+      zh: "豆",
+      en: "bean",
+      emoji: "🫘"
+    }, {
+      zh: "开始",
+      en: "begin",
+      emoji: "🐳"
+    }, {
+      zh: "阳光",
+      en: "sunlight",
+      emoji: "🐢"
+    }, {
+      zh: "逐渐地",
+      en: "little by little",
+      emoji: "🦒"
+    }, {
+      zh: "豆荚",
+      en: "pod",
+      emoji: "🫛"
+    }, {
+      zh: "出来",
+      en: "come out",
+      emoji: "🐨"
+    }, {
+      zh: "工作",
+      en: "job",
+      emoji: "💼"
+    }, {
+      zh: "卷心菜",
+      en: "cabbage",
+      emoji: "🥬"
+    }, {
+      zh: "来自",
+      en: "come from",
+      emoji: "🦁"
+    }, {
+      zh: "给予",
+      en: "give",
+      emoji: "🦁"
+    }, {
+      zh: "其他的",
+      en: "else",
+      emoji: "🐼"
+    }, {
+      zh: "母亲节",
+      en: "Mother's Day",
+      emoji: "💐"
+    }, {
+      zh: "教师节",
+      en: "Teachers' Day",
+      emoji: "🍎"
+    }, {
+      zh: "梨",
+      en: "pear",
+      emoji: "🍐"
+    }, {
+      zh: "桃子",
+      en: "peach",
+      emoji: "🍑"
+    }, {
+      zh: "木材",
+      en: "wood",
+      emoji: "🐳"
+    }, {
+      zh: "纸",
+      en: "paper",
+      emoji: "📄"
+    }, {
+      zh: "桌子",
+      en: "table",
+      emoji: "🪑"
+    }, {
+      zh: "椅子",
+      en: "chair",
+      emoji: "🪑"
+    }, {
+      zh: "房子",
+      en: "house",
+      emoji: "🏠"
+    }, {
+      zh: "冲走",
+      en: "wash away",
+      emoji: "🏃"
+    }, {
+      zh: "简而言之",
+      en: "in short",
+      emoji: "🦄"
+    }, {
+      zh: "药",
+      en: "medicine",
+      emoji: "💊"
+    }, {
+      zh: "平衡",
+      en: "balance",
+      emoji: "🐼"
+    }, {
+      zh: "回收",
+      en: "recycle",
+      emoji: "🦉"
+    }, {
+      zh: "打印",
+      en: "print",
+      emoji: "🐙"
+    }, {
+      zh: "踩",
+      en: "step on",
+      emoji: "🦄"
+    }, {
+      zh: "去购物",
+      en: "go shopping",
+      emoji: "🛍"
+    }, {
+      zh: "玩具",
+      en: "toy",
+      emoji: "🧸"
+    }, {
+      zh: "不少",
+      en: "quite a few",
+      emoji: "🔢"
+    }, {
+      zh: "跟……搭配",
+      en: "go well with",
+      emoji: "🐙"
+    }, {
+      zh: "试穿",
+      en: "try on",
+      emoji: "🐿"
+    }, {
+      zh: "一双",
+      en: "pair",
+      emoji: "👟"
+    }, {
+      zh: "鞋子",
+      en: "shoe",
+      emoji: "👟"
+    }, {
+      zh: "尺码",
+      en: "size",
+      emoji: "📏"
+    }, {
+      zh: "舒适的",
+      en: "comfortable",
+      emoji: "🦒"
+    }, {
+      zh: "减价",
+      en: "off",
+      emoji: "🦋"
+    }, {
+      zh: "跳蚤市场",
+      en: "flea market",
+      emoji: "🧺"
+    }, {
+      zh: "卖",
+      en: "sell",
+      emoji: "💰"
+    }, {
+      zh: "以前",
+      en: "ago",
+      emoji: "🐨"
+    }, {
+      zh: "白色",
+      en: "white",
+      emoji: "🦒"
+    }, {
+      zh: "形状",
+      en: "shape",
+      emoji: "🔷"
+    }, {
+      zh: "网上的",
+      en: "online",
+      emoji: "🌐"
+    }, {
+      zh: "选择",
+      en: "choose",
+      emoji: "☑️"
+    }, {
+      zh: "应用程序",
+      en: "app",
+      emoji: "📱"
+    }, {
+      zh: "货物",
+      en: "goods",
+      emoji: "📦"
+    }, {
+      zh: "决定",
+      en: "decide",
+      emoji: "🦔"
+    }, {
+      zh: "地址",
+      en: "address",
+      emoji: "🏠"
+    }, {
+      zh: "付款",
+      en: "pay",
+      emoji: "💳"
+    }, {
+      zh: "工人",
+      en: "worker",
+      emoji: "👷"
+    }, {
+      zh: "飞行员",
+      en: "pilot",
+      emoji: "👨‍✈️"
+    }, {
+      zh: "宇航员",
+      en: "astronaut",
+      emoji: "👨‍🚀"
+    }, {
+      zh: "对……感兴趣",
+      en: "be interested in",
+      emoji: "🦄"
+    }, {
+      zh: "火箭",
+      en: "rocket",
       emoji: "🚀"
+    }, {
+      zh: "发射",
+      en: "launch",
+      emoji: "🚀"
+    }, {
+      zh: "宇宙飞船",
+      en: "spaceship",
+      emoji: "🛸"
+    }, {
+      zh: "研究",
+      en: "research",
+      emoji: "🦊"
+    }, {
+      zh: "作家",
+      en: "writer",
+      emoji: "✍️"
     }, {
       zh: "未来",
       en: "future",
-      emoji: "🔭"
+      emoji: "🔮"
     }, {
-      zh: "一切",
-      en: "everything",
-      emoji: "🌐"
+      zh: "生病的",
+      en: "sick",
+      emoji: "🤒"
     }, {
-      zh: "更多",
-      en: "more",
-      emoji: "🐻"
+      zh: "出生",
+      en: "born",
+      emoji: "🐿"
     }, {
-      zh: "更好的",
-      en: "better",
-      emoji: "⬆️"
+      zh: "跌倒",
+      en: "fall over",
+      emoji: "🐙"
     }, {
-      zh: "脏的",
-      en: "dirty",
-      emoji: "🧼"
+      zh: "从那时起",
+      en: "from then on",
+      emoji: "🐝"
     }, {
-      zh: "糟糕的",
-      en: "terrible",
-      emoji: "😖"
+      zh: "实现",
+      en: "come true",
+      emoji: "🦒"
     }, {
-      zh: "相信",
-      en: "believe",
-      emoji: "🙌"
+      zh: "锻炼",
+      en: "exercise",
+      emoji: "🐢"
     }, {
-      zh: "海洋",
-      en: "sea",
-      emoji: "🌊"
+      zh: "分钟",
+      en: "minute",
+      emoji: "🦉"
+    }, {
+      zh: "上课",
+      en: "take lesson",
+      emoji: "🏫"
+    }, {
+      zh: "放弃",
+      en: "give up",
+      emoji: "🐧"
+    }, {
+      zh: "科学家",
+      en: "scientist",
+      emoji: "🔬"
+    }, {
+      zh: "荣誉",
+      en: "honour",
+      emoji: "🏅"
+    }, {
+      zh: "杂交水稻",
+      en: "hybrid rice",
+      emoji: "🌾"
+    }, {
+      zh: "曾经",
+      en: "once",
+      emoji: "🐙"
+    }, {
+      zh: "农民",
+      en: "farmer",
+      emoji: "👨‍🌾"
+    }, {
+      zh: "发明",
+      en: "invent",
+      emoji: "💡"
+    }, {
+      zh: "产量",
+      en: "output",
+      emoji: "🐝"
+    }, {
+      zh: "每个",
+      en: "each",
+      emoji: "🐿"
+    }, {
+      zh: "广场",
+      en: "square",
+      emoji: "🦄"
+    }, {
+      zh: "颐和园",
+      en: "the Summer Palace",
+      emoji: "🏞"
+    }, {
+      zh: "保存完好的",
+      en: "well-kept",
+      emoji: "🦒"
+    }, {
+      zh: "五彩缤纷的",
+      en: "colourful",
+      emoji: "🦋"
+    }, {
+      zh: "国际的",
+      en: "international",
+      emoji: "🌍"
+    }, {
+      zh: "机场",
+      en: "airport",
+      emoji: "✈️"
+    }, {
+      zh: "现代的",
+      en: "modern",
+      emoji: "🐝"
+    }, {
+      zh: "电脑",
+      en: "computer",
+      emoji: "💻"
+    }, {
+      zh: "地铁",
+      en: "subway",
+      emoji: "🚇"
+    }, {
+      zh: "线路",
+      en: "line",
+      emoji: "🐙"
+    }, {
+      zh: "它的",
+      en: "its",
+      emoji: "🦉"
+    }, {
+      zh: "北京烤鸭",
+      en: "Beijing roast duck",
+      emoji: "🦆"
+    }, {
+      zh: "火锅",
+      en: "hot pot",
+      emoji: "🍲"
+    }, {
+      zh: "中轴线",
+      en: "Central Axis",
+      emoji: "🦒"
+    }, {
+      zh: "钟鼓楼",
+      en: "Bell and Drum Towers",
+      emoji: "🥁"
+    }, {
+      zh: "北部的",
+      en: "northern",
+      emoji: "🧭"
+    }, {
+      zh: "末端",
+      en: "end",
+      emoji: "🐢"
+    }, {
+      zh: "鸟瞰",
+      en: "bird's-eye view",
+      emoji: "🐾"
+    }, {
+      zh: "故宫",
+      en: "the Palace Museum",
+      emoji: "🏯"
+    }, {
+      zh: "木质的",
+      en: "wooden",
+      emoji: "🦒"
+    }, {
+      zh: "宫殿",
+      en: "palace",
+      emoji: "🏯"
+    }, {
+      zh: "珍宝",
+      en: "treasure",
+      emoji: "🦄"
+    }, {
+      zh: "公交车",
+      en: "bus",
+      emoji: "🚌"
+    }, {
+      zh: "大门",
+      en: "gate",
+      emoji: "🐧"
+    }, {
+      zh: "南部的",
+      en: "southern",
+      emoji: "🧭"
+    }, {
+      zh: "自己的",
+      en: "own",
+      emoji: "🦔"
+    }, {
+      zh: "年轻的",
+      en: "young",
+      emoji: "📅"
+    }, {
+      zh: "鸟巢",
+      en: "Bird's Nest",
+      emoji: "🏟"
+    }, {
+      zh: "著名的",
+      en: "well-known",
+      emoji: "🐼"
+    }, {
+      zh: "举行",
+      en: "hold",
+      emoji: "🐧"
+    }, {
+      zh: "仪式",
+      en: "ceremony",
+      emoji: "🐙"
     }],
     sentences: [{
-      text: "What will you play at the ___?",
-      answer: "concert",
-      zh: "你会在音乐会上演奏什么？"
+      text: "Your room is in a ___ . Please clean it.",
+      answer: "mess",
+      zh: "你的房间乱七八糟，请打扫一下。"
     }, {
-      text: "She will play the ___.",
-      answer: "piano",
-      zh: "她会弹钢琴。"
+      text: "What will ___ next?",
+      answer: "happen",
+      zh: "接下来会发生什么？"
     }, {
-      text: "Ken will play the ___.",
-      answer: "guitar",
-      zh: "肯恩会弹吉他。"
+      text: "Don't ___ to bring your homework.",
+      answer: "forget",
+      zh: "别忘了带作业。"
     }, {
-      text: "I want to play the ___, too.",
-      answer: "drums",
-      zh: "我也想打鼓。"
+      text: "Let's ___ the problem together.",
+      answer: "solve",
+      zh: "我们一起解决这个问题吧。"
     }, {
-      text: "Everybody is ___.",
-      answer: "excited",
-      zh: "每个人都很激动。"
+      text: "I am ___ of the dark.",
+      answer: "afraid",
+      zh: "我怕黑。"
     }, {
-      text: "The concert will begin ___.",
-      answer: "soon",
-      zh: "音乐会很快开始。"
+      text: "Please ___ the window, it's cold outside.",
+      answer: "close",
+      zh: "请关上窗户，外面很冷。"
     }, {
-      text: "He cannot play ___.",
-      answer: "tonight",
-      zh: "他今晚不能表演了。"
+      text: "The ___ of the tree takes in water.",
+      answer: "root",
+      zh: "树根吸收水分。"
     }, {
-      text: "Will you play the ___?",
-      answer: "violin",
-      zh: "你会拉小提琴吗？"
+      text: "Plants need ___ and water to grow.",
+      answer: "sunlight",
+      zh: "植物需要阳光和水才能生长。"
     }, {
-      text: "What will you do this ___?",
-      answer: "weekend",
-      zh: "这周末你会做什么？"
+      text: "We should ___ the environment.",
+      answer: "protect",
+      zh: "我们应该保护环境。"
     }, {
-      text: "I will help my mom with the ___.",
-      answer: "housework",
-      zh: "我会帮妈妈做家务。"
+      text: "The ___ can take soil away.",
+      answer: "wind",
+      zh: "风能把土壤吹走。"
     }, {
-      text: "We will wear our ___.",
-      answer: "raincoats",
-      zh: "我们会穿雨衣。"
+      text: "There are three beans in one ___ .",
+      answer: "pod",
+      zh: "一个豆荚里有三颗豆子。"
     }, {
-      text: "Jack will visit Beijing next ___.",
-      answer: "week",
-      zh: "杰克下周会去北京。"
+      text: "My mother is a ___ in a hospital.",
+      answer: "worker",
+      zh: "我妈妈是医院的一名职工。"
     }, {
-      text: "The animal concert will begin ___.",
-      answer: "tomorrow",
-      zh: "动物音乐会明天开始。"
+      text: "He wants to be an ___ when he grows up.",
+      answer: "astronaut",
+      zh: "他长大后想当宇航员。"
     }, {
-      text: "One day, our dream will come ___.",
-      answer: "true",
-      zh: "总有一天，我们的梦想会实现。"
+      text: "Never ___ up when you meet difficulties.",
+      answer: "give",
+      zh: "遇到困难永远别放弃。"
     }, {
-      text: "Where did you go on ___?",
-      answer: "holiday",
-      zh: "你假期去哪了？"
+      text: "His dream will ___ one day.",
+      answer: "come true",
+      zh: "他的梦想总有一天会实现。"
     }, {
-      text: "It was ___.",
-      answer: "exciting",
-      zh: "太令人兴奋了。"
+      text: "I want to ___ my old toys.",
+      answer: "sell",
+      zh: "我想把我的旧玩具卖掉。"
     }, {
-      text: "I took many ___.",
-      answer: "photos",
-      zh: "我拍了很多照片。"
+      text: "These shoes are the right ___ for me.",
+      answer: "size",
+      zh: "这双鞋的尺码正合我。"
+    }, {
+      text: "You can ___ a book online.",
+      answer: "choose",
+      zh: "你可以在网上选一本书。"
+    }, {
+      text: "We can buy things ___ now.",
+      answer: "online",
+      zh: "我们现在可以在网上买东西。"
+    }, {
+      text: "There is a big ___ in front of the hotel.",
+      answer: "square",
+      zh: "旅馆前面有一个大广场。"
+    }, {
+      text: "People from many countries come to the ___ .",
+      answer: "palace",
+      zh: "来自很多国家的人来参观这座宫殿。"
+    }, {
+      text: "The Bird's Nest is a ___ building in Beijing.",
+      answer: "well-known",
+      zh: "鸟巢是北京有名的建筑。"
     }]
   },
+  "6上": {
+    label: "六年级上册",
+    words: [{
+      zh: "东北部",
+      en: "northeast",
+      emoji: "🧭"
+    }, {
+      zh: "海滩",
+      en: "beach",
+      emoji: "🏖"
+    }, {
+      zh: "极好的",
+      en: "wonderful",
+      emoji: "🦊"
+    }, {
+      zh: "有意义的",
+      en: "meaningful",
+      emoji: "🦄"
+    }, {
+      zh: "步行",
+      en: "on foot",
+      emoji: "🦉"
+    }, {
+      zh: "离……远",
+      en: "far from",
+      emoji: "🐙"
+    }, {
+      zh: "幼崽",
+      en: "baby",
+      emoji: "👶"
+    }, {
+      zh: "小鸡",
+      en: "chick",
+      emoji: "🐤"
+    }, {
+      zh: "有时",
+      en: "sometimes",
+      emoji: "🦄"
+    }, {
+      zh: "去钓鱼",
+      en: "go fishing",
+      emoji: "🎣"
+    }, {
+      zh: "白天",
+      en: "daytime",
+      emoji: "🌞"
+    }, {
+      zh: "大学",
+      en: "university",
+      emoji: "🎓"
+    }, {
+      zh: "多伦多",
+      en: "Toronto",
+      emoji: "🔢"
+    }, {
+      zh: "渥太华",
+      en: "Ottawa",
+      emoji: "🦁"
+    }, {
+      zh: "医院",
+      en: "hospital",
+      emoji: "🏥"
+    }, {
+      zh: "移动",
+      en: "move",
+      emoji: "🐼"
+    }, {
+      zh: "头",
+      en: "head",
+      emoji: "🦊"
+    }, {
+      zh: "头盔",
+      en: "helmet",
+      emoji: "⛑"
+    }, {
+      zh: "遵循",
+      en: "follow",
+      emoji: "🐝"
+    }, {
+      zh: "安全",
+      en: "safety",
+      emoji: "🛟"
+    }, {
+      zh: "规则",
+      en: "rule",
+      emoji: "📏"
+    }, {
+      zh: "胃痛",
+      en: "stomachache",
+      emoji: "🦊"
+    }, {
+      zh: "触摸",
+      en: "touch",
+      emoji: "🐿"
+    }, {
+      zh: "碗",
+      en: "bowl",
+      emoji: "🥣"
+    }, {
+      zh: "建议",
+      en: "advice",
+      emoji: "💬"
+    }, {
+      zh: "太多",
+      en: "too much",
+      emoji: "🔢"
+    }, {
+      zh: "紧接着",
+      en: "right after",
+      emoji: "🦄"
+    }, {
+      zh: "那些",
+      en: "those",
+      emoji: "🐧"
+    }, {
+      zh: "火灾",
+      en: "fire",
+      emoji: "🔥"
+    }, {
+      zh: "变成",
+      en: "turn into",
+      emoji: "🦔"
+    }, {
+      zh: "蜡烛",
+      en: "candle",
+      emoji: "🕯"
+    }, {
+      zh: "危险",
+      en: "danger",
+      emoji: "⚠️"
+    }, {
+      zh: "交谈",
+      en: "talk",
+      emoji: "💬"
+    }, {
+      zh: "出口",
+      en: "exit",
+      emoji: "🐼"
+    }, {
+      zh: "立刻",
+      en: "right away",
+      emoji: "🦉"
+    }, {
+      zh: "捂住",
+      en: "cover",
+      emoji: "🐢"
+    }, {
+      zh: "电梯",
+      en: "lift",
+      emoji: "🐧"
+    }, {
+      zh: "消防员",
+      en: "firefighter",
+      emoji: "👨‍🚒"
+    }, {
+      zh: "熄灭",
+      en: "put out",
+      emoji: "🐢"
+    }, {
+      zh: "吹",
+      en: "blow",
+      emoji: "🐳"
+    }, {
+      zh: "或者",
+      en: "or",
+      emoji: "🐙"
+    }, {
+      zh: "杯子",
+      en: "cup",
+      emoji: "☕"
+    }, {
+      zh: "陌生人",
+      en: "stranger",
+      emoji: "🕵️"
+    }, {
+      zh: "身体",
+      en: "body",
+      emoji: "🐳"
+    }, {
+      zh: "某人",
+      en: "someone",
+      emoji: "🐨"
+    }, {
+      zh: "原因",
+      en: "reason",
+      emoji: "💭"
+    }, {
+      zh: "不自在的",
+      en: "uncomfortable",
+      emoji: "😖"
+    }, {
+      zh: "秘密",
+      en: "secret",
+      emoji: "🤫"
+    }, {
+      zh: "科技",
+      en: "technology",
+      emoji: "💻"
+    }, {
+      zh: "传统",
+      en: "tradition",
+      emoji: "🏮"
+    }, {
+      zh: "收集",
+      en: "collect",
+      emoji: "🐙"
+    }, {
+      zh: "在过去",
+      en: "in the past",
+      emoji: "🦋"
+    }, {
+      zh: "保持联系",
+      en: "keep in touch",
+      emoji: "📞"
+    }, {
+      zh: "改变",
+      en: "change",
+      emoji: "🐝"
+    }, {
+      zh: "交流",
+      en: "communication",
+      emoji: "📡"
+    }, {
+      zh: "任何时候",
+      en: "anytime",
+      emoji: "🐧"
+    }, {
+      zh: "任何地点",
+      en: "anywhere",
+      emoji: "🦔"
+    }, {
+      zh: "联系",
+      en: "reach",
+      emoji: "🦔"
+    }, {
+      zh: "平台",
+      en: "platform",
+      emoji: "🏗"
+    }, {
+      zh: "虚拟现实",
+      en: "VR",
+      emoji: "🥽"
+    }, {
+      zh: "例如",
+      en: "for example",
+      emoji: "🐨"
+    }, {
+      zh: "芬兰",
+      en: "Finland",
+      emoji: "🐿"
+    }, {
+      zh: "铁路",
+      en: "railway",
+      emoji: "🦄"
+    }, {
+      zh: "连接",
+      en: "connect",
+      emoji: "🦋"
+    }, {
+      zh: "开始服务",
+      en: "go into service",
+      emoji: "🐸"
+    }, {
+      zh: "认为",
+      en: "think",
+      emoji: "🦄"
+    }, {
+      zh: "建造",
+      en: "build",
+      emoji: "🏗"
+    }, {
+      zh: "地球",
+      en: "Earth",
+      emoji: "🌍"
+    }, {
+      zh: "人造卫星",
+      en: "satellite",
+      emoji: "🛰"
+    }, {
+      zh: "机器",
+      en: "machine",
+      emoji: "🛰"
+    }, {
+      zh: "像以前那样",
+      en: "as before",
+      emoji: "🦋"
+    }, {
+      zh: "榜样",
+      en: "role model",
+      emoji: "🌟"
+    }, {
+      zh: "音乐家",
+      en: "musician",
+      emoji: "🎻"
+    }, {
+      zh: "国歌",
+      en: "national anthem",
+      emoji: "🎶"
+    }, {
+      zh: "人",
+      en: "person",
+      emoji: "🧑"
+    }, {
+      zh: "教育家",
+      en: "educator",
+      emoji: "👩‍🏫"
+    }, {
+      zh: "教育",
+      en: "education",
+      emoji: "🎓"
+    }, {
+      zh: "作品集",
+      en: "collection",
+      emoji: "🦉"
+    }, {
+      zh: "读者",
+      en: "reader",
+      emoji: "📖"
+    }, {
+      zh: "丹麦",
+      en: "Denmark",
+      emoji: "🦁"
+    }, {
+      zh: "友好的",
+      en: "friendly",
+      emoji: "😊"
+    }, {
+      zh: "糖丸",
+      en: "sugar pill",
+      emoji: "💊"
+    }, {
+      zh: "研发",
+      en: "develop",
+      emoji: "🦋"
+    }, {
+      zh: "小儿麻痹症",
+      en: "polio",
+      emoji: "💉"
+    }, {
+      zh: "传播",
+      en: "spread",
+      emoji: "🐙"
+    }, {
+      zh: "疫苗",
+      en: "vaccine",
+      emoji: "💉"
+    }, {
+      zh: "甚至",
+      en: "even",
+      emoji: "🦒"
+    }, {
+      zh: "十二月",
+      en: "December",
+      emoji: "1️⃣2️⃣"
+    }, {
+      zh: "百万",
+      en: "million",
+      emoji: "🔢"
+    }, {
+      zh: "世界卫生组织",
+      en: "WHO",
+      emoji: "🐳"
+    }, {
+      zh: "直到",
+      en: "up to",
+      emoji: "🐨"
+    }, {
+      zh: "值得的",
+      en: "worth",
+      emoji: "🦄"
+    }, {
+      zh: "发明家",
+      en: "inventor",
+      emoji: "💡"
+    }, {
+      zh: "活字印刷术",
+      en: "movable-type printing",
+      emoji: "🖨"
+    }, {
+      zh: "发明",
+      en: "invention",
+      emoji: "💡"
+    }, {
+      zh: "知识",
+      en: "knowledge",
+      emoji: "📚"
+    }, {
+      zh: "电灯泡",
+      en: "light bulb",
+      emoji: "💡"
+    }, {
+      zh: "实验",
+      en: "experiment",
+      emoji: "🧪"
+    }, {
+      zh: "诗人",
+      en: "poet",
+      emoji: "📝"
+    }, {
+      zh: "友谊",
+      en: "friendship",
+      emoji: "🤝"
+    }, {
+      zh: "背诵",
+      en: "recite",
+      emoji: "🦊"
+    }, {
+      zh: "德国",
+      en: "Germany",
+      emoji: "🌍"
+    }, {
+      zh: "丧失",
+      en: "lose",
+      emoji: "🦄"
+    }, {
+      zh: "演讲",
+      en: "speech",
+      emoji: "🎤"
+    }, {
+      zh: "穿衣",
+      en: "dress",
+      emoji: "👗"
+    }, {
+      zh: "一双",
+      en: "a pair of",
+      emoji: "🐿"
+    }, {
+      zh: "重复使用",
+      en: "reuse",
+      emoji: "🦁"
+    }, {
+      zh: "减少",
+      en: "cut down on",
+      emoji: "🔢"
+    }, {
+      zh: "处于需要中",
+      en: "in need",
+      emoji: "🦒"
+    }, {
+      zh: "无用的",
+      en: "useless",
+      emoji: "🐳"
+    }, {
+      zh: "利用",
+      en: "make use of",
+      emoji: "🦉"
+    }, {
+      zh: "健康",
+      en: "health",
+      emoji: "💪"
+    }, {
+      zh: "问题",
+      en: "wrong",
+      emoji: "💬"
+    }, {
+      zh: "环境",
+      en: "environment",
+      emoji: "🦉"
+    }, {
+      zh: "警察",
+      en: "police",
+      emoji: "👮"
+    }, {
+      zh: "户外",
+      en: "outdoors",
+      emoji: "🦊"
+    }, {
+      zh: "远离",
+      en: "keep away",
+      emoji: "🦉"
+    }, {
+      zh: "热",
+      en: "heat",
+      emoji: "🦊"
+    }, {
+      zh: "发微光",
+      en: "glow",
+      emoji: "🐳"
+    }, {
+      zh: "宇航服",
+      en: "spacesuit",
+      emoji: "👨‍🚀"
+    }, {
+      zh: "制服",
+      en: "uniform",
+      emoji: "👕"
+    }, {
+      zh: "口罩",
+      en: "mask",
+      emoji: "😷"
+    }, {
+      zh: "意味着",
+      en: "mean",
+      emoji: "🐧"
+    }, {
+      zh: "生肖",
+      en: "zodiac",
+      emoji: "🐲"
+    }, {
+      zh: "以……命名",
+      en: "be named after",
+      emoji: "🐳"
+    }, {
+      zh: "鼠",
+      en: "rat",
+      emoji: "🐀"
+    }, {
+      zh: "牛",
+      en: "ox",
+      emoji: "🐂"
+    }, {
+      zh: "龙",
+      en: "dragon",
+      emoji: "🐉"
+    }, {
+      zh: "蛇",
+      en: "snake",
+      emoji: "🐍"
+    }, {
+      zh: "羊",
+      en: "goat",
+      emoji: "🐐"
+    }, {
+      zh: "剪纸",
+      en: "paper-cutting",
+      emoji: "✂️"
+    }, {
+      zh: "在……期间",
+      en: "during",
+      emoji: "🐝"
+    }, {
+      zh: "查明",
+      en: "find out",
+      emoji: "🦒"
+    }, {
+      zh: "邮票",
+      en: "stamp",
+      emoji: "📮"
+    }, {
+      zh: "一套",
+      en: "set",
+      emoji: "🦁"
+    }, {
+      zh: "意义",
+      en: "meaning",
+      emoji: "🦔"
+    }, {
+      zh: "赛跑",
+      en: "race",
+      emoji: "🏁"
+    }, {
+      zh: "终点",
+      en: "finish",
+      emoji: "🐝"
+    }, {
+      zh: "获胜者",
+      en: "winner",
+      emoji: "🏆"
+    }, {
+      zh: "石头",
+      en: "stone",
+      emoji: "🦔"
+    }, {
+      zh: "最后",
+      en: "finally",
+      emoji: "🦁"
+    }, {
+      zh: "后退",
+      en: "fall back",
+      emoji: "🐿"
+    }],
+    sentences: [{
+      text: "We had a ___ summer holiday.",
+      answer: "wonderful",
+      zh: "我们度过了一个很棒的暑假。"
+    }, {
+      text: "The museum is ___ my home.",
+      answer: "far from",
+      zh: "博物馆离我家很远。"
+    }, {
+      text: "We can go there ___ .",
+      answer: "on foot",
+      zh: "我们可以步行去那里。"
+    }, {
+      text: "The ___ is playing on the beach.",
+      answer: "chick",
+      zh: "小鸡在海滩上玩。"
+    }, {
+      text: "I sometimes ___ with my grandpa.",
+      answer: "go fishing",
+      zh: "我有时和爷爷去钓鱼。"
+    }, {
+      text: "Wear a ___ when you ride a bike.",
+      answer: "helmet",
+      zh: "骑自行车时要戴头盔。"
+    }, {
+      text: "We must ___ the traffic rules.",
+      answer: "follow",
+      zh: "我们必须遵守交通规则。"
+    }, {
+      text: "I have a ___ . I can't eat anything.",
+      answer: "stomachache",
+      zh: "我胃疼，什么都吃不下。"
+    }, {
+      text: "Don't ___ the hot pot with your hand.",
+      answer: "touch",
+      zh: "不要用手摸热锅。"
+    }, {
+      text: "Fire can be a great ___ .",
+      answer: "danger",
+      zh: "火可能带来巨大的危险。"
+    }, {
+      text: "Please leave the building by the ___ .",
+      answer: "exit",
+      zh: "请从出口离开大楼。"
+    }, {
+      text: "The ___ put out the fire quickly.",
+      answer: "firefighter",
+      zh: "消防员很快扑灭了大火。"
+    }, {
+      text: "Never talk to a ___ .",
+      answer: "stranger",
+      zh: "绝不要和陌生人说话。"
+    }, {
+      text: "Technology can ___ our life.",
+      answer: "change",
+      zh: "科技能改变我们的生活。"
+    }, {
+      text: "We can ___ with friends anywhere.",
+      answer: "keep in touch",
+      zh: "我们可以在任何地方与朋友保持联系。"
+    }, {
+      text: "The high-speed ___ connects many cities.",
+      answer: "railway",
+      zh: "高铁连接了许多城市。"
+    }, {
+      text: "The ___ goes around the earth.",
+      answer: "satellite",
+      zh: "卫星绕着地球转。"
+    }, {
+      text: "Lei Feng is a ___ for all of us.",
+      answer: "role model",
+      zh: "雷锋是我们所有人的榜样。"
+    }, {
+      text: "He is a famous ___ in China.",
+      answer: "musician",
+      zh: "他是中国著名的音乐家。"
+    }, {
+      text: "Scientists ___ new vaccines.",
+      answer: "develop",
+      zh: "科学家研发新疫苗。"
+    }, {
+      text: "We should ___ paper and bottles.",
+      answer: "reuse",
+      zh: "我们应该重复利用纸和瓶子。"
+    }, {
+      text: "Good ___ is more important than money.",
+      answer: "health",
+      zh: "健康比金钱更重要。"
+    }, {
+      text: "The 2026 is the Year of the ___ in China.",
+      answer: "dragon",
+      zh: "2026 年是中国龙年。"
+    }]
+  },
+  "6下": {
+    label: "六年级下册",
+    words: [{
+      zh: "几个",
+      en: "a few",
+      emoji: "🐢"
+    }, {
+      zh: "地；地面",
+      en: "ground",
+      emoji: "🍽"
+    }, {
+      zh: "使用",
+      en: "use",
+      emoji: "🦊"
+    }, {
+      zh: "杯子",
+      en: "cup",
+      emoji: "☕"
+    }, {
+      zh: "担心的",
+      en: "worried",
+      emoji: "😟"
+    }, {
+      zh: "担心",
+      en: "worry",
+      emoji: "😟"
+    }, {
+      zh: "紫色",
+      en: "purple",
+      emoji: "🦊"
+    }, {
+      zh: "书桌",
+      en: "desk",
+      emoji: "🪑"
+    }, {
+      zh: "谁的",
+      en: "whose",
+      emoji: "🦔"
+    }, {
+      zh: "宽的",
+      en: "wide",
+      emoji: "🐸"
+    }, {
+      zh: "小的",
+      en: "little",
+      emoji: "🐼"
+    }, {
+      zh: "警察",
+      en: "police",
+      emoji: "👮"
+    }, {
+      zh: "美丽的",
+      en: "beautiful",
+      emoji: "🐨"
+    }, {
+      zh: "头",
+      en: "head",
+      emoji: "🦊"
+    }, {
+      zh: "只有",
+      en: "only",
+      emoji: "🐿"
+    }, {
+      zh: "街道",
+      en: "street",
+      emoji: "🛣"
+    }, {
+      zh: "花园",
+      en: "garden",
+      emoji: "🌷"
+    }, {
+      zh: "假期",
+      en: "vacation",
+      emoji: "🐧"
+    }, {
+      zh: "肩膀",
+      en: "shoulder",
+      emoji: "🐝"
+    }, {
+      zh: "花",
+      en: "flower",
+      emoji: "🌸"
+    }, {
+      zh: "草",
+      en: "grass",
+      emoji: "🌿"
+    }, {
+      zh: "喂养",
+      en: "feed",
+      emoji: "🐨"
+    }, {
+      zh: "裙子",
+      en: "skirt",
+      emoji: "👗"
+    }, {
+      zh: "袜子",
+      en: "sock",
+      emoji: "🧦"
+    }, {
+      zh: "蜡笔",
+      en: "crayon",
+      emoji: "🖍"
+    }, {
+      zh: "主意",
+      en: "idea",
+      emoji: "💡"
+    }, {
+      zh: "紧张的",
+      en: "nervous",
+      emoji: "😰"
+    }, {
+      zh: "脸",
+      en: "face",
+      emoji: "🦁"
+    }, {
+      zh: "微笑",
+      en: "smile",
+      emoji: "😊"
+    }, {
+      zh: "学生",
+      en: "student",
+      emoji: "🎒"
+    }, {
+      zh: "保护",
+      en: "protect",
+      emoji: "🛡"
+    }, {
+      zh: "停止",
+      en: "stop",
+      emoji: "🐙"
+    }, {
+      zh: "垃圾",
+      en: "litter",
+      emoji: "🐝"
+    }, {
+      zh: "答案",
+      en: "answer",
+      emoji: "✅"
+    }, {
+      zh: "干净的",
+      en: "clean",
+      emoji: "🧹"
+    }, {
+      zh: "印刷",
+      en: "print",
+      emoji: "🐙"
+    }, {
+      zh: "好",
+      en: "OK",
+      emoji: "🐨"
+    }, {
+      zh: "纸",
+      en: "paper",
+      emoji: "📄"
+    }, {
+      zh: "节约",
+      en: "save",
+      emoji: "💾"
+    }, {
+      zh: "也",
+      en: "also",
+      emoji: "🦁"
+    }, {
+      zh: "疲倦的",
+      en: "tired",
+      emoji: "😴"
+    }, {
+      zh: "渴的",
+      en: "thirsty",
+      emoji: "🥤"
+    }, {
+      zh: "厕所",
+      en: "toilet",
+      emoji: "🚽"
+    }, {
+      zh: "在……下面",
+      en: "under",
+      emoji: "🍽"
+    }, {
+      zh: "友好的",
+      en: "friendly",
+      emoji: "😊"
+    }, {
+      zh: "停留",
+      en: "stay",
+      emoji: "🐧"
+    }, {
+      zh: "大多数",
+      en: "most",
+      emoji: "🔢"
+    }, {
+      zh: "夏天",
+      en: "summer",
+      emoji: "☀️"
+    }, {
+      zh: "周末",
+      en: "weekend",
+      emoji: "🗓"
+    }, {
+      zh: "清晰的",
+      en: "clear",
+      emoji: "🐼"
+    }, {
+      zh: "季节",
+      en: "season",
+      emoji: "🍂"
+    }, {
+      zh: "星期五",
+      en: "Friday",
+      emoji: "📆"
+    }, {
+      zh: "慢的",
+      en: "slow",
+      emoji: "🐳"
+    }, {
+      zh: "昨天",
+      en: "yesterday",
+      emoji: "🌇"
+    }, {
+      zh: "鼻子",
+      en: "nose",
+      emoji: "🦄"
+    }, {
+      zh: "小心的",
+      en: "careful",
+      emoji: "⚠️"
+    }, {
+      zh: "全部",
+      en: "all",
+      emoji: "🦄"
+    }, {
+      zh: "生病的",
+      en: "ill",
+      emoji: "🤒"
+    }, {
+      zh: "开始",
+      en: "begin",
+      emoji: "🐳"
+    }, {
+      zh: "迷",
+      en: "fan",
+      emoji: "🐼"
+    }, {
+      zh: "大的",
+      en: "large",
+      emoji: "🐝"
+    }, {
+      zh: "邀请",
+      en: "invite",
+      emoji: "🦄"
+    }, {
+      zh: "重的",
+      en: "heavy",
+      emoji: "🐢"
+    }, {
+      zh: "体育馆",
+      en: "gym",
+      emoji: "🏋"
+    }, {
+      zh: "教室",
+      en: "classroom",
+      emoji: "🏫"
+    }, {
+      zh: "俱乐部",
+      en: "club",
+      emoji: "🐨"
+    }, {
+      zh: "在……后面",
+      en: "behind",
+      emoji: "🍽"
+    }, {
+      zh: "站立",
+      en: "stand",
+      emoji: "🐝"
+    }, {
+      zh: "欢迎",
+      en: "welcome",
+      emoji: "🐙"
+    }, {
+      zh: "在……中间",
+      en: "between",
+      emoji: "🧭"
+    }],
+    sentences: [{
+      text: "There are ___ books on the desk.",
+      answer: "a few",
+      zh: "桌上有几本书。"
+    }, {
+      text: "Don't sit on the ___ , it's dirty.",
+      answer: "ground",
+      zh: "别坐在地上，很脏。"
+    }, {
+      text: "Can I ___ your pen?",
+      answer: "use",
+      zh: "我能用一下你的笔吗？"
+    }, {
+      text: "I am ___ about the English test.",
+      answer: "worried",
+      zh: "我在担心英语考试。"
+    }, {
+      text: "___ bag is this?",
+      answer: "whose",
+      zh: "这是谁的包？"
+    }, {
+      text: "The road is very ___ .",
+      answer: "wide",
+      zh: "这条路很宽。"
+    }, {
+      text: "The ___ are helping the old man.",
+      answer: "police",
+      zh: "警察正在帮助那位老人。"
+    }, {
+      text: "We will have a long ___ soon.",
+      answer: "vacation",
+      zh: "我们很快就要放长假了。"
+    }, {
+      text: "My ___ hurts after carrying the box.",
+      answer: "shoulder",
+      zh: "搬完箱子我的肩膀疼。"
+    }, {
+      text: "Don't ___ the animals in the zoo.",
+      answer: "feed",
+      zh: "不要给动物园里的动物喂食。"
+    }, {
+      text: "She is ___ before the speech.",
+      answer: "nervous",
+      zh: "演讲前她很紧张。"
+    }, {
+      text: "We should ___ the earth.",
+      answer: "protect",
+      zh: "我们应该保护地球。"
+    }, {
+      text: "Don't ___ on the ground.",
+      answer: "litter",
+      zh: "不要在地上乱扔垃圾。"
+    }, {
+      text: "Please ___ water in summer.",
+      answer: "save",
+      zh: "夏天请节约用水。"
+    }, {
+      text: "I am ___ . Can I have some water?",
+      answer: "thirsty",
+      zh: "我渴了，能喝点水吗？"
+    }, {
+      text: "We will ___ in Beijing for a week.",
+      answer: "stay",
+      zh: "我们将在北京停留一周。"
+    }, {
+      text: "Summer is my favourite ___ .",
+      answer: "season",
+      zh: "夏天是我最喜欢的季节。"
+    }, {
+      text: "Please be ___ when you cross the road.",
+      answer: "careful",
+      zh: "过马路时要小心。"
+    }, {
+      text: "The party will ___ at seven.",
+      answer: "begin",
+      zh: "聚会将在七点开始。"
+    }, {
+      text: "I want to ___ you to my birthday party.",
+      answer: "invite",
+      zh: "我想邀请你参加我的生日聚会。"
+    }]
+  },
+
   "重点": {
     label: "小学重点词汇",
     words: [{
@@ -4289,4 +5807,6 @@ var TEXTBOOKS = {
     sentences: []
   }
 };
+
 var DEFAULT_WORDS = TEXTBOOKS["4上"].words;
+var DEFAULT_SENTENCES = TEXTBOOKS["4上"].sentences;
