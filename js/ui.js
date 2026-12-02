@@ -1001,6 +1001,7 @@ function changeParentPin() {
 }
 document.getElementById("editRewardsBtn").addEventListener("click", openParentModal);
 document.getElementById("closeParentModal").addEventListener("click", lockParent);
+document.getElementById("closeParentBottom").addEventListener("click", lockParent);
 parentModal.addEventListener("click", function (e) {
   if (e.target === parentModal) lockParent();
 });
