@@ -1,5 +1,43 @@
 /* 答题动作战斗：保留现有词库、账号、积分与家长控制，只新增一层关卡表现。
- * 8 关分成普通 / 硬壳 / 迷雾 / 反选 / Boss 五类规则，奖励仍走原 SCORE。 */
+ * 8 关分成普通 / 硬壳 / 迷雾 / 反选 / Boss 五类规则，奖励仍走原 SCORE。
+ *
+ * Fun hypothesis：孩子觉得好玩的核心是「我真的认得这个词，才打得动怪」，
+ * 答对必须是能力的证据，不是运气的产物。
+ * Design pillars：答对=真会 / 星星值钱 / 前段输得起后段真会输 / 家长分值对战斗一样生效。
+ *
+ * 调参集中块：改难度只改这里。带 [P] 的是 PLACEHOLDER，依据写在注释里，
+ * 都还没经过孩子实测，验证路径见 README 与验收脚本的失败信号 A-D。 */
+var BATTLE_TUNING = {
+  /* 60 星/天：对齐最便宜奖励 60 星 = 一天，也对齐 store.js 定价注释「一天约 50 星」[P] */
+  dailyStarCap: 60,
+  /* 未通关按 60% 结算、中途退出 0%：给 source 装 sink，退出不再零风险赚钱 [P] */
+  failPayout: 0.6,
+  quitPayout: 0,
+  /* 同一关当天第 2/3 次起的收益倍率：防重开刷词，不禁止练习 [P] */
+  replayMult: [1, 0.5, 0.25],
+  /* 连击上限 2 倍（原 3 倍是滚雪球，与学习强度无关） */
+  comboCap: 2,
+  comboStep: 1.5,
+  comboAt: 3,
+  comboMaxAt: 5,
+  /* 拼写是回忆 recall、选择是再认 recognition，认知负荷约 2 倍；反选居中 */
+  typeSpell: 2,
+  typeInvert: 1.5,
+  typeChoice: 1,
+  /* 词表按单元顺序录入，相邻词属同一语义场；邻近干扰项才能压住排除法蒙对 [假设] */
+  nearWindow: 12,
+  nearRatioEarly: 0.6,
+  nearRatioLate: 0.8,
+  /* 已掌握的词（3 次，沿用 game.js「，已掌握！」的既有口径）收益打折，防止刷熟词 [P] */
+  masteredAt: 3,
+  masteredDiscount: 0.5,
+  /* 前 3 关温和、后 5 关有挑战：容错从 2 次降到 1 次，敌人多 1 格血 [P] */
+  earlyStages: 3,
+  heroMaxEarly: 3,
+  heroMaxLate: 2,
+  lateHpBonus: 1
+};
+
 var BATTLE = {
   active: false,
   stage: 1,
@@ -20,6 +58,14 @@ var BATTLE = {
   correct: 0,
   wrong: 0,
   earned: 0,
+  /* 本关暂存的星星与练习量，结算/退出时一次性入账；刷新页面不落盘 */
+  pending: 0,
+  pendingCount: 0,
+  pendingNew: 0,
+  pendingBest: 0,
+  pendingWords: 0,
+  runMult: 1,
+  committed: false,
   locked: false,
   resultShown: false,
   enemyName: "苔藓史莱姆",
@@ -110,11 +156,87 @@ function battleReleaseOrientation() {
     if (screen.orientation && typeof screen.orientation.unlock === "function") screen.orientation.unlock();
   } catch (e) { }
 }
-function battleEnemyMax(conf, questionCount) {
-  var byRule = conf.hitCost > 1
-    ? Math.max(2, Math.floor(questionCount / conf.hitCost))
-    : Math.max(2, questionCount - 2);
-  return Math.max(1, Math.min(byRule, Math.floor(questionCount / conf.hitCost)));
+/* 战斗自己的「今日」账本：与 state.dailyCount 分开，因为那是练习量、这是发星额度。
+   日期一变就清零额度与每关次数，解锁进度保留。 */
+function battleSyncDaily() {
+  var t = todayKey();
+  if (state.battleDailyDate !== t) {
+    state.battleDailyDate = t;
+    state.battleDailyStars = 0;
+    state.battlePlays = {};
+  }
+  if (!state.battlePlays || typeof state.battlePlays !== "object") state.battlePlays = {};
+  if (!state.battleUnlocked || state.battleUnlocked < 1) state.battleUnlocked = 1;
+  if (state.battleUnlocked > BATTLE_STAGES.length) state.battleUnlocked = BATTLE_STAGES.length;
+}
+/* 进关时定本局倍率：今日额度用完返回 0（仍可练手），同一关重复打逐次衰减。 */
+function battleRunMult(stage) {
+  var key = String(stage);
+  var n = (state.battlePlays[key] || 0) + 1;
+  state.battlePlays[key] = n;
+  if (Math.max(0, BATTLE_TUNING.dailyStarCap - (state.battleDailyStars || 0)) <= 0) return 0;
+  var steps = BATTLE_TUNING.replayMult;
+  return steps[Math.min(n - 1, steps.length - 1)];
+}
+function battleComboMult() {
+  if (!SCORE.comboBonus) return 1;
+  /* 用了提示的这一题不享受连击倍率；不清空已有连击，避免对小孩双重惩罚 */
+  var c = BATTLE.spellHinted ? 0 : BATTLE.combo;
+  if (c >= BATTLE_TUNING.comboMaxAt) return BATTLE_TUNING.comboCap;
+  if (c >= BATTLE_TUNING.comboAt) return BATTLE_TUNING.comboStep;
+  return 1;
+}
+function battleTypeMult() {
+  if (BATTLE.qType === "spell") return BATTLE_TUNING.typeSpell;
+  if (BATTLE.invert) return BATTLE_TUNING.typeInvert;
+  return BATTLE_TUNING.typeChoice;
+}
+/* 单题星数：题型 × 连击 × 本局倍率，减提示扣分；已掌握的词打折。
+   复仇轮只清错词、不发星——否则「答错」反而变成一次额外得分机会。 */
+function battleStarGain(isNew, mastered) {
+  if (BATTLE.wave === "revenge" || BATTLE.runMult <= 0) return 0;
+  var raw = SCORE.base * battleTypeMult() * battleComboMult() + (isNew ? SCORE.newBonus : 0);
+  if (mastered) raw *= BATTLE_TUNING.masteredDiscount;
+  var hints = BATTLE.spellHinted ? 1 : 0;
+  return Math.max(0, Math.round(raw * BATTLE.runMult) - hints * SCORE.hintPenalty);
+}
+/* 唯一的入账入口：星星按结果结算，练习量与星数脱钩（答对就是练过，失败/退出也认）。 */
+function battleCommit(mode) {
+  if (BATTLE.committed) return 0;
+  BATTLE.committed = true;
+  var rate = mode === "win" ? 1 : mode === "fail" ? BATTLE_TUNING.failPayout : BATTLE_TUNING.quitPayout;
+  var room = Math.max(0, BATTLE_TUNING.dailyStarCap - (state.battleDailyStars || 0));
+  var pay = Math.max(0, Math.min(Math.round(BATTLE.pending * rate), room));
+  state.stars += pay;
+  state.totalEarned += pay;
+  state.dailyStars += pay;
+  state.battleDailyStars = (state.battleDailyStars || 0) + pay;
+  if (BATTLE.pendingCount > 0) {
+    syncDaily();
+    state.dailyWords += BATTLE.pendingCount;
+    if (SCORE.dailyWord) state.dailyCount += BATTLE.pendingCount;
+    state.dailyNew += BATTLE.pendingNew;
+    state.dailyBest = Math.max(state.dailyBest, BATTLE.pendingBest);
+    if (!state.dailyDone && SCORE.dailyGoal > 0 && state.dailyCount >= SCORE.dailyGoal) state.dailyDone = true;
+    touchStreak();
+  }
+  save();
+  battleEl("starCount").textContent = state.stars;
+  battleEl("comboCount").textContent = state.combo;
+  battleEl("comboPill").classList.toggle("hot", state.combo >= 3);
+  renderDailyPill("word");
+  renderWrongRank();
+  renderAlbum();
+  renderRewards();
+  return pay;
+}
+/* ceiling = 全对最多能打掉几格血，保证任何关卡都可通关；后段加血不越过这个上限。 */
+function battleEnemyMax(conf, questionCount, tough) {
+  var ceiling = Math.floor(questionCount / conf.hitCost);
+  var byRule = conf.hitCost > 1 ? Math.max(2, ceiling) : Math.max(2, questionCount - 2);
+  var hp = Math.max(1, Math.min(byRule, ceiling));
+  if (tough) hp = Math.min(ceiling, hp + BATTLE_TUNING.lateHpBonus);
+  return hp;
 }
 /* 拼写题按题号固定出现，方便验收，也避免随机把孩子卡在同一类型上。 */
 function battleQuestionType(index, total, conf) {
@@ -162,12 +284,14 @@ function battleRenderStagePicker() {
   box.innerHTML = "";
   for (var i = 0; i < BATTLE_STAGES.length; i += 1) {
     (function (n, conf) {
+      var locked = n + 1 > (state.battleUnlocked || 1);
       var btn = document.createElement("button");
       btn.type = "button";
-      btn.textContent = String(n + 1);
-      btn.title = "第 " + (n + 1) + " 关 · " + conf.name;
-      btn.className = "stage-chip" + (n + 1 === BATTLE.stage ? " active" : "") + (conf.hitCost > 1 ? " tough" : "");
+      btn.textContent = locked ? "🔒" : String(n + 1);
+      btn.title = locked ? "先通关第 " + n + " 关解锁" : "第 " + (n + 1) + " 关 · " + conf.name;
+      btn.className = "stage-chip" + (n + 1 === BATTLE.stage ? " active" : "") + (conf.hitCost > 1 ? " tough" : "") + (locked ? " locked" : "");
       if (n + 1 === BATTLE_STAGES.length) btn.classList.add("boss");
+      btn.disabled = locked;
       btn.addEventListener("click", function () {
         BATTLE.stage = n + 1;
         battleStart();
@@ -182,16 +306,26 @@ function battleStart() {
     toast("战斗模式需要至少 4 个带中文释义的词", "oops");
     return;
   }
+  battleSyncDaily();
+  if (BATTLE.stage > state.battleUnlocked) BATTLE.stage = state.battleUnlocked;
+  if (BATTLE.stage < 1) BATTLE.stage = 1;
   var conf = BATTLE_STAGES[(BATTLE.stage - 1) % BATTLE_STAGES.length];
+  var tough = BATTLE.stage > BATTLE_TUNING.earlyStages;
+  BATTLE.runMult = battleRunMult(BATTLE.stage);
   BATTLE.active = true;
   BATTLE.resultShown = false;
   BATTLE.locked = false;
+  BATTLE.committed = false;
   BATTLE.combo = 0;
   BATTLE.correct = 0;
   BATTLE.wrong = 0;
   BATTLE.earned = 0;
-  BATTLE.heroMax = 3;
-  BATTLE.heroHp = 3;
+  BATTLE.pending = 0;
+  BATTLE.pendingCount = 0;
+  BATTLE.pendingNew = 0;
+  BATTLE.pendingBest = 0;
+  BATTLE.heroMax = tough ? BATTLE_TUNING.heroMaxLate : BATTLE_TUNING.heroMaxEarly;
+  BATTLE.heroHp = BATTLE.heroMax;
   BATTLE.revenge = [];
   BATTLE.revengeMisses = {};
   BATTLE.stageConf = conf;
@@ -202,7 +336,7 @@ function battleStart() {
   BATTLE.enemyName = conf.enemy;
   BATTLE.enemySprite = conf.sprite;
   BATTLE.queue = battlePickWords(conf.questions);
-  BATTLE.enemyMax = battleEnemyMax(conf, BATTLE.queue.length);
+  BATTLE.enemyMax = battleEnemyMax(conf, BATTLE.queue.length, tough);
   BATTLE.enemyHp = BATTLE.enemyMax;
   BATTLE.wave = "main";
   BATTLE.qIndex = 0;
@@ -212,13 +346,21 @@ function battleStart() {
   battleSetScene(conf);
   battleRenderArt(typeof BATTLE_ART !== "undefined" ? BATTLE_ART.enemyKey(BATTLE.stage) : "slime");
   battleEl("battleStageTitle").textContent = "第 " + BATTLE.stage + " 关 · " + conf.name;
-  battleEl("battleStageSub").textContent = "「" + conf.skill + "」" + conf.tip;
+  battleEl("battleStageSub").textContent = "「" + conf.skill + "」" + conf.tip + (tough ? " · 高难：只有 " + BATTLE.heroMax + " 颗心" : "");
   battleEl("enemyName").textContent = BATTLE.enemyName;
   battleRenderStagePicker();
   battleRenderHud();
   battleNextQuestion();
+  if (BATTLE.runMult <= 0) toast("今天的战斗星星攒满啦，继续打只练手、不再计星", "oops");
+  else if (BATTLE.runMult < 1) toast("这一关今天打过了，星星按 " + Math.round(BATTLE.runMult * 100) + "% 计算", "oops");
 }
 function battleClose() {
+  /* 中途返回：暂存的星星不记账，但练过的题仍计入今日目标与连续天数 */
+  if (BATTLE.active && !BATTLE.resultShown) {
+    var dropped = BATTLE.pending;
+    battleCommit("quit");
+    if (dropped > 0) toast("中途退出，本关 " + dropped + " ⭐ 先不入账；练过的词已经记下", "oops");
+  }
   BATTLE.active = false;
   BATTLE.resultShown = false;
   BATTLE.locked = false;
@@ -278,14 +420,43 @@ function battleNextQuestion() {
   BATTLE.locked = false;
   battleRenderQuestion();
 }
+/* 干扰项不再全库随机：词表按单元顺序录入，相邻词属同一语义场，
+   靠「这个词明显不搭」排除就失效了，孩子得真认得才算答对。
+   后段关卡邻近比例更高；近邻凑不够时再用全库补齐，保证选项数不变。 [假设] 词表顺序=单元顺序 */
 function battleMakeOptions(word) {
   var field = BATTLE.invert ? "en" : "zh";
-  var out = [word[field]];
+  var right = word[field];
+  var out = [right];
   var seen = {};
-  seen[word[field]] = true;
-  var pool = shuffle(battlePool());
-  for (var i = 0; i < pool.length && out.length < BATTLE.optionCount; i += 1) {
-    var value = pool[i][field];
+  seen[right] = true;
+  var pool = battlePool();
+  var at = -1;
+  for (var k = 0; k < pool.length; k += 1) {
+    if (pool[k].en === word.en) { at = k; break; }
+  }
+  var tough = BATTLE.stage > BATTLE_TUNING.earlyStages;
+  var ratio = tough ? BATTLE_TUNING.nearRatioLate : BATTLE_TUNING.nearRatioEarly;
+  var nearNeed = Math.round((BATTLE.optionCount - 1) * ratio);
+  var near = [];
+  var nearSeen = {};
+  nearSeen[right] = true;
+  if (at >= 0) {
+    var w = BATTLE_TUNING.nearWindow;
+    for (var p = Math.max(0, at - w); p <= Math.min(pool.length - 1, at + w); p += 1) {
+      if (p === at) continue;
+      var v = pool[p][field];
+      if (v && !nearSeen[v]) { nearSeen[v] = true; near.push(v); }
+    }
+  }
+  near = shuffle(near);
+  for (var m = 0; m < near.length && out.length - 1 < nearNeed; m += 1) {
+    if (seen[near[m]]) continue;
+    seen[near[m]] = true;
+    out.push(near[m]);
+  }
+  var rest = shuffle(pool.slice());
+  for (var i = 0; i < rest.length && out.length < BATTLE.optionCount; i += 1) {
+    var value = rest[i][field];
     if (!value || seen[value]) continue;
     seen[value] = true;
     out.push(value);
@@ -297,11 +468,18 @@ function battleRenderHud() {
   battleEl("enemyHpText").textContent = BATTLE.enemyHp + "/" + BATTLE.enemyMax;
   battleEl("heroHpFill").style.width = Math.max(0, BATTLE.heroHp / BATTLE.heroMax * 100) + "%";
   battleEl("enemyHpFill").style.width = Math.max(0, BATTLE.enemyHp / BATTLE.enemyMax * 100) + "%";
-  battleEl("battleStars").textContent = BATTLE.earned;
+  /* 顶部只显示本关暂存，结算后才写进总星数——孩子能看见攒了多少，但拿不走未结算的 */
+  battleEl("battleStars").textContent = BATTLE.pending;
   battleEl("battleWaveLabel").textContent = BATTLE.wave === "revenge" ? "🔥 错词复仇" : "⚔️ 普通波次";
   var skill = BATTLE.wave === "revenge" ? "复仇" : BATTLE.stageConf.skill;
   if (BATTLE.hitCost > 1 && BATTLE.wave !== "revenge") skill += " " + BATTLE.charge + "/" + BATTLE.hitCost;
   battleEl("battleSkill").textContent = skill;
+  var capEl = battleEl("battleDailyCap");
+  if (capEl) {
+    var left = Math.max(0, BATTLE_TUNING.dailyStarCap - (state.battleDailyStars || 0));
+    capEl.textContent = left <= 0 ? "今日已满 · 只练手" : "今日还能攒 " + left + "⭐";
+    capEl.classList.toggle("full", left <= 0);
+  }
 }
 function battleRenderQuestion() {
   var word = BATTLE.current;
@@ -327,7 +505,7 @@ function battleRenderQuestion() {
     input.disabled = false;
     battleEl("battleSpellSubmit").disabled = false;
     battleEl("battleSpellHintBtn").disabled = false;
-    battleEl("battleSpellHint").textContent = "想不起来？点这里看首字母（不扣星）";
+    battleEl("battleSpellHint").textContent = "想不起来？点提示扣 " + SCORE.hintPenalty + " ⭐，这一题也不算连击";
     setTimeout(function () {
       if (BATTLE.active && BATTLE.qType === "spell") input.focus();
     }, 60);
@@ -353,6 +531,7 @@ function battleMarkCorrect() {
   var key = word.en.toLowerCase();
   var rec = state.caught[key] || { times: 0, lastRound: -20, misses: 0 };
   var isNew = !rec.times;
+  var mastered = (rec.times || 0) >= BATTLE_TUNING.masteredAt;
   rec.times += 1;
   rec.lastRound = state.round;
   rec.misses = Math.max(0, (rec.misses || 0) - 1);
@@ -360,29 +539,18 @@ function battleMarkCorrect() {
   state.caught[key] = rec;
   state.combo = BATTLE.combo;
   state.bestCombo = Math.max(state.bestCombo, state.combo);
-  var mult = SCORE.comboBonus ? BATTLE.combo >= 8 ? 3 : BATTLE.combo >= 5 ? 2 : BATTLE.combo >= 3 ? 1.5 : 1 : 1;
-  var gain = Math.max(0, Math.round(SCORE.base * mult) + (isNew ? SCORE.newBonus : 0));
-  state.stars += gain;
-  state.totalEarned += gain;
+  var gain = battleStarGain(isNew, mastered);
   BATTLE.earned += gain;
-  syncDaily();
-  state.dailyStars += gain;
-  state.dailyBest = Math.max(state.dailyBest, BATTLE.combo);
-  if (isNew) state.dailyNew += 1;
-  if (SCORE.dailyWord) {
-    state.dailyWords += 1;
-    state.dailyCount += 1;
-    if (!state.dailyDone && SCORE.dailyGoal > 0 && state.dailyCount >= SCORE.dailyGoal) state.dailyDone = true;
-  }
-  touchStreak();
+  BATTLE.pending += gain;
+  BATTLE.pendingCount += 1;
+  if (isNew) BATTLE.pendingNew += 1;
+  BATTLE.pendingBest = Math.max(BATTLE.pendingBest, BATTLE.combo);
+  /* 学习记录即时落盘；星星只留在 BATTLE.pending，结算/退出时由 battleCommit 入账 */
   save();
-  battleEl("starCount").textContent = state.stars;
   battleEl("comboCount").textContent = state.combo;
   battleEl("comboPill").classList.toggle("hot", state.combo >= 3);
-  renderDailyPill("word");
   renderWrongRank();
   renderAlbum();
-  renderRewards();
   return gain;
 }
 function battleMarkWrong() {
@@ -394,9 +562,10 @@ function battleMarkWrong() {
   state.caught[key] = rec;
   state.combo = 0;
   var lost = 0;
-  if (SCORE.wrongPenalty > 0 && state.stars > 0) {
-    lost = Math.min(SCORE.wrongPenalty, state.stars);
-    state.stars -= lost;
+  /* 家长设的扣分从本关暂存里扣，不碰关外余额，也不会出现「越错越欠」 */
+  if (SCORE.wrongPenalty > 0 && BATTLE.pending > 0) {
+    lost = Math.min(SCORE.wrongPenalty, BATTLE.pending);
+    BATTLE.pending -= lost;
     BATTLE.earned = Math.max(0, BATTLE.earned - lost);
   }
   if (BATTLE.wave === "main") {
@@ -444,6 +613,11 @@ function battleAnimate(actor, cls, text) {
   float.className = "battle-float show " + (actor === "hero" ? "damage-enemy" : "damage-hero");
   setTimeout(function () { float.className = "battle-float"; }, 700);
 }
+function battleGainText(gain) {
+  if (BATTLE.wave === "revenge") return "复仇轮只记词、不计星";
+  if (BATTLE.runMult <= 0) return "今日额度已满，只练手";
+  return "+" + gain + "⭐（结算入账）";
+}
 function battleAnswer(value, isSpellQuestion) {
   if (!BATTLE.active || BATTLE.locked || BATTLE.resultShown) return;
   BATTLE.locked = true;
@@ -476,11 +650,12 @@ function battleAnswer(value, isSpellQuestion) {
     }
     var gain = battleMarkCorrect();
     battleAnimate("hero", "attack", damage ? "-1" : "蓄力");
+    var gainText = battleGainText(gain);
     var hitText = isSpellQuestion
-      ? "拼写正确！" + BATTLE.current.en + " = " + BATTLE.current.zh + "  +" + gain + "⭐"
+      ? "拼写正确！" + BATTLE.current.en + " = " + BATTLE.current.zh + "  " + gainText
       : damage
-        ? "答对啦！" + BATTLE.current.en + " = " + BATTLE.current.zh + "  +" + gain + "⭐"
-        : "破甲 +1，再答对 " + (BATTLE.hitCost - BATTLE.charge) + " 次才能造成伤害  +" + gain + "⭐";
+        ? "答对啦！" + BATTLE.current.en + " = " + BATTLE.current.zh + "  " + gainText
+        : "破甲 +1，再答对 " + (BATTLE.hitCost - BATTLE.charge) + " 次才能造成伤害  " + gainText;
     feedback.textContent = hitText;
     feedback.className = "battle-feedback good";
     sfx(BATTLE.combo >= 3 ? "combo" : "ok");
@@ -554,31 +729,45 @@ function battleSpellHint() {
   if (!BATTLE.active || BATTLE.locked || BATTLE.qType !== "spell") return;
   var en = BATTLE.current.en;
   BATTLE.spellHinted = true;
-  battleEl("battleSpellHint").textContent = "提示：首字母 " + en.charAt(0) + "，共 " + en.length + " 个字母（不扣星）";
+  battleEl("battleSpellHint").textContent = "提示：首字母 " + en.charAt(0) + "，共 " + en.length + " 个字母 · 本题 -" + SCORE.hintPenalty + "⭐，连击不加倍";
   battleEl("battleSpellHintBtn").disabled = true;
   sfx("ok");
 }
 function battleFinish(win) {
   if (BATTLE.resultShown) return;
+  var payout = battleCommit(win ? "win" : "fail");
   BATTLE.resultShown = true;
   BATTLE.active = false;
   BATTLE.locked = true;
+  if (win) {
+    var next = Math.min(BATTLE_STAGES.length, BATTLE.stage + 1);
+    if (next > (state.battleUnlocked || 1)) {
+      state.battleUnlocked = next;
+      save();
+    }
+    /* 结算页背后的关卡条也要立刻解锁，别等下一局开始才刷新 */
+    battleRenderStagePicker();
+  }
+  var pct = Math.round(BATTLE_TUNING.failPayout * 100);
   battleEl("battleResultEmoji").textContent = win ? "🏆" : "🛡️";
   battleEl("battleResultTitle").textContent = win ? "关卡完成！" : "先撤回营地";
   if (win) {
     battleEl("battleResultText").textContent = BATTLE.wave === "revenge"
-      ? "错词也打回来了，" + BATTLE.stageConf.name + "恢复了平静。"
-      : "敌人被击败，带着星星回营地吧。";
+      ? "错词也打回来了，已解锁到第 " + (state.battleUnlocked || 1) + " 关。" + payout + " 颗星星入账。"
+      : "敌人被击败，" + payout + " 颗星星已经入账。";
   } else {
     battleEl("battleResultText").textContent = BATTLE.heroHp <= 0
-      ? "生命值用完了。答错的词已经记下，下次再来报仇。"
-      : "回合结束，敌人还剩 " + BATTLE.enemyHp + " 格血。答错的词已经记下，再试一次吧。";
+      ? "生命值用完了，本关按 " + pct + "% 结算 " + payout + " ⭐。答错的词已经记下。"
+      : "敌人还剩 " + BATTLE.enemyHp + " 格血，本关按 " + pct + "% 结算 " + payout + " ⭐。再试一次吧。";
   }
   var rows = [
     ["关卡", "第 " + BATTLE.stage + " 关 · " + BATTLE.stageConf.name],
     ["答对", BATTLE.correct + " 题"],
     ["答错", BATTLE.wrong + " 题"],
-    ["本关获得", BATTLE.earned + " ⭐"],
+    ["本关暂存", BATTLE.pending + " ⭐"],
+    ["实际入账", payout + " ⭐" + (win ? "" : "（未通关打折）")],
+    ["今日战斗星", (state.battleDailyStars || 0) + " / " + BATTLE_TUNING.dailyStarCap + " ⭐"],
+    ["已解锁", "第 " + (state.battleUnlocked || 1) + " 关"],
     ["今日进度", state.dailyCount + " / " + SCORE.dailyGoal]
   ];
   if (state.dailyDone) rows.push(["今日目标", "已完成 🎉"]);

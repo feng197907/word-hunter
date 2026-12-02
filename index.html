@@ -180,8 +180,9 @@
         <b id="battleStageTitle">第 1 关 · 森林入口</b>
         <span id="battleStageSub">答对一次，攻击一次</span>
         <div class="battle-stage-picker" id="battleStagePicker" aria-label="选择关卡"></div>
+        <small class="battle-cap-inline" id="battleDailyCap">今日还能攒 60⭐</small>
       </div>
-      <div class="battle-score">⭐ <span id="battleStars">0</span></div>
+      <div class="battle-score"><b title="本关暂存的星星，结算后才计入总积分">⭐ <span id="battleStars">0</span></b></div>
     </div>
 
     <div class="battle-field" id="battleField">
@@ -217,7 +218,7 @@
       <div class="battle-word" id="battleWord">apple</div>
       <button class="battle-listen" id="battleListen" type="button">🔊 听一听</button>
       <div class="battle-spell" id="battleSpell" hidden>
-        <div class="battle-spell-hint" id="battleSpellHint">想不起来？点这里看首字母（不扣星）</div>
+        <div class="battle-spell-hint" id="battleSpellHint">想不起来？点提示要扣星，这一题也不算连击</div>
         <div class="battle-spell-row">
           <input id="battleSpellInput" class="battle-spell-input" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="24" placeholder="在这里拼出英文" />
           <button class="battle-spell-submit" id="battleSpellSubmit" type="button">⚔️ 攻击</button>

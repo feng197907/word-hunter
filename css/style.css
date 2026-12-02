@@ -948,6 +948,13 @@
     background: var(--gold-soft); color: var(--gold-deep);
     font: 800 14px var(--font-num);
   }
+  /* 今日额度单独占标题下一行：塞进黄色星标会把手机端的关卡按钮行挤到重叠 */
+  .battle-cap-inline {
+    display: block; margin-top: 4px; font: 700 13px var(--font);
+    color: var(--gold-deep); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .battle-cap-inline.full { color: var(--coral-deep); }
+  .stage-chip.locked, .stage-chip:disabled { opacity: .5; cursor: not-allowed; }
   .battle-field {
     --sky-top: #DFF3FF; --sky-bottom: #EFF9FF; --hill-a: #A9D98E;
     --hill-b: #8FCB78; --ground-a: #79B85E; --ground-b: #5E9B48; --field-glow: rgba(255,255,255,.8);
@@ -1103,6 +1110,8 @@
   }
   .result-card {
     width: 100%; max-width: 420px; padding: 28px 22px 22px; border-radius: 24px;
+    /* 结算行从 5 行增到 8 行后，矮屏手机上要能滚动，不能把按钮顶出屏幕 */
+    max-height: calc(100vh - 40px); overflow-y: auto; -webkit-overflow-scrolling: touch;
     background: var(--surface); box-shadow: 0 24px 70px rgba(11,16,36,.3); text-align: center;
   }
   .result-emoji { font-size: 58px; line-height: 1; }

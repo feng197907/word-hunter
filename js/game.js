@@ -53,6 +53,11 @@ var state = {
   readDone: {},
   readRedo: {},
   savedAt: 0,
+  // 战斗：解锁到第几关 / 今日已发星额度 / 额度所属日期 / 今日各关打过几次（防重开刷分）
+  battleUnlocked: 1,
+  battleDailyStars: 0,
+  battleDailyDate: "",
+  battlePlays: {},
   // 错词特训：只练"还欠着错"的那几个词，不落盘（刷新就退出，避免卡在一个打不完的队列里）
   drillMode: false,
   drillQueue: [],
@@ -70,6 +75,10 @@ function load() {
     state.bestStreak = data.bestStreak || 0;
     state.streakDate = data.streakDate || "";
     state.savedAt = data.savedAt || 0;
+    state.battleUnlocked = data.battleUnlocked || 1;
+    state.battleDailyStars = data.battleDailyStars || 0;
+    state.battleDailyDate = data.battleDailyDate || "";
+    state.battlePlays = data.battlePlays && typeof data.battlePlays === "object" ? data.battlePlays : {};
     state.caught = data.caught || {};
     state.redeems = Array.isArray(data.redeems) ? data.redeems : [];
     state.totalEarned = data.totalEarned || 0;
@@ -138,6 +147,10 @@ function save() {
       taskSkipUsed: state.taskSkipUsed,
       readDone: state.readDone,
       readRedo: state.readRedo,
+      battleUnlocked: state.battleUnlocked,
+      battleDailyStars: state.battleDailyStars,
+      battleDailyDate: state.battleDailyDate,
+      battlePlays: state.battlePlays,
       mode: state.mode,
       skipWarmup: state.skipWarmup,
       book: state.book,
@@ -168,6 +181,10 @@ function syncDaily() {  var t = todayKey();
     state.dailyNew = 0;
     state.dailyBest = 0;
     state.dailyPushed = "";
+    // 战斗发星额度也按天清零，解锁进度保留
+    state.battleDailyStars = 0;
+    state.battleDailyDate = t;
+    state.battlePlays = {};
     // 任务清单本身保留（家长不用每天重设），但今天的完成记录清零，明天重新做一遍
     state.taskDone = [];
     state.taskQueue = [];

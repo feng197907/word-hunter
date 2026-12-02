@@ -42,6 +42,10 @@ var state = {
   taskSkipUsed: [],
   readDone: {},
   readRedo: {},
+  battleUnlocked: 1,
+  battleDailyStars: 0,
+  battleDailyDate: "",
+  battlePlays: {},
   savedAt: 0
 };
 
@@ -56,6 +60,10 @@ function loadState() {
     state.bestStreak = data.bestStreak || 0;
     state.streakDate = data.streakDate || "";
     state.savedAt = data.savedAt || 0;
+    state.battleUnlocked = data.battleUnlocked || 1;
+    state.battleDailyStars = data.battleDailyStars || 0;
+    state.battleDailyDate = data.battleDailyDate || "";
+    state.battlePlays = data.battlePlays && typeof data.battlePlays === "object" ? data.battlePlays : {};
     state.caught = data.caught || {};
     state.redeems = Array.isArray(data.redeems) ? data.redeems : [];
     state.totalEarned = data.totalEarned || 0;
@@ -127,6 +135,10 @@ function save() {
       taskSkipUsed: state.taskSkipUsed,
       readDone: state.readDone,
       readRedo: state.readRedo,
+      battleUnlocked: state.battleUnlocked,
+      battleDailyStars: state.battleDailyStars,
+      battleDailyDate: state.battleDailyDate,
+      battlePlays: state.battlePlays,
       mode: state.mode,
       skipWarmup: state.skipWarmup,
       book: state.book,
@@ -159,6 +171,9 @@ function syncDaily() {
     state.dailyNew = 0;
     state.dailyBest = 0;
     state.dailyPushed = "";
+    state.battleDailyStars = 0;
+    state.battleDailyDate = t;
+    state.battlePlays = {};
     state.taskDone = [];
     state.taskQueue = [];
     state.taskSkipUsed = [];
@@ -414,6 +429,7 @@ function fillResetStats() {
   set("rstStatStreak", (state.streak || 0) + " / " + (state.bestStreak || 0));
   set("rstStatRead", readDoneCount() + " 篇");
   set("rstStatRedeem", String(state.redeems.length));
+  set("rstStatBattle", "第 " + (state.battleUnlocked || 1) + " 关 / " + (state.battleDailyStars || 0) + "⭐");
 }
 // 重置学习数据：保留家长密码、找回码、积分配置、奖品配置和今日任务清单
 function doResetProgress() {
@@ -440,6 +456,9 @@ function doResetProgress() {
   }, {
     id: "rstChkWrong",
     label: "错词排行"
+  }, {
+    id: "rstChkBattle",
+    label: "战斗进度"
   }];
   if (String(word.value || "").trim() !== "重置") {
     msg.textContent = "请在下面输入「重置」两个字再执行。";
@@ -499,6 +518,13 @@ function doResetProgress() {
     for (var wk in state.caught) {
       if (state.caught[wk]) state.caught[wk].misses = 0;
     }
+  }
+  /* 新项一律追加在 boxes 末尾，索引 7 不会挪动前面已验收过的 picked.indexOf 序号 */
+  if (picked.indexOf(7) >= 0) {
+    state.battleUnlocked = 1;
+    state.battleDailyStars = 0;
+    state.battleDailyDate = todayKey();
+    state.battlePlays = {};
   }
   if (picked.indexOf(1) >= 0) state.caught = state.caughtByBook[state.book] || {};
   save();
