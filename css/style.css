@@ -3217,3 +3217,107 @@
     background: var(--gold-soft); border-color: var(--gold);
   }
   .skin-collect .collect-item.got b { color: #7A4E00; }
+
+  /* ===== 第六版：打击感覆盖层（2026-12-03 · 战斗手感强化）=====
+     只做视觉反馈，不碰伤害/题量/星星/BATTLE 任何数值。放在最末尾盖过前五版。
+     护眼底线：闪光用军橙/金不用纯白；震屏 ≤5px、200ms 内收；全部 ≤700ms 不拖 950ms 换题节奏；
+     prefers-reduced-motion 下 JS 不触发闪光/震屏，这里再加一层 CSS 兜底。 */
+  .battle-fx {
+    position: absolute; inset: 0; z-index: 3; pointer-events: none; overflow: hidden;
+  }
+  .battle-fx.at-enemy { --fx-x: 78%; }
+  .battle-fx.at-hero  { --fx-x: 22%; }
+
+  /* --- 命中闪光：军橙径向爆闪，不用纯白（刚提亮过，纯白会刺眼）--- */
+  .fx-flash {
+    position: absolute; left: var(--fx-x, 78%); top: 56%;
+    width: 120px; height: 120px; margin: -60px 0 0 -60px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(255,138,42,.58) 0%, rgba(255,176,32,.28) 40%, transparent 72%);
+    opacity: 0; transform: scale(.5);
+  }
+  .fx-flash.on { animation: fx-flash-pop .34s var(--ease-out); }
+  .fx-flash.guard {
+    background: radial-gradient(circle, rgba(255,206,107,.55) 0%, rgba(201,135,0,.25) 45%, transparent 72%);
+  }
+  @keyframes fx-flash-pop {
+    0%   { opacity: 0; transform: scale(.4); }
+    22%  { opacity: 1; transform: scale(1.12); }
+    100% { opacity: 0; transform: scale(1.5); }
+  }
+
+  /* --- 冲击环：命中点扩散的一圈军橙弧 --- */
+  .fx-ring {
+    position: absolute; left: var(--fx-x, 78%); top: 56%;
+    width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 50%;
+    border: 3px solid var(--brand); opacity: 0; transform: scale(.4);
+    box-shadow: 0 0 0 1px rgba(255,255,255,.5) inset;
+  }
+  .fx-ring.on { animation: fx-ring-out .42s var(--ease-out); }
+  .fx-ring.guard { border-color: var(--gold); }
+  @keyframes fx-ring-out {
+    0%   { opacity: .95; transform: scale(.4); }
+    100% { opacity: 0; transform: scale(2.6); }
+  }
+
+  /* --- 粒子迸发：8 颗军橙/荧光/金，各自方向飞出后消散 --- */
+  .fx-burst { position: absolute; left: var(--fx-x, 78%); top: 56%; width: 0; height: 0; }
+  .fx-burst.on .fx-p {
+    position: absolute; left: 0; top: 0; width: 9px; height: 9px; border-radius: 3px;
+    opacity: 0; animation: fx-particle .5s var(--ease-out) forwards;
+  }
+  .fx-burst.soft .fx-p { width: 6px; height: 6px; animation-duration: .38s; }
+  .fx-p.brand { background: var(--brand); }
+  .fx-p.hud   { background: var(--hud); border-radius: 50%; }
+  .fx-p.gold  { background: var(--gold); }
+  .fx-p.p0 { --a: 0deg;   --d: 46px; }
+  .fx-p.p1 { --a: 45deg;  --d: 40px; }
+  .fx-p.p2 { --a: 90deg;  --d: 50px; }
+  .fx-p.p3 { --a: 135deg; --d: 42px; }
+  .fx-p.p4 { --a: 180deg; --d: 46px; }
+  .fx-p.p5 { --a: 225deg; --d: 40px; }
+  .fx-p.p6 { --a: 270deg; --d: 48px; }
+  .fx-p.p7 { --a: 315deg; --d: 42px; }
+  @keyframes fx-particle {
+    0%   { opacity: 1; transform: rotate(var(--a)) translateY(0) scale(1.1); }
+    100% { opacity: 0; transform: rotate(var(--a)) translateY(calc(-1 * var(--d))) scale(.3); }
+  }
+
+  /* --- 震屏：战场整体位移，幅度 ≤5px，200ms 内收 --- */
+  .battle-field.shake { animation: fx-shake .2s var(--ease-out); }
+  .battle-field.shake-hurt { animation: fx-shake-hurt .22s var(--ease-out); }
+  @keyframes fx-shake {
+    0%,100% { transform: translate(0,0); }
+    25% { transform: translate(-5px, 2px); }
+    50% { transform: translate(4px, -3px); }
+    75% { transform: translate(-3px, 1px); }
+  }
+  @keyframes fx-shake-hurt {
+    0%,100% { transform: translate(0,0); }
+    25% { transform: translate(4px, 0); }
+    50% { transform: translate(-4px, 2px); }
+    75% { transform: translate(3px, -1px); }
+  }
+
+  /* --- 连击播报：3/5/10 连大字飘出，纯庆祝不改数值 --- */
+  .combo-burst {
+    position: absolute; left: 50%; top: 30%; z-index: 6; pointer-events: none;
+    transform: translate(-50%, 0) scale(.6); opacity: 0; white-space: nowrap;
+    font: 900 26px var(--font-num); letter-spacing: .04em;
+    color: var(--brand-deep);
+    text-shadow: 0 2px 0 #fff, 0 6px 18px rgba(232,99,10,.35);
+  }
+  .combo-burst.show { animation: combo-pop .9s var(--ease-pop); }
+  .combo-burst.hot { color: var(--gold-deep); font-size: 30px; }
+  @keyframes combo-pop {
+    0%   { opacity: 0; transform: translate(-50%, 18px) scale(.6) rotate(-4deg); }
+    22%  { opacity: 1; transform: translate(-50%, -4px) scale(1.18) rotate(2deg); }
+    45%  { opacity: 1; transform: translate(-50%, -8px) scale(1) rotate(0); }
+    100% { opacity: 0; transform: translate(-50%, -40px) scale(.95); }
+  }
+
+  /* --- 护眼降级：系统开了减少动态效果就全关，只留飘字 --- */
+  @media (prefers-reduced-motion: reduce) {
+    .battle-field.shake, .battle-field.shake-hurt,
+    .fx-flash.on, .fx-ring.on, .fx-burst.on .fx-p,
+    .combo-burst.show { animation: none !important; opacity: 0 !important; }
+  }

@@ -815,7 +815,78 @@ function battleMood(target, mood) {
   svg.classList.remove("mood-attack", "mood-hurt");
   if (mood) svg.classList.add("mood-" + mood);
 }
-function battleAnimate(actor, cls, text) {
+/* 打击感覆盖层：只做视觉反馈，不碰伤害/题量/星星/BATTLE 任何数值。
+   fx 四档：hit=真掉血（顿帧+闪光+冲击环+8粒子+震屏）、
+   charge=蓄力（轻粒子）、guard=免伤（盾光，不震）、hurt=孩子掉心（冷红轻震不闪白）。
+   全部用 class 开关 + CSS 动画，动画结束自动退回，不建常驻 DOM、不留定时器堆积。 */
+function battleFx(fx, side) {
+  var field = battleEl("battleField");
+  var fxEl = battleEl("battleFx");
+  if (!field || !fxEl) return;
+  var flash = battleEl("fxFlash");
+  var ring = battleEl("fxRing");
+  var burst = battleEl("fxBurst");
+  var combo = battleEl("comboBurst");
+  var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  /* 侧别：攻击敌人=右侧，受击=左侧。冲击环与粒子落在对应角色脚下 */
+  fxEl.className = "battle-fx at-" + (side === "hero" ? "hero" : "enemy");
+  /* 重置三件套，强制回流后重放，连击时才能次次看到 */
+  flash.className = "fx-flash";
+  ring.className = "fx-ring";
+  burst.innerHTML = "";
+  void fxEl.offsetWidth;
+
+  if (fx === "hit") {
+    if (!reduced) {
+      flash.className = "fx-flash on";
+      ring.className = "fx-ring on";
+      field.classList.add("shake");
+      setTimeout(function () { field.classList.remove("shake"); }, 200);
+    }
+    var colors = ["brand", "hud", "gold"];
+    for (var i = 0; i < 8; i += 1) {
+      var p = document.createElement("i");
+      p.className = "fx-p " + colors[i % colors.length] + " p" + i;
+      burst.appendChild(p);
+    }
+    burst.className = "fx-burst on";
+  } else if (fx === "charge") {
+    for (var c = 0; c < 3; c += 1) {
+      var q = document.createElement("i");
+      q.className = "fx-p hud small p" + (c + 2);
+      burst.appendChild(q);
+    }
+    burst.className = "fx-burst on soft";
+  } else if (fx === "guard") {
+    if (!reduced) {
+      flash.className = "fx-flash guard on";
+      ring.className = "fx-ring guard on";
+    }
+  } else if (fx === "hurt") {
+    if (!reduced) {
+      field.classList.add("shake-hurt");
+      setTimeout(function () { field.classList.remove("shake-hurt"); }, 220);
+    }
+  }
+  setTimeout(function () {
+    flash.className = "fx-flash";
+    ring.className = "fx-ring";
+    burst.className = "fx-burst";
+    burst.innerHTML = "";
+  }, 620);
+}
+/* 连击里程碑播报：只在 3 / 5 / 10 的整数点触发，纯庆祝不改数值 */
+function battleComboFx(n) {
+  var el = battleEl("comboBurst");
+  if (!el) return;
+  var show = n === 3 || n === 5 || n === 10 || (n > 10 && n % 10 === 0);
+  if (!show) return;
+  var label = n >= 10 ? "COMBO ×" + n + "  🔥🔥" : "COMBO ×" + n + "  🔥";
+  el.textContent = label;
+  el.className = "combo-burst show" + (n >= 10 ? " hot" : "");
+  setTimeout(function () { el.className = "combo-burst"; }, 900);
+}
+function battleAnimate(actor, cls, text, fx) {
   var target = actor === "hero" ? battleEl("battleHero") : battleEl("battleEnemy");
   target.classList.remove(cls);
   void target.offsetWidth;
@@ -836,6 +907,7 @@ function battleAnimate(actor, cls, text) {
   float.textContent = text;
   float.className = "battle-float show " + (actor === "hero" ? "damage-enemy" : "damage-hero");
   setTimeout(function () { float.className = "battle-float"; }, 700);
+  if (fx) battleFx(fx, actor === "hero" ? "enemy" : "hero");
 }
 function battleGainText(gain) {
   if (BATTLE.wave === "revenge") return "复仇轮只记词、不计星";
@@ -873,7 +945,8 @@ function battleAnswer(value, isSpellQuestion) {
       BATTLE.charge = 0;
     }
     var gain = battleMarkCorrect();
-    battleAnimate("hero", "attack", damage ? "-1" : "蓄力");
+    battleAnimate("hero", "attack", damage ? "-1" : "蓄力", damage ? "hit" : "charge");
+    battleComboFx(BATTLE.combo);
     var gainText = battleGainText(gain);
     var hitText = isSpellQuestion
       ? "拼写正确！" + BATTLE.current.en + " = " + BATTLE.current.zh + "  " + gainText
@@ -907,7 +980,7 @@ function battleAnswer(value, isSpellQuestion) {
       BATTLE.heroHp = Math.max(0, BATTLE.heroHp - 1);
     }
     var lost = battleMarkWrong();
-    battleAnimate("enemy", "attack", shielded ? "🛡️ 挡住了" : "-1 ❤️");
+    battleAnimate("enemy", "attack", shielded ? "🛡️ 挡住了" : "-1 ❤️", shielded ? "guard" : "hurt");
     feedback.textContent = isSpellQuestion
       ? "正确拼写是 " + BATTLE.current.en + "（" + BATTLE.current.zh + "）。" + (BATTLE.wave === "main" ? "这个词进入复仇轮！" : "再记一次。") + (lost ? " -" + lost + "⭐" : "")
       : "正确答案是 " + BATTLE.current.en + " = " + BATTLE.current.zh + "。" + (BATTLE.wave === "main" ? "这个词进入复仇轮！" : "再记一次，下次一定能认出来。") + (lost ? " -" + lost + "⭐" : "");
