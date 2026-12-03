@@ -34,6 +34,15 @@ var SKIN_LIST = [{
 }, {
   id: "owlmage", name: "猫头鹰法师", icon: "🦉", price: 480, shield: 1,
   tag: "精品 · 星尘法术", note: "夜行法师，法杖会亮"
+}, {
+  id: "shiba", name: "柴犬剑客", icon: "🐕", price: 120, shield: 0,
+  tag: "入门 · 木刀", note: "卷尾巴，挥刀会晃"
+}, {
+  id: "penguin", name: "企鹅勇士", icon: "🐧", price: 260, shield: 1,
+  tag: "常规 · 冰晶矛", note: "红披风，扎起来带风"
+}, {
+  id: "tiger", name: "猛虎将军", icon: "🐯", price: 480, shield: 1,
+  tag: "精品 · 将星大刀", note: "金甲王字，气场最足"
 }];
 
 /* 当前穿着的皮肤给几次免伤；认不出的 id 一律按 0 处理，永远不抛错 */
