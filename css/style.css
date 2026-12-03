@@ -1775,3 +1775,199 @@
   .ks-cancel { border: 1px solid var(--line); background: var(--surface); color: var(--ink-2); }
   .ks-ok { border: 1px solid var(--brand); background: var(--brand); color: #fff; }
   .ks-ok:disabled { opacity: .6; cursor: default; }
+
+  /* ===== Apple 流体交互层（2026-12-03）=====
+     只改「动效 / 材质 / 层级 / 按压」，不动配色和版式结构。
+
+     为什么不用固定的 .18s / .3s：固定时长等于告诉手指"你按的东西有重量"，
+     而真实的物理是——轻的东西快、重的东西慢、被打断时从当前位置重新开始。
+     这里的曲线是阻尼振荡的采样值（linear() 逐帧给出位移），不是"缓动函数猜一个"：
+       sheet  ζ=0.80 response=0.42s → 抽屉，末尾 1.5% 过冲（那点回弹就是"手感"）
+       snap   ζ=0.86 response=0.26s → 小控件、toast
+       soft   ζ=1.00 response=0.55s → 大面积位移，不过冲（会晕）
+       press  ζ=1.00 response=0.18s → 松手回弹；按下那一刻另外压到 90ms，先给反馈再谈优雅
+     老浏览器不认 linear() 时退回 cubic-bezier，观感钝一点但不会裂。 */
+  :root {
+    --spring-sheet-dur: 580ms;
+    --spring-sheet: linear(0, 0.0356, 0.1218, 0.2342, 0.3556, 0.4748, 0.5847, 0.6814, 0.7635, 0.8308, 0.8845, 0.926, 0.957, 0.9794, 0.9949, 1.005, 1.0111, 1.0141, 1.0151, 1.0148, 1.0136, 1.0119, 1.0101, 1.0083, 1.0066, 1.0051, 1.0038, 1.0027, 1.0019, 1.0012, 1);
+    --spring-snap-dur: 370ms;
+    --spring-snap: linear(0, 0.0382, 0.1285, 0.2436, 0.3653, 0.4825, 0.5886, 0.6807, 0.7581, 0.8211, 0.8713, 0.9102, 0.9397, 0.9615, 0.9772, 0.9881, 0.9955, 1.0002, 1.003, 1.0044, 1.005, 1.005, 1.0046, 1.0041, 1.0035, 1.0028, 1.0023, 1.0018, 1.0014, 1.001, 1);
+    --spring-soft-dur: 810ms;
+    --spring-soft: linear(0, 0.0388, 0.1275, 0.2368, 0.3495, 0.4562, 0.5521, 0.6354, 0.706, 0.7648, 0.8131, 0.8524, 0.8839, 0.9091, 0.9291, 0.9449, 0.9573, 0.967, 0.9746, 0.9804, 0.985, 0.9885, 0.9912, 0.9933, 0.9949, 0.9961, 0.997, 0.9977, 0.9983, 0.9987, 1);
+    --spring-press-dur: 280ms;
+    --spring-press: linear(0, 0.0423, 0.1376, 0.2534, 0.371, 0.4807, 0.5777, 0.6608, 0.7302, 0.7872, 0.8333, 0.8701, 0.8994, 0.9223, 0.9403, 0.9543, 0.9651, 0.9734, 0.9798, 0.9847, 0.9884, 0.9913, 0.9934, 0.995, 0.9963, 0.9972, 0.9979, 0.9984, 0.9988, 0.9991, 1);
+    --scrim: 1;
+  }
+  @supports not (transition-timing-function: linear(0, 1)) {
+    :root {
+      --spring-sheet: cubic-bezier(.2, 1.12, .35, 1);
+      --spring-snap: cubic-bezier(.25, 1.06, .4, 1);
+      --spring-soft: cubic-bezier(.22, 1, .36, 1);
+      --spring-press: cubic-bezier(.2, 1, .36, 1);
+    }
+  }
+
+  /* 按下即缩：苹果的按压反馈是「缩小 + 压暗」，不是往下推 1px。
+     抬起用弹簧回弹（280ms），按下用 90ms —— 手感来自这一快一慢的不对称。 */
+  button:not([disabled]), [role="button"] {
+    -webkit-tap-highlight-color: transparent;
+    transition:
+      transform var(--spring-press-dur) var(--spring-press),
+      background-color .18s var(--ease-out), color .18s var(--ease-out),
+      border-color .18s var(--ease-out), box-shadow .18s var(--ease-out),
+      opacity .18s var(--ease-out), filter .18s var(--ease-out);
+  }
+  button:not([disabled]):active, [role="button"]:active {
+    transform: scale(.965);
+    transition-duration: 90ms;
+  }
+  /* 触屏上 hover 会在按下后残留一层高亮，苹果设备根本没有 hover 态 */
+  @media (hover: none) {
+    button:hover, .child-go:hover, .child-op:hover { filter: none; }
+    .child-go:hover { border-color: var(--line); background: var(--surface-2); }
+  }
+
+  /* 弹层：遮罩淡入 + 卡片从触发点生长。
+     --ox/--oy 由 motion.js 在打开时写入（点击位置换算到卡片坐标系），
+     没写就退回「中上方」，不会出现从左上角炸开的怪相。 */
+  @keyframes layer-fade { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes dialog-pop {
+    from { opacity: 0; transform: scale(.92) translateY(10px); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes sheet-rise {
+    from { opacity: 0; transform: translate3d(0, 100%, 0); }
+    to { opacity: 1; transform: translate3d(0, 0, 0); }
+  }
+  .acct-gate.is-open, .modal.is-open, .battle-result.is-open, .daily-overlay.is-open {
+    animation: layer-fade 220ms var(--ease-out) both;
+  }
+  .acct-gate.is-open > .acct-card,
+  .modal.is-open > .modal-box,
+  .battle-result.is-open > .result-card,
+  .daily-overlay.is-open > .daily-card {
+    animation: dialog-pop var(--spring-sheet-dur) var(--spring-sheet) both;
+    transform-origin: var(--ox, 50%) var(--oy, 42%);
+  }
+
+  /* 材质：确认类弹层不再是「一整页渐变」，而是把背后的界面模糊掉。
+     背景 alpha 用 --scrim 控制，拖抽屉时随手指变淡——松手前就能看出「要关了」。 */
+  .acct-gate.acct-overlay {
+    background: rgba(15, 20, 40, calc(.34 * var(--scrim)));
+    -webkit-backdrop-filter: blur(16px) saturate(1.4);
+    backdrop-filter: blur(16px) saturate(1.4);
+  }
+  .modal {
+    background: rgba(15, 20, 40, .42);
+    -webkit-backdrop-filter: blur(18px) saturate(1.5);
+    backdrop-filter: blur(18px) saturate(1.5);
+  }
+  .battle-result {
+    background: rgba(15, 20, 40, calc(.58 * var(--scrim)));
+    -webkit-backdrop-filter: blur(16px) saturate(1.3);
+    backdrop-filter: blur(16px) saturate(1.3);
+  }
+  /* 抽屉边缘的一道高光，替代原来"浮在空中的白卡片" */
+  .acct-gate.acct-overlay > .acct-card,
+  .battle-result > .result-card { border: 1px solid rgba(255, 255, 255, .7); }
+
+  /* 窄屏：确认类弹层改成底部抽屉（含抓手），贴合拇指，也顺手给出下拉手势的暗示 */
+  @media (max-width: 640px) {
+    .acct-gate.acct-overlay { align-items: flex-end; padding: 0; }
+    .acct-gate.acct-overlay > .acct-card {
+      max-width: 100%; width: 100%; max-height: 88vh; overflow-y: auto;
+      -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
+      border-radius: 24px 24px 0 0; border-bottom: 0;
+      padding: 10px 20px calc(18px + env(safe-area-inset-bottom));
+      box-shadow: 0 -16px 48px rgba(11, 16, 36, .24);
+    }
+    .acct-gate.acct-overlay > .acct-card::before {
+      content: ""; display: block; width: 38px; height: 5px; margin: 0 auto 12px;
+      border-radius: 999px; background: var(--line);
+    }
+    .acct-gate.acct-overlay.is-open > .acct-card,
+    .modal.is-open > .modal-box,
+    .battle-result.is-open > .result-card { animation-name: sheet-rise; }
+    .battle-result { align-items: flex-end; padding: 0; }
+    .battle-result > .result-card {
+      max-width: 100%; width: 100%; max-height: 90vh;
+      border-radius: 24px 24px 0 0; border-bottom: 0;
+      padding: 26px 20px calc(18px + env(safe-area-inset-bottom));
+    }
+    .modal { align-items: flex-end; padding: 0; }
+    .modal > .modal-box {
+      max-width: 100%; border-radius: 24px 24px 0 0;
+      max-height: 92vh; padding-bottom: calc(20px + env(safe-area-inset-bottom));
+    }
+  }
+  /* 拖拽中：动画让位给手指，位移由 motion.js 直接写在 transform 上 */
+  .acct-card.is-dragging, .acct-card.sheet-settled { animation: none !important; }
+  .acct-card.is-dragging { transition: none; }
+  .acct-card.is-dragging, .acct-card.is-dragging * { touch-action: none; }
+
+  /* 手指在拖的时候给一点可拖动的暗示：不要选中文字、不要长按弹菜单 */
+  .acct-gate.acct-overlay > .acct-card { -webkit-user-select: none; user-select: none; }
+  .acct-gate.acct-overlay > .acct-card input { -webkit-user-select: text; user-select: text; }
+
+  /* Toast 从底部弹起用 snap 弹簧，回弹 0.5% 就够，过冲太多会像果冻 */
+  .toast {
+    transition: transform var(--spring-snap-dur) var(--spring-snap),
+                opacity .18s var(--ease-out), visibility 0s linear .3s;
+  }
+  .toast.show {
+    transition: transform var(--spring-snap-dur) var(--spring-snap),
+                opacity .18s var(--ease-out), visibility 0s;
+  }
+
+  /* 光学字号：字号越大字距越要收紧，否则大字看着松垮。
+     中文不跟 SF 的 -0.02em 走满，-0.01em 已经够，再紧笔画会粘。 */
+  #zhWord { letter-spacing: -.01em; line-height: 1.15; }
+  .result-card h2, .acct-card h2, .daily-card h2, .rd-title, .modal-head { letter-spacing: -.01em; }
+  .acct-sub, .modal-tip, .footer, .acct-foot { line-height: 1.62; }
+  .pill, .result-row b, .ks-pin, .tb-bar i { font-variant-numeric: tabular-nums; }
+  /* 只是锦上添花：不支持的浏览器直接忽略这一行 */
+  h1, h2, .tb-title { text-wrap: balance; }
+  :focus-visible { outline: 2px solid var(--brand); outline-offset: 3px; }
+  input:focus-visible, textarea:focus-visible, select:focus-visible { outline: none; }
+
+  /* 无障碍：减弱动效只保留淡入淡出，位置变化一律不做（前庭敏感的孩子会晕） */
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: .01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: .01ms !important;
+      scroll-behavior: auto !important;
+    }
+    button:not([disabled]):active, [role="button"]:active { transform: none; }
+    .acct-gate.is-open > .acct-card,
+    .modal.is-open > .modal-box,
+    .battle-result.is-open > .result-card,
+    .daily-overlay.is-open > .daily-card { animation: layer-fade .01ms both !important; }
+  }
+  /* 降低透明度（Safari「降低透明度」开关）：毛玻璃退化成实色，字照样看得清 */
+  @media (prefers-reduced-transparency: reduce) {
+    .modal, .acct-gate.acct-overlay, .battle-result {
+      -webkit-backdrop-filter: none; backdrop-filter: none;
+      background: rgba(15, 20, 40, .66);
+    }
+  }
+  /* 高对比度：把常用灰阶压深一档 */
+  @media (prefers-contrast: more) {
+    :root { --ink-2: #3B4664; --ink-3: #55618A; --line: #A9B4CC; }
+  }
+
+  /* 输入聚焦：原来是一圈 4px 实色描边（白 2px + 深紫 4px），像个表单控件；
+     苹果的做法是「细边框 + 一圈淡色光晕」，焦点一样清楚，但不抢画面。 */
+  .acct-field input:focus, .gate-field input:focus, .edit-row input:focus,
+  input:focus, textarea:focus, select:focus {
+    outline: none;
+    border-color: var(--brand-deep);
+    box-shadow: 0 0 0 4px rgba(79, 70, 229, .13);
+  }
+  /* 窄屏顶栏必然折成三行：让「家长管理」靠右收尾，像一枚独立的入口，
+     而不是孤零零挂在第三行左边（它已经在上面的规则里变成圆形锁图标） */
+  @media (max-width: 430px) {
+    .parent-link { margin-left: auto; }
+  }
+  /* 底部安全区：iPhone 的 home 指示条会压住 toast 的圆角 */
+  .toast { bottom: calc(28px + env(safe-area-inset-bottom)); }

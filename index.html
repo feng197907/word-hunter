@@ -375,7 +375,7 @@
 </div>
 
 <!-- 改昵称：迁移出来的「默认孩子」需要能改成真名 -->
-<div class="acct-gate" id="childRename" hidden>
+<div class="acct-gate acct-overlay" id="childRename" hidden>
   <div class="acct-card">
     <h2>改个名字</h2>
     <p class="acct-sub">改完不影响这个孩子的任何进度。</p>
@@ -391,7 +391,7 @@
 </div>
 
 <!-- 删除确认：要手打一遍昵称才能删，防误点也防孩子顺手删掉兄弟姐妹 -->
-<div class="acct-gate" id="childDel" hidden>
+<div class="acct-gate acct-overlay" id="childDel" hidden>
   <div class="acct-card">
     <h2>删除孩子</h2>
     <p class="acct-sub" id="childDelSub">删掉后这个孩子就不在列表里了。</p>
@@ -407,7 +407,7 @@
 </div>
 
 <!-- 切换孩子：先输家长管理密码，再确认一次。密码是账号级的，一个家长一套管所有孩子 -->
-<div class="acct-gate" id="kidSwitch" hidden>
+<div class="acct-gate acct-overlay" id="kidSwitch" hidden>
   <div class="acct-card ks-card" role="dialog" aria-modal="true" aria-labelledby="ksTitle">
     <div class="ks-ico" id="ksIco">🔒</div>
     <h2 id="ksTitle">切换孩子</h2>
@@ -435,6 +435,7 @@
   <script src="js/battle-art.js"></script>
   <script src="js/shop.js"></script>
   <script src="js/reading.js"></script>
+  <script src="js/motion.js"></script>
   <script src="js/ui.js"></script>
   <script src="js/app.js"></script>
 
