@@ -410,6 +410,14 @@ function battleRenderArt(enemyKey) {
     }
     nameEl.textContent = skin ? skin.name : "狐狸猎手";
   }
+  /* 出场称号：穿精品 / 达成收藏成就时显示。取高逻辑在 shopIdentity 里，
+     战斗只读结果，不碰 need / questions / 掉心，红线不受影响。 */
+  var tierEl = battleEl("heroTier");
+  if (tierEl) {
+    var title = typeof shopBattleTitle === "function" ? shopBattleTitle() : "";
+    tierEl.textContent = title;
+    tierEl.hidden = !title;
+  }
 }
 /* 时间到：不弹一句就关掉，把今天打了什么摊开给孩子看——让「停」有个交代，
    而不是「被告知不能玩了」。数字都取真账，不用编的鼓励话。 */

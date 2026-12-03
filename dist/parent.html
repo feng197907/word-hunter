@@ -3158,6 +3158,75 @@
     box-shadow: 0 4px 14px rgba(232,99,10,.28), inset 0 1px 0 rgba(255,255,255,.35) !important;
   }
 
+  /* ===== 第五版：身份装扮层（2026-12-03 · A 方案重规划）=====
+     常规/精品免伤都是 1 次（数学上没法升 2 次），价格梯度改由「看得见的身份」承担：
+     穿常规=银框+「百战」，穿精品=金框+「精英」；集齐一档自动升级成就身份，
+     取高显示，换装不会把成就抹掉。全部只读 state.skins 派生，不进存档、不增发星。
+     放文件最末尾，盖过第四版写死的头像/卡片样式。 */
+
+  /* --- 首页头像身份框：等级 1 银 / 2 金 / 3 动态彩虹 --- */
+  .logo-icon[data-rank] { position: relative; }
+  .logo-icon.id-frame-1 {
+    box-shadow: 0 0 0 2px #B8C2BA, 0 0 0 4px rgba(184,194,186,.25), 0 4px 12px rgba(30,42,32,.14);
+  }
+  .logo-icon.id-frame-2 {
+    box-shadow: 0 0 0 2px var(--gold), 0 0 0 4px rgba(201,135,0,.22), 0 4px 16px rgba(201,135,0,.30);
+  }
+  .logo-icon.id-frame-3 {
+    box-shadow: 0 0 0 2px var(--gold), 0 0 0 4px var(--mint), 0 4px 18px rgba(201,135,0,.34);
+    animation: id-frame-spin 3s linear infinite;
+  }
+  @keyframes id-frame-spin {
+    0%, 100% { box-shadow: 0 0 0 2px var(--gold), 0 0 0 4px var(--mint), 0 4px 18px rgba(201,135,0,.34); }
+    50%     { box-shadow: 0 0 0 2px var(--mint), 0 0 0 4px var(--gold), 0 4px 18px rgba(29,165,91,.34); }
+  }
+  @media (prefers-reduced-motion: reduce) { .logo-icon.id-frame-3 { animation: none; } }
+
+  /* --- 战斗出场称号：挂在名字牌里，金底深字，跟血条盾牌区分开 --- */
+  .fighter-name .hero-tier {
+    color: #1A0E04 !important; font-family: var(--font) !important; font-size: 11px;
+    font-weight: 800; padding: 1px 6px; border-radius: 999px;
+    background: linear-gradient(180deg, var(--gold-deep), var(--gold));
+    border: 1px solid rgba(148,97,0,.45); line-height: 1.3;
+  }
+
+  /* --- 换装卡档位角标 + 身份框 --- */
+  .skin-rank {
+    display: inline-block; margin-top: 6px; padding: 2px 8px; border-radius: 999px;
+    font: 700 11px var(--font); line-height: 1.4;
+  }
+  .skin-rank.rank-regular { background: #EEF1EE; color: #4C5A4E; border: 1px solid #C7D0C8; }
+  .skin-rank.rank-elite {
+    background: linear-gradient(180deg, #FFF5DA, #FFE9B0); color: #7A4E00;
+    border: 1px solid var(--gold);
+  }
+  .skin-art.rank-elite {
+    box-shadow: inset 0 0 0 2px var(--gold), 0 0 12px rgba(201,135,0,.18);
+  }
+  .skin-art.rank-regular { box-shadow: inset 0 0 0 2px #C7D0C8; }
+  .skin-hero-art.rank-elite { box-shadow: inset 0 0 0 2px var(--gold), 0 0 18px rgba(201,135,0,.22); }
+
+  /* --- 收藏进度条：三档里程碑，达成变金色，只展示不领奖 --- */
+  .skin-collect {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px;
+    margin-top: 12px; padding: 9px 11px; border-radius: 12px;
+    background: var(--surface-2); border: 1px solid var(--frame);
+  }
+  .skin-collect .collect-label {
+    font-size: 12px; font-weight: 800; color: var(--ink-2); letter-spacing: .02em;
+  }
+  .skin-collect .collect-item {
+    display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px;
+    border-radius: 999px; background: var(--surface); border: 1px solid var(--line);
+    font-size: 11px; color: var(--ink-3);
+  }
+  .skin-collect .collect-item b { font-weight: 800; color: var(--ink-2); }
+  .skin-collect .collect-item em { font-style: normal; font-family: var(--font-num); }
+  .skin-collect .collect-item.got {
+    background: var(--gold-soft); border-color: var(--gold);
+  }
+  .skin-collect .collect-item.got b { color: #7A4E00; }
+
 </style>
 </head>
 <body class="pp-body">

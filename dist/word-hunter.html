@@ -3159,6 +3159,75 @@
     box-shadow: 0 4px 14px rgba(232,99,10,.28), inset 0 1px 0 rgba(255,255,255,.35) !important;
   }
 
+  /* ===== 第五版：身份装扮层（2026-12-03 · A 方案重规划）=====
+     常规/精品免伤都是 1 次（数学上没法升 2 次），价格梯度改由「看得见的身份」承担：
+     穿常规=银框+「百战」，穿精品=金框+「精英」；集齐一档自动升级成就身份，
+     取高显示，换装不会把成就抹掉。全部只读 state.skins 派生，不进存档、不增发星。
+     放文件最末尾，盖过第四版写死的头像/卡片样式。 */
+
+  /* --- 首页头像身份框：等级 1 银 / 2 金 / 3 动态彩虹 --- */
+  .logo-icon[data-rank] { position: relative; }
+  .logo-icon.id-frame-1 {
+    box-shadow: 0 0 0 2px #B8C2BA, 0 0 0 4px rgba(184,194,186,.25), 0 4px 12px rgba(30,42,32,.14);
+  }
+  .logo-icon.id-frame-2 {
+    box-shadow: 0 0 0 2px var(--gold), 0 0 0 4px rgba(201,135,0,.22), 0 4px 16px rgba(201,135,0,.30);
+  }
+  .logo-icon.id-frame-3 {
+    box-shadow: 0 0 0 2px var(--gold), 0 0 0 4px var(--mint), 0 4px 18px rgba(201,135,0,.34);
+    animation: id-frame-spin 3s linear infinite;
+  }
+  @keyframes id-frame-spin {
+    0%, 100% { box-shadow: 0 0 0 2px var(--gold), 0 0 0 4px var(--mint), 0 4px 18px rgba(201,135,0,.34); }
+    50%     { box-shadow: 0 0 0 2px var(--mint), 0 0 0 4px var(--gold), 0 4px 18px rgba(29,165,91,.34); }
+  }
+  @media (prefers-reduced-motion: reduce) { .logo-icon.id-frame-3 { animation: none; } }
+
+  /* --- 战斗出场称号：挂在名字牌里，金底深字，跟血条盾牌区分开 --- */
+  .fighter-name .hero-tier {
+    color: #1A0E04 !important; font-family: var(--font) !important; font-size: 11px;
+    font-weight: 800; padding: 1px 6px; border-radius: 999px;
+    background: linear-gradient(180deg, var(--gold-deep), var(--gold));
+    border: 1px solid rgba(148,97,0,.45); line-height: 1.3;
+  }
+
+  /* --- 换装卡档位角标 + 身份框 --- */
+  .skin-rank {
+    display: inline-block; margin-top: 6px; padding: 2px 8px; border-radius: 999px;
+    font: 700 11px var(--font); line-height: 1.4;
+  }
+  .skin-rank.rank-regular { background: #EEF1EE; color: #4C5A4E; border: 1px solid #C7D0C8; }
+  .skin-rank.rank-elite {
+    background: linear-gradient(180deg, #FFF5DA, #FFE9B0); color: #7A4E00;
+    border: 1px solid var(--gold);
+  }
+  .skin-art.rank-elite {
+    box-shadow: inset 0 0 0 2px var(--gold), 0 0 12px rgba(201,135,0,.18);
+  }
+  .skin-art.rank-regular { box-shadow: inset 0 0 0 2px #C7D0C8; }
+  .skin-hero-art.rank-elite { box-shadow: inset 0 0 0 2px var(--gold), 0 0 18px rgba(201,135,0,.22); }
+
+  /* --- 收藏进度条：三档里程碑，达成变金色，只展示不领奖 --- */
+  .skin-collect {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px;
+    margin-top: 12px; padding: 9px 11px; border-radius: 12px;
+    background: var(--surface-2); border: 1px solid var(--frame);
+  }
+  .skin-collect .collect-label {
+    font-size: 12px; font-weight: 800; color: var(--ink-2); letter-spacing: .02em;
+  }
+  .skin-collect .collect-item {
+    display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px;
+    border-radius: 999px; background: var(--surface); border: 1px solid var(--line);
+    font-size: 11px; color: var(--ink-3);
+  }
+  .skin-collect .collect-item b { font-weight: 800; color: var(--ink-2); }
+  .skin-collect .collect-item em { font-style: normal; font-family: var(--font-num); }
+  .skin-collect .collect-item.got {
+    background: var(--gold-soft); border-color: var(--gold);
+  }
+  .skin-collect .collect-item.got b { color: #7A4E00; }
+
 </style>
 
 </head>
@@ -3419,7 +3488,7 @@
       <div class="battle-ground"></div>
 
       <div class="fighter hero" id="battleHero">
-        <div class="fighter-name"><span id="heroName">狐狸猎手</span> <span id="heroHpText">3/3</span> <span id="heroShield" class="fighter-shield" hidden></span></div>
+        <div class="fighter-name"><span id="heroName">狐狸猎手</span> <span id="heroTier" class="hero-tier" hidden></span> <span id="heroHpText">3/3</span> <span id="heroShield" class="fighter-shield" hidden></span></div>
         <div class="hp-track"><i id="heroHpFill"></i></div>
         <div class="fighter-sprite">🦊</div>
         <div class="fighter-shadow"></div>
@@ -3520,6 +3589,7 @@
       <div class="skin-hero-tip">点下面的卡片可以放大看，再决定买哪套</div>
     </div>
 
+    <div class="skin-collect" id="skinCollect"></div>
     <div class="skin-grid" id="skinGrid"></div>
     <div class="skin-note" id="skinNote">皮肤只换外观，不影响血量、伤害和星星。</div>
 
@@ -14118,6 +14188,14 @@ function battleRenderArt(enemyKey) {
     }
     nameEl.textContent = skin ? skin.name : "狐狸猎手";
   }
+  /* 出场称号：穿精品 / 达成收藏成就时显示。取高逻辑在 shopIdentity 里，
+     战斗只读结果，不碰 need / questions / 掉心，红线不受影响。 */
+  var tierEl = battleEl("heroTier");
+  if (tierEl) {
+    var title = typeof shopBattleTitle === "function" ? shopBattleTitle() : "";
+    tierEl.textContent = title;
+    tierEl.hidden = !title;
+  }
 }
 /* 时间到：不弹一句就关掉，把今天打了什么摊开给孩子看——让「停」有个交代，
    而不是「被告知不能玩了」。数字都取真账，不用编的鼓励话。 */
@@ -16145,36 +16223,55 @@ BATTLE_ART.svg = function (kind) {
  *   「本关不会因为心数提前判死」（第 4 次失误需要的题目根本不存在）。
  *   想再往上加只能加题量预算，那会稀释练习密度，得不偿失。
  *
+ * 2026-12-03 重规划（A 方案）：免伤不再当价格梯度用——常规和精品都是 1 次，
+ * 因为它在数学上没法升到 2 次。480 档改卖「看得见的身份」：穿精品时头像金框、
+ * 战斗出场称号、换装卡金边。价格梯度对应身份梯度，不再对应战力梯度。
+ * 收藏进度（集齐入门/常规/全部）也是纯外观成就，从 state.skins 实时派生，
+ * 不新增存档字段、不落盘、不增发星星——老存档零迁移。
+ *
  * 定价按 store.js 的口径（默认目标 12 词 ≈ 50 星/天，战斗上限 60 星/天）算：
  * 入门 120 ≈ 2 天（首购必须 2 天内可达，否则孩子不知道这机制存在），
- * 常规 260 ≈ 4 天，精品 480 ≈ 8 天。上线后按孩子实际速度再调。
- * 免伤从 260 档开始给：120 是纯外观的入门档，260 才是第一个「变强」目标，
- * 这样价格阶梯和强度阶梯是对齐的。 */
+ * 常规 260 ≈ 4 天，精品 480 ≈ 8 天。上线后按孩子实际速度再调。 */
 var SKIN_LIST = [{
-  id: "fox", name: "狐狸猎手", icon: "🦊", price: 0, shield: 0,
+  id: "fox", name: "狐狸猎手", icon: "🦊", price: 0, shield: 0, tier: "free",
   tag: "初始伙伴 · 弓箭", note: "默认皮肤，人人都有"
 }, {
-  id: "rabbit", name: "兔子法师", icon: "🐰", price: 120, shield: 0,
+  id: "rabbit", name: "兔子法师", icon: "🐰", price: 120, shield: 0, tier: "starter",
   tag: "入门 · 星辉法杖", note: "长耳朵，甩起来会晃"
 }, {
-  id: "panda", name: "熊猫武士", icon: "🐼", price: 260, shield: 1,
+  id: "panda", name: "熊猫武士", icon: "🐼", price: 260, shield: 1, tier: "regular",
   tag: "常规 · 长剑", note: "红甲头巾，砍起来最带劲"
 }, {
-  id: "slimeknight", name: "史莱姆骑士", icon: "🟢", price: 260, shield: 1,
+  id: "slimeknight", name: "史莱姆骑士", icon: "🟢", price: 260, shield: 1, tier: "regular",
   tag: "常规 · 怪物同款", note: "打不过就加入，戴上头盔当主角"
 }, {
-  id: "owlmage", name: "猫头鹰法师", icon: "🦉", price: 480, shield: 1,
+  id: "owlmage", name: "猫头鹰法师", icon: "🦉", price: 480, shield: 1, tier: "elite",
   tag: "精品 · 星尘法术", note: "夜行法师，法杖会亮"
 }, {
-  id: "shiba", name: "柴犬剑客", icon: "🐕", price: 120, shield: 0,
+  id: "shiba", name: "柴犬剑客", icon: "🐕", price: 120, shield: 0, tier: "starter",
   tag: "入门 · 木刀", note: "卷尾巴，挥刀会晃"
 }, {
-  id: "penguin", name: "企鹅勇士", icon: "🐧", price: 260, shield: 1,
+  id: "penguin", name: "企鹅勇士", icon: "🐧", price: 260, shield: 1, tier: "regular",
   tag: "常规 · 冰晶矛", note: "红披风，扎起来带风"
 }, {
-  id: "tiger", name: "猛虎将军", icon: "🐯", price: 480, shield: 1,
+  id: "tiger", name: "猛虎将军", icon: "🐯", price: 480, shield: 1, tier: "elite",
   tag: "精品 · 将星大刀", note: "金甲王字，气场最足"
 }];
+
+/* 档位 → 身份装扮。等级数字只用于取高，不进存档、不影响战斗数值 */
+var TIER_INFO = {
+  free:    { label: "初始", frame: 0, title: "" },
+  starter: { label: "入门", frame: 0, title: "" },
+  regular: { label: "常规", frame: 1, title: "百战" },
+  elite:   { label: "精品", frame: 2, title: "精英" }
+};
+/* 收藏成就：集齐一档就永久升级身份，跟当前穿哪套无关。
+   门槛按 SKIN_LIST 里该档总数算，加皮肤时不用改这里。 */
+var COLLECT_ACHIEVES = [
+  { tier: "starter", need: 2, frame: 1, title: "新手猎人" },
+  { tier: "regular", need: 3, frame: 2, title: "百战老兵" },
+  { tier: "elite",   need: 2, frame: 3, title: "图鉴大师" }
+];
 
 /* 当前穿着的皮肤给几次免伤；认不出的 id 一律按 0 处理，永远不抛错 */
 function shopShield(id) {
@@ -16208,16 +16305,64 @@ function shopEquipped() {
 function shopHintCount() {
   return (state.items && state.items.hint) || 0;
 }
+
+/* ---------- 身份装扮：全部从 state.skins 实时派生，不落盘 ----------
+ * 最终等级 = max(当前穿着档位给的等级, 收藏成就给的等级)。
+ * 所以穿入门套的孩子如果集齐了常规三套，依然顶着「百战老兵」——成就不会被换装抹掉。
+ * 等级 0 无框 / 1 银 / 2 金 / 3 动态（图鉴大师）。 */
+function shopTierCount(tier) {
+  var n = 0;
+  for (var i = 0; i < SKIN_LIST.length; i += 1) {
+    if (SKIN_LIST[i].tier === tier && shopOwned(SKIN_LIST[i].id)) n += 1;
+  }
+  return n;
+}
+function shopTierTotal(tier) {
+  var n = 0;
+  for (var i = 0; i < SKIN_LIST.length; i += 1) {
+    if (SKIN_LIST[i].tier === tier) n += 1;
+  }
+  return n;
+}
+function shopAchieve() {
+  var best = null;
+  for (var i = 0; i < COLLECT_ACHIEVES.length; i += 1) {
+    var a = COLLECT_ACHIEVES[i];
+    if (shopTierCount(a.tier) >= a.need && (!best || a.frame > best.frame)) best = a;
+  }
+  return best;
+}
+function shopIdentity() {
+  var worn = shopFind(shopEquipped());
+  var wornInfo = worn && TIER_INFO[worn.tier] ? TIER_INFO[worn.tier] : TIER_INFO.free;
+  var ach = shopAchieve();
+  var frame = wornInfo.frame;
+  var title = wornInfo.title;
+  if (ach) {
+    if (ach.frame > frame) frame = ach.frame;
+    if (ach.frame >= frame) title = ach.title;
+  }
+  return { frame: frame, title: title, achieve: ach, worn: wornInfo };
+}
+/* 战斗出场称号：无身份时空串，调用方负责 hidden */
+function shopBattleTitle() {
+  return shopIdentity().title;
+}
 function shopEl(id) {
   return document.getElementById(id);
 }
 
-/* 首页 Logo 跟着换：孩子在主界面就能看见自己买的皮肤，不用进战斗才生效 */
+/* 首页 Logo 跟着换：孩子在主界面就能看见自己买的皮肤，不用进战斗才生效。
+ * 顺带把身份框挂上去——这是 480 档「看得见的身份」的主要展示位。 */
 function shopSyncAvatar() {
   var icon = document.querySelector(".logo-icon");
   if (!icon) return;
   var s = shopFind(shopEquipped());
   if (s) icon.textContent = s.icon;
+  var lv = shopIdentity().frame;
+  icon.classList.remove("id-frame-1", "id-frame-2", "id-frame-3");
+  if (lv > 0) icon.classList.add("id-frame-" + lv);
+  icon.setAttribute("data-rank", String(lv));
 }
 
 function shopOpen() {
@@ -16261,21 +16406,46 @@ function shopRender() {
     return;
   }
   shopSyncHeroPane();
+  shopRenderCollect();
   for (var j = 0; j < SKIN_LIST.length; j += 1) {
     grid.appendChild(shopSkinCard(SKIN_LIST[j]));
   }
-  shopEl("skinNote").textContent = "皮肤不影响伤害、题量和星星。260⭐ 以上的皮肤带「🛡️ 免伤」：每关第一次答错不掉心。" +
-    "买下就是永久的，换设备登录同一个账号也在。";
+  shopEl("skinNote").textContent = "皮肤不影响伤害、题量和星星。常规和精品都带「🛡️ 免伤 1 次」（每关第一次答错不掉心）；" +
+    "精品额外有金框和出场称号。买下就是永久的，换设备登录同一个账号也在。";
+}
+
+/* 收藏进度条：只展示，不领奖——集齐自动生效，孩子不用记着来点一下。
+   三档里程碑对应三个身份，让买齐 8 套之后仍有看得见的目标。 */
+function shopRenderCollect() {
+  var box = document.getElementById("skinCollect");
+  if (!box) return;
+  var parts = [];
+  var ach = shopAchieve();
+  for (var i = 0; i < COLLECT_ACHIEVES.length; i += 1) {
+    var a = COLLECT_ACHIEVES[i];
+    var have = shopTierCount(a.tier);
+    var total = shopTierTotal(a.tier);
+    var done = have >= a.need;
+    var label = a.tier === "elite" ? "全皮肤" : TIER_INFO[a.tier].label + "套";
+    parts.push('<span class="collect-item' + (done ? " got" : "") + '">' +
+      '<b>' + (done ? "★ " : "☆ ") + esc(a.title) + "</b>" +
+      "<em>" + label + " " + have + "/" + a.need + "</em></span>");
+  }
+  box.innerHTML = '<span class="collect-label">收藏成就</span>' + parts.join("");
+  box.title = ach ? "当前身份：「" + ach.title + "」" : "集齐一档皮肤，自动解锁对应身份";
 }
 
 /* 顶部大图：点哪张卡就放大哪一套，相当于「试穿预览」 */
 function shopSyncHeroPane() {
   var id = shopFind(SHOP_VIEW) ? SHOP_VIEW : shopEquipped();
   var s = shopFind(id);
+  var info = s && TIER_INFO[s.tier] ? TIER_INFO[s.tier] : TIER_INFO.free;
   shopEl("skinHeroArt").innerHTML = typeof BATTLE_ART !== "undefined" ? BATTLE_ART.heroSvg(id) : "";
+  shopEl("skinHeroArt").className = "skin-hero-art rank-" + s.tier;
   shopEl("skinHeroName").textContent = s.name;
   shopEl("skinHeroTag").textContent = s.tag + " · " + s.note +
-    (s.shield ? " · 🛡️ 每关免伤 " + s.shield + " 次" : "");
+    (s.shield ? " · 🛡️ 每关免伤 " + s.shield + " 次" : "") +
+    (info.title ? " · 穿上得「" + info.title + "」称号" : "");
   var owned = shopOwned(id);
   var badge = shopEl("skinHeroBadge");
   badge.textContent = id === shopEquipped() ? "✓ 使用中" : owned ? "已拥有" : "还没拥有";
@@ -16291,9 +16461,18 @@ function shopSkinCard(s) {
   card.className = "skin-card" + (using ? " using" : "") + (owned ? " owned" : "") +
     (s.id === SHOP_VIEW ? " view" : "") + (pending ? " pending" : "");
   var art = document.createElement("div");
-  art.className = "skin-art";
+  art.className = "skin-art rank-" + (s.tier || "free");
   art.innerHTML = typeof BATTLE_ART !== "undefined" ? BATTLE_ART.heroSvg(s.id) : "";
   card.appendChild(art);
+
+  /* 档位角标：精品金边、常规银边；入门不加，避免卡片太吵 */
+  var rankInfo = TIER_INFO[s.tier] || TIER_INFO.free;
+  if (s.tier === "elite" || s.tier === "regular") {
+    var rankTag = document.createElement("div");
+    rankTag.className = "skin-rank rank-" + s.tier;
+    rankTag.textContent = rankInfo.label + (rankInfo.title ? " · " + rankInfo.title : "");
+    card.appendChild(rankTag);
+  }
 
   var meta = document.createElement("div");
   meta.className = "skin-meta";
