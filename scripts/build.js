@@ -14,6 +14,9 @@ var PAGES = [
   { src: "index.html", out: "word-hunter.html", order: ORDER_GAME },
   { src: "parent.html", out: "parent.html", order: ORDER_PARENT }
 ];
+/* 游戏页在产物里的文件名。家长页「切换孩子」要跳回游戏页，源码里写 index.html、
+   dist 里得是 word-hunter.html，所以构建时按这个名字重写，见下面 PP_GAME_PAGE。 */
+var GAME_OUT = PAGES[0].out;
 
 var es6Patterns = [
   { re: /\b(const|let)\b/, label: "const/let" },
@@ -58,10 +61,25 @@ PAGES.forEach(function (page) {
   );
   html = html.replace(/^[ \t]*<script src="js\/[^"]+"><\/script>\r?\n/gm, "");
   html = html.replace("</body>", "<script>\n" + js + "\n</script>\n</body>");
+  /* 家长页里跳回游戏页的文件名按产物名重写：源码 index.html -> dist word-hunter.html。
+     必须在脚本内联之后做，否则 js 还没进 html、替换不到。游戏页没有这个常量，改写不动。 */
+  html = html.replace(/var PP_GAME_PAGE = "[^"]*";/g, 'var PP_GAME_PAGE = "' + GAME_OUT + '";');
   var distFile = path.join(distDir, page.out);
   fs.writeFileSync(distFile, html, "utf8");
   console.log("  " + distFile);
 });
+
+// 一道保险：家长页必须指到 dist 里真实存在的游戏页文件名，否则线上点「切换孩子」就是 404
+var parentOut = fs.readFileSync(path.join(distDir, "parent.html"), "utf8");
+var wantPage = 'var PP_GAME_PAGE = "' + GAME_OUT + '";';
+if (parentOut.indexOf(wantPage) < 0) {
+  console.error("家长页的游戏页文件名没改成 " + GAME_OUT + "，请检查 js/parent.js 里的 PP_GAME_PAGE 是否被改过");
+  process.exit(1);
+}
+if (!fs.existsSync(path.join(distDir, GAME_OUT))) {
+  console.error("dist 里缺游戏页 " + GAME_OUT);
+  process.exit(1);
+}
 
 // 同步更新工作区根目录的单文件，保持旧分享方式可用（家长页是独立文件，不跟单文件走）
 var rootFile = path.join(root, "..", "word-hunter.html");

@@ -66,6 +66,8 @@ npm run build
 
 打包后仍是零依赖、无 CDN 的单文件。
 
+**一个必须知道的命名差异**：源码里游戏页叫 `index.html`，产物里叫 `word-hunter.html`（nginx 的 `index` 也指向它），dist 目录里**没有** `index.html`。所以任何「跳回游戏页」的代码都不能写死 `index.html`——线上会直接 404。现在的写法是 `js/parent.js` 里的 `PP_GAME_PAGE`，构建时自动按产物名重写（`scripts/build.js` 里有断言，改坏了会构建失败而不是上线才发现）。
+
 ## 微信打开注意事项
 
 微信会缓存收到的文件副本。重新发送新版 `dist/word-hunter.html`，并从**新消息**里打开，不要点旧记录。

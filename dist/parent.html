@@ -11028,10 +11028,15 @@ document.getElementById("saveScoreBtn").addEventListener("click", saveScoreConfi
 document.getElementById("resetScoreBtn").addEventListener("click", resetScoreConfig);
 document.getElementById("saveDailyBtn").addEventListener("click", saveDailyConfig);
 document.getElementById("saveTimeBtn").addEventListener("click", saveTimeConfig);
+/* 回游戏页的文件名：源码目录里是 index.html，dist 产物里叫 word-hunter.html。
+   构建时 scripts/build.js 会把下面这行的文件名按产物名重写，别手改成别的常量——
+   写死 index.html 的后果是线上 /word-hunter/index.html 直接 404（nginx index 配的是
+   word-hunter.html，目录里根本没有 index.html 这个文件）。 */
+var PP_GAME_PAGE = "word-hunter.html";
 var ppChildSwitchBtn = document.getElementById("ppChildSwitch");
 if (ppChildSwitchBtn) ppChildSwitchBtn.addEventListener("click", function () {
   if (typeof acctChildMemSet === "function") acctChildMemSet("", "");
-  location.href = "index.html";
+  location.href = PP_GAME_PAGE;
 });
 document.getElementById("saveTaskBtn").addEventListener("click", saveTaskConfig);
 document.getElementById("clearTaskBtn").addEventListener("click", clearTaskConfig);
