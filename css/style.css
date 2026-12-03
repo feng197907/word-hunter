@@ -2540,3 +2540,41 @@
   @media (prefers-reduced-motion: reduce) {
     .hud .pill.combo.hot { animation: none; }
   }
+
+  /* ===== 答题区居中（2026-12-03）=====
+     原来精灵贴左、文字块跟着往右排，右侧永远空一块；听写模式只有一个
+     「听一听」加一行说明时尤其明显，整块像被推到左边。
+     先试过「横排 + 整块居中」，但图标只能在文字块左边垂直居中，
+     标题就跑到右上角、跟图标不在一条线上（第一个方案就是这么被否掉的），
+     所以最终用下面的竖排。这一段的居中只负责空格、字母块、工具按钮和关卡提示。 */
+  .word-info .zh { text-align: center; }
+  .word-info .sentence-text { text-align: center; }
+  .slots { justify-content: center; }
+  .letters { justify-content: center; }
+  .tools { justify-content: center; }
+  /* 关卡提示与小标题跟着落在中轴，否则它左对齐、下面整体居中，头会歪 */
+  .prompt { text-align: center; }
+
+  /* 竖排取代横排：横排时图标只能在文字块左边垂直居中，标题被顶到右上角，
+     两个东西看着不在一条线上（截图里耳机在左下、标题在右上，中间是斜的）。
+     竖排后图标、标题、说明、按钮走同一条中轴，空格和键盘也跟着居中，
+     整个答题区是一根竖轴，孩子视线从上到下不用左右跳。
+     代价是高度多 60～90px（图标从 112 收到 86 抵消了一部分），
+     390×844 实测字母块和四个工具按钮仍在首屏内。
+     三条 media 里各自写过 .creature-face 的尺寸，这里用 .game-card 前缀压过它们，
+     不然手机上会缩回 78、桌面上又跳到 120 */
+  .game-card .creature {
+    flex-direction: column; align-items: center; justify-content: center;
+    gap: 10px; margin-bottom: 14px;
+  }
+  .game-card .creature-face {
+    width: 86px; height: 86px; flex: 0 0 86px;
+    border-radius: 20px; font-size: 44px;
+  }
+  .game-card .creature-face .sprite-svg { width: 58px; height: 58px; }
+  .game-card .word-info { min-width: 0; width: 100%; text-align: center; }
+  .game-card .word-info h1 { font-size: 32px; margin-bottom: 4px; }
+  @media (min-width: 601px) {
+    .game-card .creature-face { width: 100px; height: 100px; flex-basis: 100px; font-size: 52px; }
+    .game-card .creature-face .sprite-svg { width: 68px; height: 68px; }
+  }

@@ -1015,7 +1015,7 @@ function render() {
   } else if (isListen) {
     sentText.style.display = "none";
     zhWord.style.display = "block";
-    zhWord.textContent = "🎧 听一听";
+    zhWord.textContent = "听一听";
   } else {
     sentText.style.display = "none";
     zhWord.style.display = "block";
