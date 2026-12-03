@@ -253,3 +253,41 @@ document.addEventListener("keydown", function (e) {
     });
   }
 })();
+
+/* 设置与工具面板：顶栏只留一个「⋯」，四个工具按钮搬进面板里。
+ * 面板里的按钮 id 没变，各自的 click 绑定照旧；这里只管面板的开合。
+ * 点完其中一行要关掉面板（除了音效开关——孩子可能连点几下试声音），
+ * 但得等原来的 handler 先跑完，否则词表弹窗会被面板关掉的动画打断。 */
+(function bindMoreSheet() {
+  var layer = document.getElementById("moreSheet");
+  var openBtn = document.getElementById("moreBtn");
+  if (!layer || !openBtn) return;
+
+  function open() {
+    layer.hidden = false;
+    openBtn.setAttribute("aria-expanded", "true");
+  }
+  function close() {
+    layer.hidden = true;
+    openBtn.setAttribute("aria-expanded", "false");
+  }
+
+  openBtn.addEventListener("click", open);
+  document.getElementById("moreClose").addEventListener("click", close);
+  document.getElementById("moreDone").addEventListener("click", close);
+
+  // 点遮罩空白处关闭，点卡片内部不关
+  layer.addEventListener("click", function (e) {
+    if (e.target === layer) close();
+  });
+
+  document.getElementById("moreList").addEventListener("click", function (e) {
+    var row = e.target;
+    while (row && row !== this && !(row.className && String(row.className).indexOf("more-row") >= 0)) {
+      row = row.parentNode;
+    }
+    if (!row || row === this) return;
+    if (row.id === "sfxToggle") return;
+    setTimeout(close, 180);
+  });
+})();

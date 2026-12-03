@@ -282,16 +282,23 @@ function loadSfx() {
     SFX_MUTED = localStorage.getItem(SFX_KEY) === "off";
   } catch (e) {}
 }
+/* 音效开关的显示：按钮已经搬进「设置与工具」面板，里面还有图标和说明文字，
+   所以不能再用 textContent 一把覆盖，否则整行结构会被抹掉 */
+function paintSfx() {
+  var btn = document.getElementById("sfxToggle");
+  if (!btn) return;
+  var state = btn.querySelector(".mstate");
+  var ico = btn.querySelector(".more-ico");
+  if (state) state.textContent = SFX_MUTED ? "关" : "开";else btn.textContent = SFX_MUTED ? "🔇" : "🔔";
+  if (ico) ico.textContent = SFX_MUTED ? "🔕" : "🔔";
+  btn.title = SFX_MUTED ? "音效已关，点一下打开" : "音效已开，点一下静音";
+}
 function toggleSfx() {
   SFX_MUTED = !SFX_MUTED;
   try {
     localStorage.setItem(SFX_KEY, SFX_MUTED ? "off" : "on");
   } catch (e) {}
-  var btn = document.getElementById("sfxToggle");
-  if (btn) {
-    btn.textContent = SFX_MUTED ? "🔇" : "🔔";
-    btn.title = SFX_MUTED ? "音效已关，点一下打开" : "音效已开，点一下静音";
-  }
+  paintSfx();
   if (!SFX_MUTED) sfx("ok");
 }
 function sfx(kind) {

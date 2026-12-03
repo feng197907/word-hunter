@@ -13,22 +13,26 @@
 <body>
 <div class="app">
   <header>
-    <div class="logo"><span class="logo-icon">🦊</span> 单词猎手</div>
-    <div class="hud">
-      <button class="kid-chip" id="kidChip" type="button" hidden title="当前孩子，点一下切换">
-        <span class="kid-chip-ico">🧒</span>
-        <b id="kidChipName">孩子</b>
-        <span class="kid-chip-swap">切换</span>
-      </button>
+    <!-- 第一行只放「我是谁」和「还能去哪」：品牌 + 当前孩子 + 更多。
+         原来 4 个胶囊和 5 个按钮挤在一行，手机上会折成三行，家长管理的文字被挤掉只剩个锁 -->
+    <div class="masthead">
+      <div class="logo"><span class="logo-icon">🦊</span><span class="logo-text">单词猎手</span></div>
+      <div class="mast-actions">
+        <button class="kid-chip" id="kidChip" type="button" hidden title="当前孩子，点一下切换">
+          <span class="kid-chip-ico">🧒</span>
+          <b id="kidChipName">孩子</b>
+          <span class="kid-chip-swap">切换</span>
+        </button>
+        <button class="more-btn" id="moreBtn" type="button" aria-label="设置与工具" aria-haspopup="dialog">⋯</button>
+      </div>
+    </div>
+    <!-- 第二行是「今天怎么样」：四个数字一屏放得下，不再因为教材选择挤成横向滚动。
+         教材册次一学期才换一次，搬进「设置与工具」面板更合适 -->
+    <div class="hud" id="statRow">
       <div class="pill star">⭐ <span id="starCount">0</span></div>
       <div class="pill combo" id="comboPill">🔥 <span id="comboCount">0</span> 连击</div>
       <div class="pill daily" id="dailyPill" title="今天的练习目标">🎯 <span id="dailyCount">0</span>/<span id="dailyGoal">12</span></div>
       <div class="pill streak" id="streakPill" title="连续练习天数">📆 <span id="streakCount">0</span> 天</div>
-      <select class="book-select" id="bookSelect" title="选择教材册次"></select>
-      <button class="edit-words" id="editWordsBtn">📝 换课本单词</button>
-      <button class="edit-words" id="editSentencesBtn">✏️ 句子题库</button>
-      <button class="edit-words sfx-toggle" id="sfxToggle" title="音效已开，点一下静音">🔔</button>
-      <a class="edit-words parent-link" id="parentLink" href="parent.html">🔒 家长管理</a>
     </div>
   </header>
 
@@ -42,14 +46,20 @@
   </div>
 
   <div class="card game-card" id="gameCard">
-    <div class="mode-bar" id="modeBar" role="tablist" aria-label="选择练习模式">
-      <button data-mode="word" class="active" role="tab">🔤 单词</button>
-      <button data-mode="listen" role="tab">🎧 听写</button>
-      <button data-mode="sentence" role="tab">✏️ 句子</button>
-      <button data-mode="mixed" role="tab">🔀 混合</button>
-      <button data-mode="battle" role="tab">⚔️ 战斗</button>
-      <button data-mode="shop" role="tab">🎨 换装</button>
-      <button data-mode="reading" role="tab">📖 阅读</button>
+    <!-- 四种拼写练习放进 iOS 分段控件（也是唯一还叫「模式」的一组）；
+         战斗 / 换装 / 阅读是另外三种玩法，做成入口卡，别混在分段里 -->
+    <div class="mode-bar" id="modeBar">
+      <div class="seg" role="tablist" aria-label="选择练习模式">
+        <button data-mode="word" class="active" role="tab">单词</button>
+        <button data-mode="listen" role="tab">听写</button>
+        <button data-mode="sentence" role="tab">句子</button>
+        <button data-mode="mixed" role="tab">混合</button>
+      </div>
+      <div class="mode-launch" role="group" aria-label="其他玩法">
+        <button data-mode="battle" type="button"><span class="launch-ico" aria-hidden="true">⚔️</span>战斗</button>
+        <button data-mode="shop" type="button"><span class="launch-ico" aria-hidden="true">🎨</span>换装</button>
+        <button data-mode="reading" type="button"><span class="launch-ico" aria-hidden="true">📖</span>阅读</button>
+      </div>
     </div>
     <div class="prompt" id="prompt">第 1 关 · 拼出它的英文名字，收服这只小精灵</div>
     <div class="creature" id="creatureRow">
@@ -131,6 +141,46 @@
   </div>
 
   <div class="footer" id="footer">连击有加成 · 每天完成目标会有一份仪式奖励 · 积分和奖品由家长密码保护 · 进度自动保存在这台电脑</div>
+</div>
+
+<!-- 设置与工具：原来挤在顶栏的四个按钮搬到这里。桌面端是从「⋯」长出来的小卡片，
+     手机上贴底可下拉关闭。按钮 id 全部保留，各处的点击绑定不用改 -->
+<div class="more-layer" id="moreSheet" hidden>
+  <div class="more-card" role="dialog" aria-modal="true" aria-labelledby="moreTitle">
+    <div class="more-grip" aria-hidden="true"></div>
+    <div class="more-head">
+      <b id="moreTitle">设置与工具</b>
+      <button class="more-x" id="moreClose" type="button" aria-label="关闭">✕</button>
+    </div>
+    <div class="more-list" id="moreList">
+      <div class="more-row more-row-static">
+        <span class="more-ico" aria-hidden="true">📚</span>
+        <span class="more-txt"><b>教材册次</b><small>换一册就换一整套词</small></span>
+        <select class="book-select" id="bookSelect" title="选择教材册次"></select>
+      </div>
+      <button class="more-row" id="editWordsBtn" type="button">
+        <span class="more-ico" aria-hidden="true">📝</span>
+        <span class="more-txt"><b>换课本单词</b><small>从课本、PDF 或表格粘贴自己的词表</small></span>
+        <span class="more-chev" aria-hidden="true">›</span>
+      </button>
+      <button class="more-row" id="editSentencesBtn" type="button">
+        <span class="more-ico" aria-hidden="true">✏️</span>
+        <span class="more-txt"><b>句子题库</b><small>用方括号标出要填的那个词</small></span>
+        <span class="more-chev" aria-hidden="true">›</span>
+      </button>
+      <button class="more-row" id="sfxToggle" type="button" title="音效已开，点一下静音">
+        <span class="more-ico" aria-hidden="true">🔔</span>
+        <span class="more-txt"><b>游戏音效</b><small>答题和战斗的提示音</small></span>
+        <i class="mstate" id="sfxState">开</i>
+      </button>
+      <a class="more-row" id="parentLink" href="parent.html">
+        <span class="more-ico" aria-hidden="true">🔒</span>
+        <span class="more-txt"><b>家长管理</b><small>积分、每日时长和奖励设置</small></span>
+        <span class="more-chev" aria-hidden="true">›</span>
+      </a>
+    </div>
+    <button class="more-done" id="moreDone" type="button">完成</button>
+  </div>
 </div>
 
 <div class="daily-overlay" id="dailyDone" hidden>

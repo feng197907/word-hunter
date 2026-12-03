@@ -164,6 +164,7 @@
   }
 
   var LAYERS = [
+    { sel: "#moreSheet", card: ".more-card", dismiss: "#moreClose", drag: true },
     { sel: "#kidSwitch", card: ".acct-card", dismiss: "#ksCancel", drag: true },
     { sel: "#childDel", card: ".acct-card", dismiss: "#childDelCancel", drag: true },
     { sel: "#childRename", card: ".acct-card", dismiss: "#childRenameCancel", drag: true },
