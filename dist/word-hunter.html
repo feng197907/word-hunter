@@ -12204,6 +12204,80 @@ var SFX_TONES = {
     ]
   }
 };
+/* ---- 音频仲裁（借鉴 liuxiaoyan-action 的 battle_audio.gd）----
+   朗读单词是学习内容，优先级最高；音效按重要性分层，不跟朗读抢声道。
+   - 确认音 ok/no/combo：走独立总线，朗读时也全音量，孩子永远听得清对错
+   - 打击音 hit/hurt/guard：走闪避总线，朗读时压到 0.35，读完平滑恢复
+   - 蓄力音 charge：优先级最低，朗读期间不响，读完 6 秒内补播
+   - 同名音效节流：打击音 45ms、其他 70ms，防止连击时叠成爆音
+   注意：不能压确认音——这是和原项目最大的适配差异，那边是背单词，
+   这边孩子靠 ok/no 判断对错，压了就等于把反馈拿掉。 */
+var SFX_EFFECT_BUS = null;
+var SFX_CONFIRM_BUS = null;
+var SFX_DUCK_LEVEL = 0.35;
+var SFX_DUCKED = false;
+var SFX_PRIORITY = { ok: 3, combo: 3, no: 3, hit: 2, hurt: 2, guard: 2, charge: 1 };
+var SFX_RECENT = {};
+var SFX_PENDING = [];
+var TT_ACTIVE = false;
+var TT_ACTIVE_TIMER = null;
+var TT_SERIAL = 0;
+
+function sfxEnsureBuses() {
+  if (!SFX_CTX) return;
+  try {
+    if (!SFX_EFFECT_BUS) {
+      SFX_EFFECT_BUS = SFX_CTX.createGain();
+      SFX_EFFECT_BUS.gain.value = 1;
+      SFX_EFFECT_BUS.connect(SFX_CTX.destination);
+    }
+    if (!SFX_CONFIRM_BUS) {
+      SFX_CONFIRM_BUS = SFX_CTX.createGain();
+      SFX_CONFIRM_BUS.gain.value = 1;
+      SFX_CONFIRM_BUS.connect(SFX_CTX.destination);
+    }
+  } catch (e) {}
+}
+/* 闪避开关：压低/恢复都走 80-180ms 斜坡，避免音量突变爆音。
+   3 秒兜底计时器保证 TTS 卡住时音效不会被永久压住。 */
+function sfxDuck(on) {
+  if (SFX_DUCKED === on) return;
+  SFX_DUCKED = on;
+  if (!SFX_CTX || !SFX_EFFECT_BUS) return;
+  try {
+    var g = SFX_EFFECT_BUS.gain;
+    var now = SFX_CTX.currentTime;
+    if (g.cancelScheduledValues) g.cancelScheduledValues(now);
+    if (g.setValueAtTime) g.setValueAtTime(g.value, now);
+    g.linearRampToValueAtTime(on ? SFX_DUCK_LEVEL : 1, now + (on ? 0.08 : 0.18));
+  } catch (e) {}
+  if (!on) sfxFlushPending();
+}
+function sfxFlushPending() {
+  if (!SFX_PENDING.length) return;
+  var pending = SFX_PENDING.splice(0, SFX_PENDING.length);
+  var now = Date.now();
+  for (var i = 0; i < pending.length; i += 1) {
+    if (now - pending[i].at < 6000) sfx(pending[i].kind);
+  }
+}
+/* 朗读状态由 speak() 打开、TTS 的 onend 或超时关闭。
+   serial 防止上一句被 cancel 时的 onend 误关掉新一句的闪避。 */
+function ttMarkActive(serial) {
+  TT_SERIAL = serial;
+  TT_ACTIVE = true;
+  if (TT_ACTIVE_TIMER) clearTimeout(TT_ACTIVE_TIMER);
+  TT_ACTIVE_TIMER = setTimeout(function () { ttMarkIdle(serial); }, 3000);
+  sfxDuck(true);
+}
+function ttMarkIdle(serial) {
+  if (serial !== undefined && serial !== TT_SERIAL) return;
+  if (!TT_ACTIVE) return;
+  TT_ACTIVE = false;
+  if (TT_ACTIVE_TIMER) { clearTimeout(TT_ACTIVE_TIMER); TT_ACTIVE_TIMER = null; }
+  sfxDuck(false);
+}
+
 function loadSfx() {
   try {
     SFX_MUTED = localStorage.getItem(SFX_KEY) === "off";
@@ -12222,6 +12296,12 @@ function paintSfx() {
 }
 function toggleSfx() {
   SFX_MUTED = !SFX_MUTED;
+  if (SFX_MUTED) {
+    SFX_PENDING.length = 0;
+    if (TT_ACTIVE_TIMER) { clearTimeout(TT_ACTIVE_TIMER); TT_ACTIVE_TIMER = null; }
+    TT_ACTIVE = false;
+    sfxDuck(false);
+  }
   try {
     localStorage.setItem(SFX_KEY, SFX_MUTED ? "off" : "on");
   } catch (e) {}
@@ -12230,6 +12310,18 @@ function toggleSfx() {
 }
 function sfx(kind) {
   if (SFX_MUTED) return;
+  /* 节流：同名音效在窗口内重复调用直接丢，防止连击时叠成爆音。
+     打击音窗口更短(45ms)，确认音 70ms——正常答题间隔远大于这两个值。 */
+  var now = Date.now();
+  var throttle = (kind === "hit" || kind === "hurt" || kind === "guard" || kind === "charge") ? 45 : 70;
+  if (SFX_RECENT[kind] && now - SFX_RECENT[kind] < throttle) return;
+  SFX_RECENT[kind] = now;
+  /* 优先级：朗读中丢弃低优先级(蓄力)并排队补播；确认音永不丢、永不压。 */
+  var priority = SFX_PRIORITY[kind] === undefined ? 2 : SFX_PRIORITY[kind];
+  if (TT_ACTIVE && priority <= 1) {
+    SFX_PENDING.push({ kind: kind, at: now });
+    return;
+  }
   var tone = SFX_TONES[kind] || SFX_TONES.ok;
   /* 单音色直接用自己；多图层（如 hurt 的闷击+撞击）逐层叠放。
      原有 ok/no/combo/hit/charge/guard 都没有 layers，走 [tone]，行为完全不变。 */
@@ -12239,6 +12331,9 @@ function sfx(kind) {
     if (!AC) return;
     if (!SFX_CTX) SFX_CTX = new AC();
     if (SFX_CTX.state === "suspended" && SFX_CTX.resume) SFX_CTX.resume();
+    sfxEnsureBuses();
+    /* 路由：确认音走独立总线（朗读时也全音量），其余走可被闪避的总线。 */
+    var bus = priority >= 3 && SFX_CONFIRM_BUS ? SFX_CONFIRM_BUS : (SFX_EFFECT_BUS || SFX_CTX.destination);
     var t0 = SFX_CTX.currentTime;
     for (var l = 0; l < layers.length; l += 1) {
       var layer = layers[l];
@@ -12257,7 +12352,7 @@ function sfx(kind) {
         g.gain.exponentialRampToValueAtTime(layer.peak, at + 0.012);
         g.gain.exponentialRampToValueAtTime(0.0001, at + layer.dur);
         osc.connect(g);
-        g.connect(SFX_CTX.destination);
+        g.connect(bus);
         osc.start(at);
         osc.stop(at + layer.dur + 0.03);
       }
@@ -13596,6 +13691,8 @@ function ttAudioUrls(text) {
 }
 function ttPlayQueue(urls, i, onFail) {
   if (i >= urls.length) {
+    // 兜底音频播完/全部失败：关掉闪避，别让音效一直被压着
+    ttMarkIdle(TT_SERIAL);
     if (typeof onFail === "function") onFail();
     return;
   }
@@ -13636,8 +13733,11 @@ function speak(text, quiet) {
   var str = text === undefined || text === null ? "" : String(text);
   if (!str) return false;
   TT_LAST_TEXT = str;
+  TT_SERIAL += 1;
+  ttMarkActive(TT_SERIAL);
   if (!("speechSynthesis" in window) || typeof SpeechSynthesisUtterance === "undefined") {
     if (ttSpeakFallback(str, ttFail)) return true;
+    ttMarkIdle(TT_SERIAL);
     if (!quiet && !TT_WARNED) {
       TT_WARNED = true;
       toast("这个浏览器不支持朗读，换 Chrome / Edge 试试", "oops");
@@ -13651,13 +13751,14 @@ function speak(text, quiet) {
   if (TT_VOICES.length && !ttHasUsableVoice()) {
     if (ttSpeakFallback(str, function (err) {
       if (err && err.name === "NotAllowedError") {
+        ttMarkIdle(TT_SERIAL);
         ttFail(err);
         return;
       }
       ttSpeakSynth(str, quiet);
     })) return true;
   }
-  ttSpeakSynth(str, quiet);
+  if (!ttSpeakSynth(str, quiet)) ttMarkIdle(TT_SERIAL);
   return true;
 }
 function ttSpeakSynth(str, quiet) {
@@ -13697,6 +13798,7 @@ function ttSpeakSynth(str, quiet) {
       u.rate = 0.8;
       u.pitch = 1;
       u.volume = 1;
+      var serial = TT_SERIAL;
       var started = false;
       u.onstart = function () {
         started = true;
@@ -13704,9 +13806,11 @@ function ttSpeakSynth(str, quiet) {
       };
       u.onend = function () {
         settled = true;
+        ttMarkIdle(serial);
       };
       u.onerror = function () {
         if (!started) useFallback();
+        else ttMarkIdle(serial);
       };
       synth.speak(u);
       // 不能只看 speaking：假播放时队列里也挂着，1 秒还没开口就换在线音频
