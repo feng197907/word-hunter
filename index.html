@@ -15,6 +15,11 @@
   <header>
     <div class="logo"><span class="logo-icon">🦊</span> 单词猎手</div>
     <div class="hud">
+      <button class="kid-chip" id="kidChip" type="button" hidden title="当前孩子，点一下切换">
+        <span class="kid-chip-ico">🧒</span>
+        <b id="kidChipName">孩子</b>
+        <span class="kid-chip-swap">切换</span>
+      </button>
       <div class="pill star">⭐ <span id="starCount">0</span></div>
       <div class="pill combo" id="comboPill">🔥 <span id="comboCount">0</span> 连击</div>
       <div class="pill daily" id="dailyPill" title="今天的练习目标">🎯 <span id="dailyCount">0</span>/<span id="dailyGoal">12</span></div>
@@ -398,6 +403,24 @@
       <button class="child-del-ok" id="childDelOk" type="button">确认删除</button>
     </div>
     <div class="acct-msg" id="childDelMsg"></div>
+  </div>
+</div>
+
+<!-- 切换孩子：先输家长管理密码，再确认一次。密码是账号级的，一个家长一套管所有孩子 -->
+<div class="acct-gate" id="kidSwitch" hidden>
+  <div class="acct-card ks-card" role="dialog" aria-modal="true" aria-labelledby="ksTitle">
+    <div class="ks-ico" id="ksIco">🔒</div>
+    <h2 id="ksTitle">切换孩子</h2>
+    <p class="acct-sub" id="ksText">先输一遍家长管理密码，确认是家长在操作。</p>
+    <div class="ks-pin-wrap" id="ksPinWrap">
+      <input class="ks-pin" id="ksPin" type="tel" inputmode="numeric" pattern="[0-9]*"
+             maxlength="8" autocomplete="off" placeholder="家长管理密码">
+    </div>
+    <div class="acct-msg" id="ksMsg"></div>
+    <div class="ks-actions">
+      <button class="ks-cancel" id="ksCancel" type="button">取消</button>
+      <button class="ks-ok" id="ksOk" type="button">下一步</button>
+    </div>
   </div>
 </div>
 

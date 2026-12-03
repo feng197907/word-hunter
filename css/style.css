@@ -1728,3 +1728,50 @@
     margin-top: 10px; padding: 10px 12px; border-radius: 12px;
     background: var(--surface-2); font: 700 13px var(--font); color: var(--ink-2);
   }
+
+  /* ===== 顶部「当前孩子」胶囊 =====
+     它是身份显示 + 切换入口：点一下要家长密码，验证过再二次确认。
+     用品牌浅底跟旁边四个数据胶囊区分开，孩子一眼看到「现在是谁在玩」。 */
+  .kid-chip {
+    display: inline-flex; align-items: center; gap: 6px;
+    height: 36px; padding: 0 8px 0 12px; border-radius: 999px;
+    border: 1px solid var(--brand); background: var(--brand-soft); color: var(--brand-deep);
+    font: 700 13px var(--font); cursor: pointer; max-width: 210px;
+  }
+  .kid-chip[hidden] { display: none; }
+  .kid-chip-ico { font-size: 15px; line-height: 1; }
+  .kid-chip b {
+    font-size: 14px; font-weight: 800; max-width: 96px;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .kid-chip-swap {
+    padding: 3px 8px; border-radius: 999px; background: rgba(255,255,255,.8);
+    font-size: 11px; font-weight: 700; color: var(--brand-deep);
+  }
+  .kid-chip:hover { background: var(--brand); border-color: var(--brand); color: #fff; }
+  .kid-chip:hover .kid-chip-swap { background: rgba(255,255,255,.24); color: #fff; }
+  @media (max-width: 540px) {
+    .kid-chip { max-width: 46vw; }
+    .kid-chip b { max-width: 22vw; }
+  }
+
+  /* ===== 切换孩子弹窗：一步密码、二步确认 ===== */
+  .ks-card { max-width: 360px; }
+  .ks-ico { font-size: 34px; line-height: 1; text-align: center; }
+  .ks-pin-wrap { margin: 2px 0 4px; }
+  .ks-pin-wrap[hidden] { display: none; }
+  .ks-pin {
+    width: 100%; min-height: 54px; padding: 10px 12px; border-radius: 12px;
+    border: 1px solid var(--line); background: var(--surface-2); color: var(--ink);
+    font: 800 22px var(--font-num); letter-spacing: .26em; text-align: center;
+  }
+  .ks-pin::placeholder { font-size: 13px; font-weight: 600; letter-spacing: 0; color: var(--ink-3); }
+  .ks-pin:focus { outline: none; border-color: var(--brand-deep); background: var(--surface); }
+  .ks-actions { display: flex; gap: 10px; margin-top: 14px; }
+  .ks-actions button {
+    flex: 1 1 0; min-height: 46px; border-radius: 12px;
+    font: 800 14px var(--font); cursor: pointer;
+  }
+  .ks-cancel { border: 1px solid var(--line); background: var(--surface); color: var(--ink-2); }
+  .ks-ok { border: 1px solid var(--brand); background: var(--brand); color: #fff; }
+  .ks-ok:disabled { opacity: .6; cursor: default; }

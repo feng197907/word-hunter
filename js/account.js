@@ -60,6 +60,17 @@ function acctKeyPrefix(cid) {
   return cid ? "wh_" + cid + "_" : "";
 }
 
+/* 家长密码是账号级的，不跟孩子走。老版本把它存在孩子前缀里，这里往上提一次，
+   免得升级后家长以为密码丢了、每个孩子还得各自再设一遍。读写失败都当没设过。 */
+function acctLiftParentPin(pre) {
+  if (!pre) return;
+  try {
+    if (localStorage.getItem(PARENT_KEY)) return;
+    var old = localStorage.getItem(pre + "wordHunter_parent_v1");
+    if (old) localStorage.setItem(PARENT_KEY, old);
+  } catch (e) {/* 存储不可用就别管，设为新密码时会写公共键 */}
+}
+
 /* 把 store.js 里的存档键切到某个孩子的命名空间 */
 function acctApplyChildKeys(cid) {
   ACCT.child = cid || "";
@@ -70,12 +81,15 @@ function acctApplyChildKeys(cid) {
   WORDS_KEY = p + "wordHunter_words_v1";
   REWARDS_KEY = p + "wordHunter_rewards_v1";
   SCORE_KEY = p + "wordHunter_score_v1";
-  PARENT_KEY = p + "wordHunter_parent_v1";
+  /* 家长密码不前缀：一个家长一套密码管所有孩子，切换孩子时才验得动 */
+  PARENT_KEY = "wordHunter_parent_v1";
   PRICE_KEY = p + "wordHunter_price_v2";
   PUSH_KEY = p + "wordHunter_push_v1";
   SENTENCES_KEY = p + "wordHunter_sentences_v1";
   MODE_KEY = p + "wordHunter_mode_v1";
   TASK_KEY = p + "wordHunter_task_v1";
+  acctLiftParentPin(p);
+  kidChipPaint();
 }
 
 /* 老设备上还留着改造前不带前缀的存档：第一次选孩子时搬进去一次，别让孩子白玩。
@@ -513,6 +527,7 @@ function acctLoadChildren(cb) {
     } catch (e) {}
     if (res && res.ok) ACCT.children = res.children || [];
     acctRenderChildren();
+    kidChipPaint();
     if (cb) cb();
   }, function () {
     if (cb) cb();
@@ -777,6 +792,13 @@ function acctCollect() {
       }
     }
   } catch (e) {/* 读不到就当空 */}
+  /* 家长密码是公共键，不挂在任何孩子前缀下，单独带上，换设备登录也能接着用同一个密码 */
+  if (pre) {
+    try {
+      var pp = localStorage.getItem("wordHunter_parent_v1");
+      if (pp) data["wordHunter_parent_v1"] = pp;
+    } catch (e) {/* 读不到就算了 */}
+  }
   return data;
 }
 
@@ -873,6 +895,8 @@ function acctApply(res) {
       if (!Object.prototype.hasOwnProperty.call(res.data, k)) continue;
       localStorage.setItem(pre + k, res.data[k]);
     }
+    /* 快照里带下来的家长密码会落到前缀键上，拉完再提一次到公共键 */
+    acctLiftParentPin(pre);
     ACCT.at = res.at || 0;
     ACCT.lastOk = Date.now();
     ACCT.lastErr = "";
@@ -1160,3 +1184,171 @@ function acctBoot() {
       : "没连上账号服务器，这次的进度先存在本机", "oops");
   });
 }
+
+/* ---------- 顶部「当前孩子」胶囊 + 切换 ----------
+ * 胶囊既是身份显示也是切换入口。切换走两步：家长管理密码 → 二次确认，
+ * 目的不是防住专业破解，而是挡住孩子自己点着玩换人。
+ * 密码用 store.js 的 verifyParentPin，和家长管理页同一份（账号级，不跟孩子走）。 */
+var KID_SWITCH = { step: "", fails: 0, cool: 0 };
+
+function kidChipName(id) {
+  var list = ACCT.children || [];
+  for (var i = 0; i < list.length; i += 1) {
+    if (list[i] && list[i].id === id) return String(list[i].name || "");
+  }
+  var mem = acctChildMem();
+  if (mem && mem.id === id) return String(mem.name || "");
+  return "";
+}
+
+function kidChipPaint() {
+  var chip = document.getElementById("kidChip");
+  if (!chip) return;
+  var id = ACCT.child || "";
+  chip.hidden = !id;
+  if (!id) return;
+  var name = kidChipName(id);
+  var label = document.getElementById("kidChipName");
+  if (label) label.textContent = name || "当前孩子";
+  chip.title = "当前孩子：" + (name || "未命名") + "，点一下切换";
+}
+
+function kidSwitchMsg(text, ok) {
+  var el = document.getElementById("ksMsg");
+  if (!el) return;
+  el.textContent = text || "";
+  el.className = "acct-msg" + (ok ? " ok" : "");
+}
+
+function kidSwitchStep(step) {
+  KID_SWITCH.step = step;
+  var ico = document.getElementById("ksIco");
+  var title = document.getElementById("ksTitle");
+  var text = document.getElementById("ksText");
+  var pinRow = document.getElementById("ksPinWrap");
+  var ok = document.getElementById("ksOk");
+  if (pinRow) pinRow.hidden = step !== "pin";
+  if (step === "pin") {
+    if (ico) ico.textContent = "🔒";
+    if (title) title.textContent = "切换孩子";
+    if (text) text.textContent = "先输一遍家长管理密码，确认是家长在操作。";
+    if (ok) { ok.textContent = "下一步"; ok.className = "ks-ok"; }
+    return;
+  }
+  if (step === "setup") {
+    if (ico) ico.textContent = "🔑";
+    if (title) title.textContent = "还没有家长密码";
+    if (text) text.textContent = "先去家长管理页设一个 4-8 位数字密码，之后切换孩子都要用它。";
+    if (ok) { ok.textContent = "去设置"; ok.className = "ks-ok"; }
+    return;
+  }
+  if (ico) ico.textContent = "🧒";
+  if (title) title.textContent = "确认切换";
+  if (text) text.textContent = "切过去要重新选孩子，进度不会丢。";
+  if (ok) { ok.textContent = "确定切换"; ok.className = "ks-ok"; }
+}
+
+function kidSwitchOpen() {
+  if (!ACCT.child) return;
+  var now = Date.now();
+  if (KID_SWITCH.cool && now < KID_SWITCH.cool) {
+    toast("刚输错太多次，等 " + Math.ceil((KID_SWITCH.cool - now) / 1000) + " 秒再试", "oops");
+    return;
+  }
+  var layer = document.getElementById("kidSwitch");
+  if (!layer) return;
+  KID_SWITCH.fails = 0;
+  layer.hidden = false;
+  kidSwitchMsg("");
+  var pin = document.getElementById("ksPin");
+  if (pin) pin.value = "";
+  if (!hasParentPin()) {
+    kidSwitchStep("setup");
+    return;
+  }
+  kidSwitchStep("pin");
+  if (pin) {
+    setTimeout(function () {
+      try { pin.focus(); } catch (e) {/* 有的 WebView 不给聚焦，不致命 */}
+    }, 60);
+  }
+}
+
+function kidSwitchClose() {
+  var layer = document.getElementById("kidSwitch");
+  if (layer) layer.hidden = true;
+  KID_SWITCH.step = "";
+  var pin = document.getElementById("ksPin");
+  if (pin) pin.value = "";
+  kidSwitchMsg("");
+}
+
+/* 真正换人：清掉「谁在玩」，整页重载回到选孩子页。
+   本地存档按孩子前缀保留，重载只换身份不删数据。 */
+function kidSwitchDo() {
+  kidSwitchClose();
+  if (typeof acctFlush === "function") {
+    try { acctFlush(); } catch (e) {/* 推不上去也不挡切换，下次继续推 */}
+  }
+  acctChildMemSet("", "");
+  try { sessionStorage.removeItem(ACCT_APPLIED_KEY); } catch (e) {/* 清不掉也不影响 */}
+  toast("切换中…", "good");
+  setTimeout(function () {
+    try { location.reload(); } catch (e) { location.href = location.href; }
+  }, 260);
+}
+
+function kidSwitchNext() {
+  if (KID_SWITCH.step === "setup") {
+    location.href = "parent.html";
+    return;
+  }
+  if (KID_SWITCH.step === "confirm") {
+    kidSwitchDo();
+    return;
+  }
+  var inp = document.getElementById("ksPin");
+  var pin = inp ? String(inp.value || "").trim() : "";
+  if (!isValidPin(pin)) {
+    kidSwitchMsg("密码是 4-8 位数字", false);
+    if (inp) inp.focus();
+    return;
+  }
+  if (!verifyParentPin(pin)) {
+    KID_SWITCH.fails += 1;
+    if (KID_SWITCH.fails >= 5) {
+      KID_SWITCH.cool = Date.now() + 60 * 1000;
+      KID_SWITCH.fails = 0;
+      kidSwitchClose();
+      toast("密码连错 5 次，等 1 分钟再试", "oops");
+      return;
+    }
+    kidSwitchMsg("密码不对，再想想（还能试 " + (5 - KID_SWITCH.fails) + " 次）", false);
+    if (inp) { inp.value = ""; inp.focus(); }
+    return;
+  }
+  kidSwitchMsg("");
+  kidSwitchStep("confirm");
+}
+
+(function kidSwitchBoot() {
+  var chip = document.getElementById("kidChip");
+  if (!chip) return;               // 家长页没有这个胶囊
+  chip.addEventListener("click", kidSwitchOpen);
+  var cancel = document.getElementById("ksCancel");
+  if (cancel) cancel.addEventListener("click", kidSwitchClose);
+  var ok = document.getElementById("ksOk");
+  if (ok) ok.addEventListener("click", kidSwitchNext);
+  var pin = document.getElementById("ksPin");
+  if (pin) pin.addEventListener("keydown", function (e) {
+    if (e.key === "Enter" || e.keyCode === 13) {
+      e.preventDefault();
+      kidSwitchNext();
+    }
+  });
+  var layer = document.getElementById("kidSwitch");
+  if (layer) layer.addEventListener("click", function (e) {
+    if (e.target === layer) kidSwitchClose();
+  });
+  kidChipPaint();
+})();
