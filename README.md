@@ -176,9 +176,57 @@ npm run build
   - 特训不落盘：刷新页面、切换教材、进入今日任务都会自动退出，避免卡在一个打不完的队列里。
 - 认读阶段答错也记一次欠账（同一题连点两个错选项只记一次），因为"不认识"本身就是欠账。
 
+## 家长账号与多个孩子（多租户）
+
+一个**家长账号**管多个孩子，每个孩子一份独立存档。家长之间互不可见，孩子之间也互不覆盖。
+
+### 数据模型
+
+| 层 | 位置 | 说明 |
+| --- | --- | --- |
+| 家长凭据 | `users/<pid>.json` | 密码摘要 + `v:2` + `children:[{id,name,created,lastActive}]` |
+| 孩子存档 | `saves/<pid>-<cid>.json` | 每孩子一份整包快照，格式与改造前完全一致（不含前缀） |
+| 本机记住谁 | `localStorage.wordHunter_child_v1` | `{id,name}`，只记「这台设备上次选的孩子」 |
+
+`pid` = sha256(小写账号)[:32]，`cid` = 8 位小写 hex，由服务端生成。
+
+### 接口（`/word-hunter/api/`）
+
+- `GET  /children?token=` → `{ok,children:[{id,name,created,lastActive,stats}]}`，`stats` 是星星、连续天数、已学词数、解锁关卡、今日已玩分钟，**只下发这几个数字，不下发整包存档**
+- `POST /children` `{token,name}` → 新增（最多 5 个，昵称 1-12 字，重名拒绝）
+- `POST /children/delete` `{token,id,name}` → 删除，**`name` 必须与昵称完全一致**才执行
+- `GET  /save?token=&child=` / `POST /save {token,child,at,data}` → 按孩子读写
+
+**多租户边界在服务端**：所有带 `child` 的请求都拿 token 解析出的家长身份去 `children` 里查归属，查不到一律 404。前端传什么都不能成为依据——这是这套改造里最容易写错、也最不能写错的一行。
+
+### 前端存档隔离
+
+存档键加前缀 `wh_<childId>_`：`wh_39f0bb47_wordHunter_v1`。同一台平板上哥哥妹妹各一份，不会把星星算错。
+
+- **前缀必须在任何 `load()` 之前套上**：`store.js` 里那些键是全局变量，`game.js` 启动时才读，所以 `account.js` 一进文件就按「上次选的孩子」改写（`acctApplyChildKeys`）。
+- **换孩子一律整页 reload**：`state`、词库、皮肤、今日进度全在内存里，热切换必串数据。切换成本就是一次刷新，换来的是不可能出错。
+- **上传时剥掉前缀**：`acctCollect()` 只收当前孩子的键并去掉 `wh_<cid>_`，服务端不感知前缀；拉取时再套回去。
+- **没选孩子不拉不推**：`acctPull/acctPush/acctFlush` 都判 `ACCT.child`。否则服务端会退化成「第一个孩子」，把别人的存档搬进这台设备。
+- **老设备存档搬迁**：改造前不带前缀的 `wordHunter_*` 会在第一次选孩子时复制进该孩子的命名空间，只搬一次（`wordHunter_kid_migrated_v1` 打标记），否则第二个孩子会把同一份进度也认领走。
+
+### 迁移（线上已有进度不能丢）
+
+老账号（`users/*.json` 里没有 `v` 字段）在第一次请求时自动迁移：补一个「默认孩子」（id 由账号派生 `m<sha前7位>`，不用固定值，免得所有老账号撞成同一个 id），把 `saves/<pid>.json` 搬到 `saves/<pid>-<cid>.json`。新注册账号 `v=2`、`children:[]`，不会莫名多出一个「默认孩子」。
+
+### 已知限制
+
+- **删除是软删**：存档改名成 `.deleted-<时间戳>`，不是物理删除，误删可人工恢复；服务端不会自动清理这些文件，需要时手动删。
+- **管理动作没有独立验证**：添加/删除孩子只要家长登录态就能做，删除靠「手打昵称」当减速带。真正的强校验（再输一次家长密码）还没做——如果担心孩子在家长手机上调皮，需要补这一层。
+- **一个账号最多 5 个孩子**，`MAX_CHILDREN` 控制，防存储被无限占用。
+- **公开注册**：任何人打开就能注册家长号，靠现有 IP 限流（每分钟 20 次登录/注册）+ 每账号 5 个孩子兜底。
+
+### 验收要盯的失败信号
+
+A 换孩子后星星串了＝前缀没套上或没 reload；B 切到第二个孩子看到第一个孩子的进度＝`acctCollect` 没按前缀过滤；C A 家长能读到 B 家长孩子的存档＝服务端漏了归属校验（最严重）；D 老账号登录后进度归零＝迁移没搬 `saves/<pid>.json`；E 新账号一注册就多个「默认孩子」＝注册时没写 `v:2`/`children:[]`；F 两个孩子的孩子 id 相同＝迁移用了固定 id。
+
 ## 账号与云端存档（换浏览器不用手动搬）
 
-**一个账号一份进度**，换手机、换浏览器登录同一个账号就能接上，不用任何导出、粘贴。原来的「备份与迁移」导出码已被账号同步取代，整个功能下线了。
+**一个家长账号一份进度容器，里面可以装多个孩子**（见上一节）。换手机、换浏览器用同一个家长账号登录，选到同一个孩子就接上了，不用任何导出、粘贴。原来的「备份与迁移」导出码已被账号同步取代，整个功能下线了。
 
 - **打开就要登录**：页面加载后先出一层登录闸门（账号 + 密码，可切「注册」），认证之前不推任何存档——不然新设备一登录就把账号里的进度刷成空的。
 - **同一浏览器刷新不用重登**：token 只放 `sessionStorage`，标签页关掉就没了，所以"每次打开都要登录"；同一标签页内 F5 刷新是登录态。
@@ -198,13 +246,14 @@ npm run build
 - token 只存 `sha256` 摘要，有效期 12 小时；重新登录会发新 token，退出登录只作废当前这一个。
 - 账号 3–20 位字母/数字/下划线；密码至少 6 位（这是孩子用的游戏账号，忘了只能家长重置）。
 
-服务端在 `server/account_server.py`，纯标准库、不连数据库，一个账号两个文件：
+服务端在 `server/account_server.py`，纯标准库、不连数据库，一个家长账号两个文件：
 
-- 接口（nginx 把 `/word-hunter/api/` 反代到 `127.0.0.1:8791`）：`POST /auth/register`、`POST /auth/login`、`POST /auth/logout`、`GET /account?token=`、`GET /save?token=`、`POST /save`、`GET /health`
-- 一份进度一个 JSON：`/var/lib/word-hunter-account/users/<摘要>.json`（盐+哈希）与 `saves/<摘要>.json`（快照）；文件名取账号小写后的 sha256 前 32 位，不直接用账号名
+- 接口（nginx 把 `/word-hunter/api/` 反代到 `127.0.0.1:8791`）：`POST /auth/register`、`POST /auth/login`、`POST /auth/logout`、`GET /account?token=`、`GET /children?token=`、`POST /children`、`POST /children/delete`、`GET /save?token=&child=`、`POST /save`、`GET /health`
+- 一份进度一个 JSON：`/var/lib/word-hunter-account/users/<摘要>.json`（盐+哈希+孩子列表）与 `saves/<摘要>-<孩子id>.json`（快照）；文件名取账号小写后的 sha256 前 32 位，不直接用账号名
 - 写入用临时文件 + `os.replace` 原子替换；单份快照上限 256KB（满进度约 40KB）
 - 限流：单 IP 每分钟 150 次，登录/注册单独收紧到 20 次；同一账号连续错 5 次锁 120 秒
 - systemd 单元 `word-hunter-account.service`，环境变量 `WH_ACCT_PORT` / `WH_ACCT_BIND` / `WH_ACCT_DIR`
+- **改完这个文件必须 `systemctl restart word-hunter-account`**，它不吃热重载；重启只是断开当前请求，已落盘的存档和 token 都在
 
 ## 连续天数与音效
 

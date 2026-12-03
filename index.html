@@ -347,6 +347,44 @@
 
 <div class="toast" id="toast"></div>
 
+<!-- 选孩子：家长账号登录后才出现。一个家长号管多个孩子，每人一份独立存档 -->
+<div class="acct-gate" id="childGate" hidden>
+  <div class="acct-card child-card">
+    <div class="child-head">
+      <div>
+        <b id="childHello">家长账号</b>
+        <small id="childCount">0 个孩子</small>
+      </div>
+      <button class="child-logout" id="childLogout" type="button">退出</button>
+    </div>
+    <p class="acct-sub">选一个孩子进去玩。每个孩子的星星、图鉴、皮肤和进度都是各自的。</p>
+    <div class="child-list" id="childList"></div>
+    <div class="child-add">
+      <input id="childName" type="text" maxlength="12" autocomplete="off"
+             placeholder="加一个孩子的名字，比如 豆豆">
+      <button class="child-add-btn" id="childAddBtn" type="button">添加</button>
+    </div>
+    <div class="acct-msg" id="childMsg"></div>
+    <p class="acct-foot">删除孩子是软删除，存档保留 30 天，删错了可以找回。</p>
+  </div>
+</div>
+
+<!-- 删除确认：要手打一遍昵称才能删，防误点也防孩子顺手删掉兄弟姐妹 -->
+<div class="acct-gate" id="childDel" hidden>
+  <div class="acct-card">
+    <h2>删除孩子</h2>
+    <p class="acct-sub" id="childDelSub">删掉后这个孩子就不在列表里了。</p>
+    <label class="acct-field"><span>输入昵称确认</span>
+      <input id="childDelName" type="text" maxlength="12" autocomplete="off" placeholder="把昵称原样打一遍">
+    </label>
+    <div class="child-del-actions">
+      <button id="childDelCancel" type="button">取消</button>
+      <button class="child-del-ok" id="childDelOk" type="button">确认删除</button>
+    </div>
+    <div class="acct-msg" id="childDelMsg"></div>
+  </div>
+</div>
+
   <script src="js/polyfills.js"></script>
   <script src="js/data.js"></script>
   <script src="js/store.js"></script>

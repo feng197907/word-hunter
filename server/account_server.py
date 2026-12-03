@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """单词猎手 · 账号与存档服务
 
-一个账号一份进度。密码在浏览器里先算一次 SHA-256 摘要再发上来（服务器拿不到
-原始密码），服务器再用 PBKDF2-HMAC-SHA256 加盐存起来。登录换 token，token 只
-存摘要，存档按账号存。
+一个**家长账号**管多个**孩子存档**。密码在浏览器里先算一次 SHA-256 摘要再发上来
+（服务器拿不到原始密码），服务器再用 PBKDF2-HMAC-SHA256 加盐存起来。登录换 token，
+token 只存摘要；存档按 (家长, 孩子) 二元组各存一份，家长之间互不可见。
 
 故意做得极小：只用标准库，不连数据库，方便在自己服务器上长期跑。
 
@@ -12,9 +12,15 @@
     POST /auth/login    {"u":..,"p":<sha256hex>}  -> {"ok":true,"token":..,"user":..}
     POST /auth/logout   {"token":..}              -> {"ok":true}
     GET  /account?token=..                        -> {"ok":true,"user":..}
-    GET  /save?token=..                           -> {"ok":true,"at":..,"data":{..}} | {"ok":true,"empty":true}
-    POST /save          {"token":..,"at":..,"data":{..}} -> {"ok":true,"at":..}
+    GET  /children?token=..                       -> {"ok":true,"children":[{id,name,stats}]}
+    POST /children        {"token":..,"name":..}  -> {"ok":true,"child":{..}}
+    POST /children/delete {"token":..,"id":..,"name":..} -> {"ok":true}   # 需输入昵称确认
+    GET  /save?token=..&child=..                  -> {"ok":true,"at":..,"data":{..}} | {"ok":true,"empty":true}
+    POST /save          {"token":..,"child":..,"at":..,"data":{..}} -> {"ok":true,"at":..}
     GET  /health                                  -> {"ok":true}
+
+多租户边界：所有带 child 的请求都用 token 解析出的家长身份去校验归属，
+child 参数来自前端也只能是「这个家长名下的孩子」，否则 404。不要相信前端传的任何 ownership。
 """
 
 import hashlib
@@ -42,6 +48,11 @@ MAX_BODY = 256 * 1024          # 满进度存档约 40KB，留足余量
 USER_RE = re.compile(r"^[A-Za-z0-9_]{3,20}$")
 DIGEST_RE = re.compile(r"^[a-f0-9]{64}$")     # 浏览器传来的密码摘要
 TOKEN_RE = re.compile(r"^[a-f0-9]{48}$")
+CHILD_ID_RE = re.compile(r"^[a-z0-9]{8}$")
+# 昵称允许中文、字母、数字、下划线、空格、连字符、中点；1-12 字符
+CHILD_NAME_RE = re.compile(r"^[\w\u4e00-\u9fa5·\- ]{1,12}$")
+MAX_CHILDREN = 5               # 一个家长账号最多几个孩子，防存储被无限占用
+ACCT_VERSION = 2               # 2 = 多孩子结构；低于它的账号在登录时自动迁移
 
 TOKEN_TTL = 12 * 3600          # 登录态 12 小时（前端关掉标签页也会自己清掉）
 PBKDF2_ROUNDS = 200000
@@ -152,12 +163,119 @@ def user_path(uname):
     return os.path.join(USERS_DIR, user_id(uname) + ".json")
 
 
-def save_path(uname):
+def save_path(uname, cid):
+    return os.path.join(SAVES_DIR, user_id(uname) + "-" + cid + ".json")
+
+
+def legacy_save_path(uname):
+    """单账号时代的存档位置，只在迁移时读一次。"""
     return os.path.join(SAVES_DIR, user_id(uname) + ".json")
 
 
 def load_user(uname):
     return _read_json(user_path(uname))
+
+
+# ---------- 孩子（子账号）----------
+
+def children_of(rec):
+    ch = (rec or {}).get("children")
+    return ch if isinstance(ch, list) else []
+
+
+def child_lookup(rec, cid):
+    for c in children_of(rec):
+        if isinstance(c, dict) and c.get("id") == cid:
+            return c
+    return None
+
+
+def new_child_id(rec):
+    used = set(str(c.get("id")) for c in children_of(rec))
+    while True:
+        cid = secrets.token_hex(4)      # 8 位小写 hex，正好匹配 CHILD_ID_RE
+        if cid not in used:
+            return cid
+
+
+def migrate_child_id(uname):
+    """迁移出来的默认孩子 id 必须按账号派生，不能用固定值：
+    固定 id 会让所有老账号都叫同一个 child id，排查时看谁都像同一个人。"""
+    return "m" + hashlib.sha256(uname.lower().encode("utf-8")).hexdigest()[:7]
+
+
+def ensure_children(uname):
+    """取账号，并保证 v2 结构。
+
+    只有「改造前注册的老账号」（没有 v 字段）才补默认孩子并搬旧存档；
+    新账号注册时 children 就是空数组，家长自己加第一个孩子——不会莫名多一个「默认孩子」。"""
+    rec = load_user(uname)
+    if not rec:
+        return None
+    if rec.get("v") == ACCT_VERSION:
+        if not isinstance(rec.get("children"), list):
+            rec["children"] = []
+        return rec
+    cid = migrate_child_id(uname)
+    now = int(time.time())
+    rec["children"] = [{"id": cid, "name": "默认孩子", "created": now, "lastActive": 0}]
+    rec["v"] = ACCT_VERSION
+    try:
+        _write_json(user_path(uname), rec)
+    except OSError as e:
+        sys.stderr.write("migrate children failed for %s: %s\n" % (uname, e))
+        return rec
+    old = legacy_save_path(uname)
+    if os.path.exists(old):
+        try:
+            os.makedirs(SAVES_DIR, exist_ok=True)
+            os.replace(old, save_path(uname, cid))
+        except OSError as e:
+            sys.stderr.write("migrate save failed for %s: %s\n" % (uname, e))
+    return rec
+
+
+def child_stats(uname, cid):
+    """选孩子卡片上的进度摘要。只下发几个数字，不下发整包存档。"""
+    snap = _read_json(save_path(uname, cid))
+    data = (snap or {}).get("data") if isinstance(snap, dict) else {}
+    data = data if isinstance(data, dict) else {}
+
+    def _load(key):
+        raw = data.get(key)
+        if not raw:
+            return {}
+        try:
+            v = json.loads(raw)
+            return v if isinstance(v, dict) else {}
+        except (ValueError, TypeError):
+            return {}
+
+    st = _load("wordHunter_v1")
+    score = _load("wordHunter_score_v1")
+    caught = st.get("caught") if isinstance(st.get("caught"), dict) else {}
+    return {
+        "at": (snap or {}).get("at", 0),
+        "savedAt": int(st.get("savedAt") or 0),
+        "stars": int(st.get("stars") or 0),
+        "streak": int(st.get("streak") or 0),
+        "caught": len(caught),
+        "unlocked": int(st.get("battleUnlocked") or 1),
+        "dailyCount": int(st.get("dailyCount") or 0),
+        "dailyGoal": int(score.get("dailyGoal") or 12),
+        "playedMin": int((st.get("battleMsToday") or 0) // 60000),
+    }
+
+
+def child_public(uname, c):
+    cid = str(c.get("id") or "")
+    return {
+        "id": cid,
+        "name": str(c.get("name") or ""),
+        "created": int(c.get("created") or 0),
+        "lastActive": int(c.get("lastActive") or 0),
+        "stats": child_stats(uname, cid) if CHILD_ID_RE.match(cid) else {},
+    }
 
 
 def hash_pwd(digest, salt_hex):
@@ -271,7 +389,7 @@ class Handler(BaseHTTPRequestHandler):
             self._json({"ok": True, "ts": int(time.time())})
             return
 
-        if path not in ("/account", "/save"):
+        if path not in ("/account", "/save", "/children"):
             self._json({"ok": False, "msg": "not found"}, 404)
             return
 
@@ -284,11 +402,31 @@ class Handler(BaseHTTPRequestHandler):
             self._json({"ok": False, "msg": "unauthorized"}, 401)
             return
 
-        if path == "/account":
-            self._json({"ok": True, "user": uname})
+        # 取账号时顺手补默认孩子（老账号迁移），下面所有路径都拿到一个非空的 children
+        rec = ensure_children(uname)
+        if not rec:
+            self._json({"ok": False, "msg": "账号不存在"}, 404)
             return
 
-        snap = _read_json(save_path(uname))
+        if path == "/account":
+            self._json({"ok": True, "user": uname,
+                        "children": [child_public(uname, c) for c in children_of(rec)]})
+            return
+
+        if path == "/children":
+            self._json({"ok": True, "children": [child_public(uname, c) for c in children_of(rec)]})
+            return
+
+        cid = (qs.get("child") or [""])[0]
+        if not cid:
+            ch = children_of(rec)
+            cid = str(ch[0].get("id")) if ch else ""
+        # 归属只认服务端这份 children：前端传别人的 child id 一律 404，不泄露存在与否
+        if not child_lookup(rec, cid):
+            self._json({"ok": False, "msg": "child not found"}, 404)
+            return
+
+        snap = _read_json(save_path(uname, cid))
         if not isinstance(snap, dict) or not isinstance(snap.get("data"), dict):
             self._json({"ok": True, "empty": True})
             return
@@ -298,7 +436,8 @@ class Handler(BaseHTTPRequestHandler):
         parsed = urlparse(self.path)
         path = parsed.path.rstrip("/") or "/"
 
-        if path not in ("/auth/register", "/auth/login", "/auth/logout", "/save"):
+        if path not in ("/auth/register", "/auth/login", "/auth/logout", "/save",
+                        "/children", "/children/delete"):
             self._json({"ok": False, "msg": "not found"}, 404)
             return
 
@@ -324,6 +463,10 @@ class Handler(BaseHTTPRequestHandler):
         elif path == "/auth/logout":
             drop_token(str(obj.get("token") or ""))
             self._json({"ok": True})
+        elif path == "/children":
+            self._children_create(obj)
+        elif path == "/children/delete":
+            self._children_delete(obj)
         else:
             self._save(obj)
 
@@ -350,6 +493,8 @@ class Handler(BaseHTTPRequestHandler):
             "salt": salt,
             "h": hash_pwd(digest, salt),
             "created": int(time.time()),
+            "v": ACCT_VERSION,
+            "children": [],
         }
         try:
             _write_json(user_path(uname), rec)
@@ -383,10 +528,94 @@ class Handler(BaseHTTPRequestHandler):
         note_ok(uname)
         self._json({"ok": True, "token": issue_token(uname), "user": rec.get("u") or uname})
 
+    def _children_create(self, obj):
+        uname = resolve_token(str(obj.get("token") or ""))
+        if not uname:
+            self._json({"ok": False, "msg": "unauthorized"}, 401)
+            return
+        name = str(obj.get("name") or "").strip()
+        if not CHILD_NAME_RE.match(name):
+            self._json({"ok": False, "msg": "昵称用 1-12 个字：中文、字母、数字、空格都行"}, 400)
+            return
+        rec = ensure_children(uname)
+        if not rec:
+            self._json({"ok": False, "msg": "账号不存在"}, 404)
+            return
+        ch = children_of(rec)
+        if len(ch) >= MAX_CHILDREN:
+            self._json({"ok": False, "msg": "一个账号最多 %d 个孩子" % MAX_CHILDREN}, 409)
+            return
+        for c in ch:
+            if str(c.get("name") or "") == name:
+                self._json({"ok": False, "msg": "已经有叫「%s」的孩子了，换个名字" % name}, 409)
+                return
+        item = {"id": new_child_id(rec), "name": name, "created": int(time.time()), "lastActive": 0}
+        ch.append(item)
+        rec["children"] = ch
+        try:
+            _write_json(user_path(uname), rec)
+        except OSError as e:
+            sys.stderr.write("add child failed: %s\n" % e)
+            self._json({"ok": False, "msg": "写入失败"}, 500)
+            return
+        self._json({"ok": True, "child": child_public(uname, item)})
+
+    def _children_delete(self, obj):
+        uname = resolve_token(str(obj.get("token") or ""))
+        if not uname:
+            self._json({"ok": False, "msg": "unauthorized"}, 401)
+            return
+        cid = str(obj.get("id") or "").strip()
+        typed = str(obj.get("name") or "").strip()
+        rec = ensure_children(uname)
+        if not rec:
+            self._json({"ok": False, "msg": "账号不存在"}, 404)
+            return
+        target = child_lookup(rec, cid) if CHILD_ID_RE.match(cid) else None
+        if not target:
+            self._json({"ok": False, "msg": "没有这个孩子"}, 404)
+            return
+        ch = children_of(rec)
+        if len(ch) <= 1:
+            # 删到空会让孩子端无孩子可选、也没法进游戏，留着最后一个
+            self._json({"ok": False, "msg": "至少保留一个孩子，不能删到空"}, 409)
+            return
+        # 软确认：要手打一遍昵称，防误点；不比对密码摘要，避免把家长密码在删除请求里再传一次
+        if typed != str(target.get("name") or ""):
+            self._json({"ok": False, "msg": "昵称对不上，删不了"}, 400)
+            return
+        rec["children"] = [c for c in ch if str(c.get("id")) != cid]
+        try:
+            _write_json(user_path(uname), rec)
+        except OSError as e:
+            sys.stderr.write("delete child failed: %s\n" % e)
+            self._json({"ok": False, "msg": "写入失败"}, 500)
+            return
+        # 存档不物理删除：改名留档，误删还能人工捞回来
+        p = save_path(uname, cid)
+        if os.path.exists(p):
+            try:
+                os.replace(p, p + ".deleted-%d" % int(time.time()))
+            except OSError as e:
+                sys.stderr.write("soft delete save failed: %s\n" % e)
+        self._json({"ok": True})
+
     def _save(self, obj):
         uname = resolve_token(str(obj.get("token") or ""))
         if not uname:
             self._json({"ok": False, "msg": "unauthorized"}, 401)
+            return
+        rec = ensure_children(uname)
+        if not rec:
+            self._json({"ok": False, "msg": "账号不存在"}, 404)
+            return
+        cid = str(obj.get("child") or "").strip()
+        if not cid:
+            ch = children_of(rec)
+            cid = str(ch[0].get("id")) if ch else ""
+        target = child_lookup(rec, cid) if CHILD_ID_RE.match(cid) else None
+        if not target:
+            self._json({"ok": False, "msg": "child not found"}, 404)
             return
         data = obj.get("data")
         at = obj.get("at")
@@ -399,11 +628,19 @@ class Handler(BaseHTTPRequestHandler):
             return
         payload = {"at": int(at), "data": data}
         try:
-            _write_json(save_path(uname), payload)
+            _write_json(save_path(uname, cid), payload)
         except OSError as e:
             sys.stderr.write("save write failed: %s\n" % e)
             self._json({"ok": False, "msg": "write failed"}, 500)
             return
+        # lastActive 给「谁最近在玩」用；前端 2.5 秒就推一次，别每次都重写账号文件
+        now = int(time.time())
+        if now - int(target.get("lastActive") or 0) > 300:
+            target["lastActive"] = now
+            try:
+                _write_json(user_path(uname), rec)
+            except OSError:
+                pass
         self._json({"ok": True, "at": int(at)})
 
 

@@ -1673,6 +1673,66 @@
   /* 时间到时背后不摆关卡界面：只留模糊底和卡片，避免孩子误以为还能继续答题 */
   .battle-layer.rest-only .battle-shell { visibility: hidden; }
 
+  /* ===== 选孩子（一个家长号管多个孩子）=====
+     卡片上的数字来自服务端 child_stats，只读不写；
+     删除按钮做成卡片右侧的窄条，避免孩子点着玩时误触「进游戏」以外的区域。 */
+  .child-card { max-width: 460px; }
+  .child-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+  .child-head b { font-size: 17px; font-weight: 800; color: var(--ink); }
+  .child-head small { display: block; margin-top: 3px; font: 600 12px var(--font); color: var(--ink-3); }
+  .child-logout {
+    min-height: 34px; padding: 0 12px; border: 1px solid var(--line); border-radius: 9px;
+    background: var(--surface); color: var(--ink-2); font: 700 12px var(--font); cursor: pointer;
+  }
+  .child-list { display: flex; flex-direction: column; gap: 10px; margin: 14px 0 12px; }
+  .child-empty {
+    margin: 0; padding: 18px 14px; border-radius: 12px; background: var(--surface-2);
+    color: var(--ink-2); font-size: 13px; text-align: center;
+  }
+  .child-item { display: flex; align-items: stretch; gap: 8px; }
+  .child-go {
+    flex: 1 1 auto; min-width: 0; min-height: 62px; display: flex; flex-direction: column;
+    justify-content: center; gap: 4px; padding: 10px 14px; border: 1px solid var(--line);
+    border-radius: 14px; background: var(--surface-2); text-align: left; cursor: pointer;
+  }
+  .child-go b { font-size: 16px; font-weight: 800; color: var(--ink); }
+  .child-go small {
+    /* 允许折行：四个数字挤一行时会被省略号切掉「第 4 关 · 今天 8 分钟」 */
+    font: 600 12px var(--font); color: var(--ink-2); line-height: 1.45;
+    white-space: normal; word-break: break-word;
+  }
+  .child-go:hover { border-color: var(--brand); background: var(--brand-soft); }
+  .child-del {
+    flex: 0 0 44px; border: 1px solid var(--line); border-radius: 14px;
+    background: var(--surface); color: var(--ink-3); font: 700 14px var(--font); cursor: pointer;
+  }
+  .child-del:hover { border-color: var(--coral); color: var(--coral); background: var(--coral-soft); }
+  .child-add { display: flex; gap: 8px; }
+  .child-add input {
+    flex: 1 1 auto; min-width: 0; min-height: 46px; padding: 8px 12px;
+    border: 1px solid var(--line); border-radius: 10px;
+    background: var(--surface-2); color: var(--ink); font: 600 14px var(--font);
+  }
+  .child-add input:focus { outline: none; border-color: var(--brand-deep); }
+  .child-add-btn {
+    flex: 0 0 88px; min-height: 46px; border: 0; border-radius: 10px;
+    background: var(--brand); color: #fff; font: 800 14px var(--font); cursor: pointer;
+  }
+  .child-add-btn:disabled { opacity: .6; cursor: default; }
+  .child-del-actions { display: flex; gap: 10px; margin-top: 14px; }
+  .child-del-actions button {
+    flex: 1 1 0; min-height: 44px; border: 1px solid var(--line); border-radius: 10px;
+    background: var(--surface); color: var(--ink-2); font: 700 13px var(--font); cursor: pointer;
+  }
+  .child-del-actions .child-del-ok { border-color: var(--coral); background: var(--coral); color: #fff; }
+  .child-del-actions .child-del-ok:disabled { opacity: .6; cursor: default; }
+  /* 家长页：当前孩子一行，切换入口只有一个（回到游戏页选孩子） */
+  .pp-childbar {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    margin-top: 10px; padding: 10px 12px; border-radius: 12px;
+    background: var(--surface-2); font: 700 13px var(--font); color: var(--ink-2);
+  }
+
 </style>
 </head>
 <body class="pp-body">
@@ -1909,9 +1969,13 @@
 
       <div class="parent-section">
         <h3>👤 账号</h3>
-        <p class="modal-tip">孩子的星星、精灵图鉴、阅读记录和错词都记在账号里。<b>换手机、换浏览器时，用同一个账号登录就接上了</b>，不用导出、粘贴。</p>
-        <div class="acct-badge">当前账号：<b id="acctName">未登录</b></div>
+        <p class="modal-tip">星星、精灵图鉴、阅读记录和错词都记在<b>这个孩子</b>的存档里。一个家长账号可以加多个孩子，各自独立、互不覆盖。</p>
+        <div class="acct-badge">家长账号：<b id="acctName">未登录</b></div>
         <div class="acct-badge" id="acctStatus">检测中…</div>
+        <div class="pp-childbar">
+          <span id="ppChildName">当前孩子：未选择</span>
+          <button class="tiny-btn" id="ppChildSwitch" type="button">切换孩子</button>
+        </div>
 
         <div class="pp-acct-login" id="ppAcctLogin" hidden>
           <div class="gate-field">
@@ -8374,6 +8438,8 @@ function itemByKey(key) {
 var ACCT_KEY = "wordHunter_acct_v1";
 var ACCT_BACKUP_KEY = "wordHunter_backup_v1";
 var ACCT_APPLIED_KEY = "wordHunter_acct_applied_v1"; // 一次会话只覆盖一次，兜底防刷新循环
+var ACCT_CHILD_KEY = "wordHunter_child_v1";          // 本机记住上次选的孩子 {id,name}
+var ACCT_MIGRATE_KEY = "wordHunter_kid_migrated_v1"; // 老存档已搬进某个孩子命名空间的标记
 var ACCT = {
   token: "", user: "", at: 0,
   lastOk: 0, lastErr: "",
@@ -8382,9 +8448,87 @@ var ACCT = {
   running: false,
   dirty: false,
   pending: false,
-  mode: "login"
+  mode: "login",
+  child: "",         // 当前孩子的 id（""=还没选）
+  children: [],      // 服务端返回的孩子列表
+  delTarget: null    // 待确认删除的孩子
 };
 var ACCT_TIMER = 0;
+
+/* ---------- 多孩子：存档命名空间 ----------
+ * 一个家长号管多个孩子，每个孩子一份独立存档。隔离靠键前缀 wh_<childId>_：
+ * 同一台平板上哥哥妹妹各一份，换人不会把星星算错。
+ *
+ * 前缀必须在任何 load() 之前套上（store.js 里那些键是全局变量，game.js 启动时才读），
+ * 所以这里文件一加载就按「上次选的孩子」设好，页面重载后第一次读盘就是对的。
+ * 换孩子一律整页 reload —— 内存里的 state 是上一个孩子的，热切换必串数据。
+ */
+function acctChildMem() {
+  try {
+    var o = JSON.parse(localStorage.getItem(ACCT_CHILD_KEY) || "null");
+    return o && o.id ? o : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+function acctChildMemSet(id, name) {
+  try {
+    if (id) localStorage.setItem(ACCT_CHILD_KEY, JSON.stringify({ id: id, name: name || "" }));
+    else localStorage.removeItem(ACCT_CHILD_KEY);
+  } catch (e) {/* 存不了就每次重新选，不影响玩 */}
+}
+
+function acctKeyPrefix(cid) {
+  return cid ? "wh_" + cid + "_" : "";
+}
+
+/* 把 store.js 里的存档键切到某个孩子的命名空间 */
+function acctApplyChildKeys(cid) {
+  ACCT.child = cid || "";
+  var p = acctKeyPrefix(cid);
+  STORAGE_KEY = p + "wordHunter_v1";
+  BOOK_KEY = p + "wordHunter_book_v1";
+  CAUGHT_KEY = p + "wordHunter_caught_v1";
+  WORDS_KEY = p + "wordHunter_words_v1";
+  REWARDS_KEY = p + "wordHunter_rewards_v1";
+  SCORE_KEY = p + "wordHunter_score_v1";
+  PARENT_KEY = p + "wordHunter_parent_v1";
+  PRICE_KEY = p + "wordHunter_price_v2";
+  PUSH_KEY = p + "wordHunter_push_v1";
+  SENTENCES_KEY = p + "wordHunter_sentences_v1";
+  MODE_KEY = p + "wordHunter_mode_v1";
+  TASK_KEY = p + "wordHunter_task_v1";
+}
+
+/* 老设备上还留着改造前不带前缀的存档：第一次选孩子时搬进去一次，别让孩子白玩。
+   只搬一次（ACCT_MIGRATE_KEY 打标记），否则第二个孩子会把同一份进度也认领走。 */
+function acctAdoptLegacy(cid) {
+  if (!cid) return;
+  try {
+    if (localStorage.getItem(ACCT_MIGRATE_KEY)) return;
+    var p = acctKeyPrefix(cid);
+    var moved = 0;
+    for (var i = 0; i < localStorage.length; i += 1) {
+      var k = localStorage.key(i);
+      if (!k || k.indexOf("wordHunter_") !== 0) continue;
+      if (k === ACCT_CHILD_KEY || k === ACCT_MIGRATE_KEY) continue;
+      if (localStorage.getItem(p + k) !== null) continue;
+      localStorage.setItem(p + k, localStorage.getItem(k));
+      moved += 1;
+    }
+    if (moved) localStorage.setItem(ACCT_MIGRATE_KEY, cid);
+  } catch (e) {/* 搬不动就算了，云端还有一份 */}
+}
+
+/* 文件加载即生效：必须在 game.js 的 load() 之前把键改好 */
+(function () {
+  var mem = acctChildMem();
+  if (mem && mem.id) {
+    acctApplyChildKeys(mem.id);
+    acctAdoptLegacy(mem.id);
+  }
+})();
 
 /* ---------- 存档键与工具 ---------- */
 
@@ -8612,12 +8756,9 @@ function acctSubmit() {
     // 登录基准取本机存档的修改时间：离线玩过几天也不会被账号里的旧进度盖掉
     ACCT.at = acctLocalSavedAt();
     acctSave();
-    ACCT.booted = true;
     acctSetBusy(false);
-    acctHideGate();
-    acctPaint();
-    toast(isReg ? "账号建好了，进度从这里开始记" : "欢迎回来，" + ACCT.user, "good");
-    acctPull();
+    toast(isReg ? "家长账号建好了，先加一个孩子" : "欢迎回来，" + ACCT.user, "good");
+    acctAfterAuth();
   }, function (txt, status) {
     acctSetBusy(false);
     acctGateMsg(acctWhy(txt, status === 429 ? "试得太频繁了，过一会儿再试" : "登录失败"), false);
@@ -8643,8 +8784,283 @@ function acctLogout() {
     } catch (e) {}
   }
   if (typeof lockParent === "function") lockParent();
+  // 换家长登录时不能沿用上一位家长记住的孩子，否则会往别人的存档里写
+  acctChildMemSet("", "");
+  acctApplyChildKeys("");
+  acctHideChildGate();
   acctShowGate("login");
   toast("已退出账号，进度留在账号里", "good");
+}
+
+/* ---------- 选孩子 ----------
+ * 认证通过 ≠ 可以玩：还要确认「以哪个孩子的身份玩」。没选孩子之前一直是 gated，
+ * 否则 game.js 的 load() 会去读一份还没确定归属的存档。 */
+
+function acctChildMsg(text, ok) {
+  var el = document.getElementById("childMsg");
+  if (!el) return;
+  el.textContent = text || "";
+  el.className = "acct-msg" + (ok ? " ok" : "");
+}
+
+function acctKidLine(st) {
+  if (!st || !st.savedAt) return "还没开始";
+  var parts = ["⭐ " + (st.stars || 0)];
+  if (st.streak > 0) parts.push("连续 " + st.streak + " 天");
+  parts.push("已学 " + (st.caught || 0) + " 词");
+  parts.push("第 " + (st.unlocked || 1) + " 关");
+  if (st.playedMin > 0) parts.push("今天 " + st.playedMin + " 分钟");
+  return parts.join(" · ");
+}
+
+function acctRenderChildren() {
+  var box = document.getElementById("childList");
+  if (!box) return;
+  var list = ACCT.children || [];
+  var hello = document.getElementById("childHello");
+  if (hello) hello.textContent = "家长账号 " + (ACCT.user || "");
+  var cnt = document.getElementById("childCount");
+  if (cnt) cnt.textContent = list.length + " 个孩子";
+  box.innerHTML = "";
+  if (!list.length) {
+    var empty = document.createElement("p");
+    empty.className = "child-empty";
+    empty.textContent = "还没有孩子，先在下面加一个吧。";
+    box.appendChild(empty);
+    return;
+  }
+  for (var i = 0; i < list.length; i += 1) {
+    (function (c) {
+      var card = document.createElement("div");
+      card.className = "child-item";
+      var go = document.createElement("button");
+      go.type = "button";
+      go.className = "child-go";
+      var nm = document.createElement("b");
+      nm.textContent = String(c.name || "");
+      var meta = document.createElement("small");
+      meta.textContent = acctKidLine(c.stats);
+      go.appendChild(nm);
+      go.appendChild(meta);
+      go.addEventListener("click", function () {
+        acctEnterChild(c);
+      });
+      var del = document.createElement("button");
+      del.type = "button";
+      del.className = "child-del";
+      del.title = "删除这个孩子";
+      del.setAttribute("aria-label", "删除 " + String(c.name || ""));
+      del.textContent = "✕";
+      del.addEventListener("click", function (e) {
+        if (e && e.stopPropagation) e.stopPropagation();
+        acctAskDelete(c);
+      });
+      card.appendChild(go);
+      card.appendChild(del);
+      box.appendChild(card);
+    })(list[i]);
+  }
+}
+
+function acctShowChildGate() {
+  var gate = document.getElementById("childGate");
+  if (!gate) return;
+  document.body.classList.add("gated");
+  var login = document.getElementById("acctGate");
+  if (login) login.hidden = true;
+  gate.hidden = false;
+  acctRenderChildren();
+  acctChildMsg("", true);
+  var inp = document.getElementById("childName");
+  if (inp) inp.value = "";
+}
+
+function acctHideChildGate() {
+  var gate = document.getElementById("childGate");
+  if (gate) gate.hidden = true;
+  var del = document.getElementById("childDel");
+  if (del) del.hidden = true;
+}
+
+/* 进入某个孩子。换人一律整页重载：state、词库、皮肤全在内存里，热切换必串数据。 */
+function acctEnterChild(c) {
+  var mem = acctChildMem();
+  if (mem && mem.id === c.id) {
+    acctHideChildGate();
+    ACCT.booted = true;
+    acctPull();
+    return;
+  }
+  acctChildMemSet(c.id, c.name);
+  acctApplyChildKeys(c.id);
+  acctAdoptLegacy(c.id);
+  try {
+    sessionStorage.removeItem(ACCT_APPLIED_KEY);
+  } catch (e) {}
+  location.reload();
+}
+
+function acctLoadChildren(cb) {
+  if (!ACCT.token) {
+    if (cb) cb();
+    return;
+  }
+  var url = acctUrl("children") + "?token=" + encodeURIComponent(ACCT.token) + "&t=" + Date.now();
+  acctXhr("GET", url, null, function (txt) {
+    var res = null;
+    try {
+      res = JSON.parse(txt);
+    } catch (e) {}
+    if (res && res.ok) ACCT.children = res.children || [];
+    acctRenderChildren();
+    if (cb) cb();
+  }, function () {
+    if (cb) cb();
+  });
+}
+
+function acctAddChild() {
+  var inp = document.getElementById("childName");
+  var name = inp ? String(inp.value).trim() : "";
+  if (!name) {
+    acctChildMsg("先给孩子起个名字", false);
+    return;
+  }
+  var btn = document.getElementById("childAddBtn");
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = "添加中…";
+  }
+  acctChildMsg("", true);
+  acctXhr("POST", acctUrl("children"), JSON.stringify({ token: ACCT.token, name: name }), function (txt) {
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = "添加";
+    }
+    var res = null;
+    try {
+      res = JSON.parse(txt);
+    } catch (e) {}
+    if (!res || res.ok === false) {
+      acctChildMsg((res && res.msg) || "添加失败", false);
+      return;
+    }
+    if (inp) inp.value = "";
+    acctChildMsg("加好了，点卡片就能进去玩", true);
+    acctLoadChildren();
+  }, function (txt) {
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = "添加";
+    }
+    acctChildMsg(acctWhy(txt, "网络不通"), false);
+  });
+}
+
+function acctAskDelete(c) {
+  ACCT.delTarget = c;
+  var box = document.getElementById("childDel");
+  var sub = document.getElementById("childDelSub");
+  if (sub) {
+    sub.textContent = "删掉「" + String(c.name || "") + "」后，这个孩子就不在列表里了。" +
+      "存档会保留 30 天，删错了还能找回。";
+  }
+  var inp = document.getElementById("childDelName");
+  if (inp) inp.value = "";
+  var msg = document.getElementById("childDelMsg");
+  if (msg) {
+    msg.textContent = "";
+    msg.className = "acct-msg";
+  }
+  var ok = document.getElementById("childDelOk");
+  if (ok) {
+    ok.disabled = false;
+    ok.textContent = "确认删除";
+  }
+  if (box) box.hidden = false;
+}
+
+function acctDoDelete() {
+  var c = ACCT.delTarget;
+  if (!c) return;
+  var inp = document.getElementById("childDelName");
+  var typed = inp ? String(inp.value).trim() : "";
+  var msg = document.getElementById("childDelMsg");
+  if (msg) {
+    msg.textContent = "";
+    msg.className = "acct-msg";
+  }
+  var ok = document.getElementById("childDelOk");
+  if (ok) {
+    ok.disabled = true;
+    ok.textContent = "删除中…";
+  }
+  acctXhr("POST", acctUrl("children/delete"),
+    JSON.stringify({ token: ACCT.token, id: c.id, name: typed }), function (txt) {
+      if (ok) {
+        ok.disabled = false;
+        ok.textContent = "确认删除";
+      }
+      var res = null;
+      try {
+        res = JSON.parse(txt);
+      } catch (e) {}
+      if (!res || res.ok === false) {
+        if (msg) {
+          msg.textContent = (res && res.msg) || "删除失败";
+          msg.className = "acct-msg";
+        }
+        return;
+      }
+      var mem = acctChildMem();
+      if (mem && mem.id === c.id) acctChildMemSet("", "");
+      var box = document.getElementById("childDel");
+      if (box) box.hidden = true;
+      ACCT.delTarget = null;
+      acctChildMsg("已删除「" + String(c.name || "") + "」", true);
+      acctLoadChildren();
+    }, function (txt) {
+      if (ok) {
+        ok.disabled = false;
+        ok.textContent = "确认删除";
+      }
+      if (msg) {
+        msg.textContent = acctWhy(txt, "网络不通");
+        msg.className = "acct-msg";
+      }
+    });
+}
+
+/* 认证成功后统一入口：拿到孩子列表 → 记住的那个还在就直接进，否则先选孩子。
+   /account 已经带回 children 时走 children 参数，省一次请求。 */
+function acctAfterAuth(children) {
+  acctHideGate();
+  acctPaint();
+  if (children) {
+    ACCT.children = children;
+    acctDecideChild();
+    return;
+  }
+  acctLoadChildren(acctDecideChild);
+}
+
+function acctDecideChild() {
+  var mem = acctChildMem();
+  var hit = null;
+  for (var i = 0; i < (ACCT.children || []).length; i += 1) {
+    if (mem && ACCT.children[i].id === mem.id) hit = ACCT.children[i];
+  }
+  if (!hit) {
+    /* 记住的孩子不在这个家长名下（换了家长号，或孩子被删了）：清掉，别用别人的命名空间 */
+    acctChildMemSet("", "");
+    acctApplyChildKeys("");
+    acctShowChildGate();
+    return;
+  }
+  acctApplyChildKeys(hit.id);
+  ACCT.booted = true;
+  acctHideChildGate();
+  acctPull();
 }
 
 /* ---------- 拉 / 推 ---------- */
@@ -8666,7 +9082,7 @@ function acctLocalSavedAt() {
    拿它跟本机比会永远判定「云端更新」→ 覆盖 + reload → 无限刷新直到被限流。 */
 function acctSnapSavedAt(res) {
   try {
-    var raw = res && res.data && res.data[STORAGE_KEY];
+    var raw = res && res.data && res.data["wordHunter_v1"];
     if (!raw) return 0;
     return Number(JSON.parse(raw).savedAt) || 0;
   } catch (e) {
@@ -8674,21 +9090,35 @@ function acctSnapSavedAt(res) {
   }
 }
 
+/* 收集当前孩子的存档。上传给服务端的是**去掉前缀**的原始键名，
+   这样同一个孩子的存档格式和改造前完全一样，服务端不需要理解前缀。 */
 function acctCollect() {
   var data = {};
+  var pre = acctKeyPrefix(ACCT.child);
   try {
     for (var i = 0; i < localStorage.length; i += 1) {
       var k = localStorage.key(i);
-      if (!k || k.indexOf("wordHunter_") !== 0) continue;
-      if (k === ACCT_BACKUP_KEY) continue;
-      data[k] = localStorage.getItem(k);
+      if (!k) continue;
+      if (k === ACCT_BACKUP_KEY || k === ACCT_CHILD_KEY || k === ACCT_MIGRATE_KEY) continue;
+      if (pre) {
+        if (k.indexOf(pre) !== 0) continue;
+        data[k.slice(pre.length)] = localStorage.getItem(k);
+      } else if (k.indexOf("wordHunter_") === 0) {
+        data[k] = localStorage.getItem(k);
+      }
     }
   } catch (e) {/* 读不到就当空 */}
   return data;
 }
 
+/* 有没有真进度：键名固定是 wordHunter_v1，前缀已在 acctCollect 里剥掉 */
+function acctHasProgress(data) {
+  return !!(data && data["wordHunter_v1"]);
+}
+
 function acctPull(cb) {
-  if (!ACCT.token) {
+  /* 没选孩子就别拉：服务端会退化成"第一个孩子"，把别人的存档搬进这台设备 */
+  if (!ACCT.token || !ACCT.child) {
     if (cb) cb();
     return;
   }
@@ -8701,7 +9131,8 @@ function acctPull(cb) {
     }
     if (cb) cb();
   }
-  var url = acctUrl("save") + "?token=" + encodeURIComponent(ACCT.token) + "&t=" + Date.now();
+  var url = acctUrl("save") + "?token=" + encodeURIComponent(ACCT.token) +
+    "&child=" + encodeURIComponent(ACCT.child) + "&t=" + Date.now();
   acctXhr("GET", url, null, function (txt) {
     var res = null;
     try {
@@ -8765,12 +9196,13 @@ function acctApply(res) {
   // 覆盖前把本机这份留个底，万一账号里是旧的还能捞回来
   try {
     var backup = acctCollect();
-    if (backup[STORAGE_KEY]) localStorage.setItem(ACCT_BACKUP_KEY, JSON.stringify(backup));
+    if (acctHasProgress(backup)) localStorage.setItem(ACCT_BACKUP_KEY, JSON.stringify(backup));
   } catch (e) {/* 留不了底也继续，别卡住登录 */}
   try {
+    var pre = acctKeyPrefix(ACCT.child);
     for (var k in res.data) {
       if (!Object.prototype.hasOwnProperty.call(res.data, k)) continue;
-      localStorage.setItem(k, res.data[k]);
+      localStorage.setItem(pre + k, res.data[k]);
     }
     ACCT.at = res.at || 0;
     ACCT.lastOk = Date.now();
@@ -8791,17 +9223,17 @@ function acctApply(res) {
 }
 
 function acctPush(manual) {
-  if (!ACCT.booted || !ACCT.token) return;
+  if (!ACCT.booted || !ACCT.token || !ACCT.child) return;
   if (ACCT.running) {
     ACCT.pending = true;
     return;
   }
   var data = acctCollect();
   // 一条进度都没有时不推：新设备刚登录就把账号里的存档抹成空
-  if (!data[STORAGE_KEY]) return;
+  if (!acctHasProgress(data)) return;
   ACCT.running = true;
   var at = Date.now();
-  var body = JSON.stringify({ token: ACCT.token, at: at, data: data });
+  var body = JSON.stringify({ token: ACCT.token, child: ACCT.child, at: at, data: data });
   function finish(ok, msg, status) {
     ACCT.running = false;
     if (ok) {
@@ -8846,12 +9278,12 @@ function acctTouch() {
 
 /* 关页面/切后台时把还没发出去的那次立刻送走（sendBeacon 能在卸载后继续） */
 function acctFlush() {
-  if (!ACCT_TIMER || !ACCT.token || !ACCT.booted) return;
+  if (!ACCT_TIMER || !ACCT.token || !ACCT.booted || !ACCT.child) return;
   clearTimeout(ACCT_TIMER);
   ACCT_TIMER = 0;
   var data = acctCollect();
-  if (!data[STORAGE_KEY]) return;
-  var body = JSON.stringify({ token: ACCT.token, at: Date.now(), data: data });
+  if (!acctHasProgress(data)) return;
+  var body = JSON.stringify({ token: ACCT.token, child: ACCT.child, at: Date.now(), data: data });
   try {
     if (navigator.sendBeacon) {
       var blob = new Blob([body], { type: "application/json" });
@@ -8892,12 +9324,41 @@ function acctBindGate() {
       }
     });
   }
+  /* 选孩子 / 加孩子 / 删孩子 的绑定也归账号模块，
+     和家长页拆出去时被连带删掉的那次教训：按钮上的事必须在同一个模块里绑。 */
+  var addBtn = document.getElementById("childAddBtn");
+  if (addBtn) addBtn.addEventListener("click", acctAddChild);
+  var nameInp = document.getElementById("childName");
+  if (nameInp) nameInp.addEventListener("keydown", function (e) {
+    if (e.key === "Enter" || e.keyCode === 13) {
+      e.preventDefault();
+      acctAddChild();
+    }
+  });
+  var delOk = document.getElementById("childDelOk");
+  if (delOk) delOk.addEventListener("click", acctDoDelete);
+  var delCancel = document.getElementById("childDelCancel");
+  if (delCancel) delCancel.addEventListener("click", function () {
+    var box = document.getElementById("childDel");
+    if (box) box.hidden = true;
+    ACCT.delTarget = null;
+  });
+  var delInp = document.getElementById("childDelName");
+  if (delInp) delInp.addEventListener("keydown", function (e) {
+    if (e.key === "Enter" || e.keyCode === 13) {
+      e.preventDefault();
+      acctDoDelete();
+    }
+  });
+  var logoutBtn = document.getElementById("childLogout");
+  if (logoutBtn) logoutBtn.addEventListener("click", acctLogout);
 }
 
 function acctShowGate(mode) {
   ACCT.mode = mode === "register" ? "register" : "login";
   var gate = document.getElementById("acctGate");
   if (!gate) return;
+  acctHideChildGate();
   gate.hidden = false;
   document.body.classList.add("gated");
   acctSyncGateUi();
@@ -8974,7 +9435,13 @@ function acctBoot() {
     return;
   }
   if (!ACCT.token) {
-    acctShowGate("login");
+    /* 第一次来这台设备：默认停在「注册家长账号」，别让家长先看到登录框发懵 */
+    var seen = false;
+    try {
+      seen = localStorage.getItem("wordHunter_seen_v1") === "1";
+      if (!seen) localStorage.setItem("wordHunter_seen_v1", "1");
+    } catch (e) {}
+    acctShowGate(seen ? "login" : "register");
     return;
   }
   acctXhr("GET", acctUrl("account") + "?token=" + encodeURIComponent(ACCT.token) + "&t=" + Date.now(), null, function (txt) {
@@ -8991,10 +9458,7 @@ function acctBoot() {
     }
     ACCT.user = res.user || ACCT.user;
     ACCT.at = acctLocalSavedAt();
-    ACCT.booted = true;
-    acctHideGate();
-    acctPaint();
-    acctPull();
+    acctAfterAuth(res.children || []);
   }, function (txt, status) {
     if (status === 401) {
       ACCT.token = "";
@@ -9379,6 +9843,15 @@ function syncDaily() {
     state.battleSessionStart = 0;
     state.battleSessionStages = 0;
   }
+}
+
+/* 家长页只显示「现在是哪个孩子」，切换动作交回游戏页的选孩子界面：
+   两处各维护一套存档键命名空间太容易错，切换只留一个入口。 */
+function ppPaintChild() {
+  var el = document.getElementById("ppChildName");
+  if (!el) return;
+  var mem = typeof acctChildMem === "function" ? acctChildMem() : null;
+  el.textContent = mem && mem.name ? "当前孩子：" + mem.name : "当前孩子：未选择";
 }
 
 /* ---------- 小工具 ---------- */
@@ -10296,6 +10769,7 @@ function showParentPanel() {
   fillScoreInputs();
   fillDailyInputs();
   fillTimeInputs();
+  ppPaintChild();
   renderTaskEditor();
   fillPushInputs();
   fillRecoveryBox();
@@ -10441,6 +10915,11 @@ document.getElementById("saveScoreBtn").addEventListener("click", saveScoreConfi
 document.getElementById("resetScoreBtn").addEventListener("click", resetScoreConfig);
 document.getElementById("saveDailyBtn").addEventListener("click", saveDailyConfig);
 document.getElementById("saveTimeBtn").addEventListener("click", saveTimeConfig);
+var ppChildSwitchBtn = document.getElementById("ppChildSwitch");
+if (ppChildSwitchBtn) ppChildSwitchBtn.addEventListener("click", function () {
+  if (typeof acctChildMemSet === "function") acctChildMemSet("", "");
+  location.href = "index.html";
+});
 document.getElementById("saveTaskBtn").addEventListener("click", saveTaskConfig);
 document.getElementById("clearTaskBtn").addEventListener("click", clearTaskConfig);
 document.getElementById("taskAllWords").addEventListener("click", function () {

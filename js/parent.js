@@ -214,6 +214,15 @@ function syncDaily() {
   }
 }
 
+/* 家长页只显示「现在是哪个孩子」，切换动作交回游戏页的选孩子界面：
+   两处各维护一套存档键命名空间太容易错，切换只留一个入口。 */
+function ppPaintChild() {
+  var el = document.getElementById("ppChildName");
+  if (!el) return;
+  var mem = typeof acctChildMem === "function" ? acctChildMem() : null;
+  el.textContent = mem && mem.name ? "当前孩子：" + mem.name : "当前孩子：未选择";
+}
+
 /* ---------- 小工具 ---------- */
 function esc(s) {
   return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
@@ -1129,6 +1138,7 @@ function showParentPanel() {
   fillScoreInputs();
   fillDailyInputs();
   fillTimeInputs();
+  ppPaintChild();
   renderTaskEditor();
   fillPushInputs();
   fillRecoveryBox();
@@ -1274,6 +1284,11 @@ document.getElementById("saveScoreBtn").addEventListener("click", saveScoreConfi
 document.getElementById("resetScoreBtn").addEventListener("click", resetScoreConfig);
 document.getElementById("saveDailyBtn").addEventListener("click", saveDailyConfig);
 document.getElementById("saveTimeBtn").addEventListener("click", saveTimeConfig);
+var ppChildSwitchBtn = document.getElementById("ppChildSwitch");
+if (ppChildSwitchBtn) ppChildSwitchBtn.addEventListener("click", function () {
+  if (typeof acctChildMemSet === "function") acctChildMemSet("", "");
+  location.href = "index.html";
+});
 document.getElementById("saveTaskBtn").addEventListener("click", saveTaskConfig);
 document.getElementById("clearTaskBtn").addEventListener("click", clearTaskConfig);
 document.getElementById("taskAllWords").addEventListener("click", function () {

@@ -242,9 +242,13 @@
 
       <div class="parent-section">
         <h3>👤 账号</h3>
-        <p class="modal-tip">孩子的星星、精灵图鉴、阅读记录和错词都记在账号里。<b>换手机、换浏览器时，用同一个账号登录就接上了</b>，不用导出、粘贴。</p>
-        <div class="acct-badge">当前账号：<b id="acctName">未登录</b></div>
+        <p class="modal-tip">星星、精灵图鉴、阅读记录和错词都记在<b>这个孩子</b>的存档里。一个家长账号可以加多个孩子，各自独立、互不覆盖。</p>
+        <div class="acct-badge">家长账号：<b id="acctName">未登录</b></div>
         <div class="acct-badge" id="acctStatus">检测中…</div>
+        <div class="pp-childbar">
+          <span id="ppChildName">当前孩子：未选择</span>
+          <button class="tiny-btn" id="ppChildSwitch" type="button">切换孩子</button>
+        </div>
 
         <div class="pp-acct-login" id="ppAcctLogin" hidden>
           <div class="gate-field">
