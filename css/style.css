@@ -1005,6 +1005,10 @@
     font: 800 13px var(--font); box-shadow: 0 3px 10px rgba(27,36,64,.12);
   }
   .fighter-name span { color: var(--ink-2); font-family: var(--font-num); }
+  /* 皮肤免伤角标：有盾时挂在血量右侧，破了就消失，孩子一眼知道还剩没剩 */
+  .fighter-name .fighter-shield {
+    color: var(--gold-deep); font-family: var(--font); font-size: 13px; line-height: 1;
+  }
   .hp-track {
     width: 110px; height: 9px; margin: 0 auto 8px; overflow: hidden;
     border-radius: 999px; background: rgba(27,36,64,.16); border: 1px solid rgba(255,255,255,.65);
@@ -1456,6 +1460,11 @@
   .skin-meta { margin-top: 8px; }
   .skin-meta b { display: block; font-size: 15px; font-weight: 800; }
   .skin-meta span { display: block; margin-top: 2px; font-size: 13px; font-weight: 600; color: var(--ink-2); }
+  /* 容错角标：只有带免伤的皮肤才有，是「贵的那套强在哪」的唯一视觉线索 */
+  .skin-shield {
+    display: inline-block; margin-top: 6px; padding: 3px 9px; border-radius: 999px;
+    background: var(--gold-soft); color: var(--gold-deep); font: 700 13px var(--font);
+  }
   .skin-actions { display: flex; gap: 6px; margin-top: 8px; }
   .skin-btn {
     flex: 1 1 0; min-height: 42px; padding: 0 8px;

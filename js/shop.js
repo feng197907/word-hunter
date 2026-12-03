@@ -1,30 +1,46 @@
 /* 换装小屋：星星的两条出口之一（另一条是家长配的现实奖励）。
  *
  * 红线，动这个文件之前先读一遍：
- *   1. 皮肤只换外观，不加血、不加伤、不加星。任何数值加成都会把 battle.js 里
- *      BATTLE_TUNING 的难度曲线与发星阀门整个作废。
+ *   1. 皮肤可以给「容错」，但绝不能给「伤害」或「题量」。
+ *      shield = 1 表示每关一次免伤（答错不掉心），它只动 battle.js 的掉心分支，
+ *      不碰 need / questions / enemyMax —— 「need = 这一关练几个词」的契约必须保住。
+ *      反例：加攻击力会让 ceil(need/hitCost) 的血量折半，练词量跟着腰斩，
+ *      这是 2026-12-03 算过的结论，别再走一次。
  *   2. 皮肤不进兑换记录（redeems）——那是家长要兑现的现实奖励流水，不能混虚拟资产。
  *   3. 提示券只免掉「提示扣星 + 断连击」，不给答案、不改题目难度。
  *
+ * 容错只有 0 和 1 两档，做不出梯度：
+ *   主线最多只能答错 questions-need = 3 题，所以「免伤 1 次」已经等于
+ *   「本关不会因为心数提前判死」（第 4 次失误需要的题目根本不存在）。
+ *   想再往上加只能加题量预算，那会稀释练习密度，得不偿失。
+ *
  * 定价按 store.js 的口径（默认目标 12 词 ≈ 50 星/天，战斗上限 60 星/天）算：
  * 入门 120 ≈ 2 天（首购必须 2 天内可达，否则孩子不知道这机制存在），
- * 常规 260 ≈ 4 天，精品 480 ≈ 8 天。上线后按孩子实际速度再调。 */
+ * 常规 260 ≈ 4 天，精品 480 ≈ 8 天。上线后按孩子实际速度再调。
+ * 免伤从 260 档开始给：120 是纯外观的入门档，260 才是第一个「变强」目标，
+ * 这样价格阶梯和强度阶梯是对齐的。 */
 var SKIN_LIST = [{
-  id: "fox", name: "狐狸猎手", icon: "🦊", price: 0,
+  id: "fox", name: "狐狸猎手", icon: "🦊", price: 0, shield: 0,
   tag: "初始伙伴 · 弓箭", note: "默认皮肤，人人都有"
 }, {
-  id: "rabbit", name: "兔子法师", icon: "🐰", price: 120,
+  id: "rabbit", name: "兔子法师", icon: "🐰", price: 120, shield: 0,
   tag: "入门 · 星辉法杖", note: "长耳朵，甩起来会晃"
 }, {
-  id: "panda", name: "熊猫武士", icon: "🐼", price: 260,
+  id: "panda", name: "熊猫武士", icon: "🐼", price: 260, shield: 1,
   tag: "常规 · 长剑", note: "红甲头巾，砍起来最带劲"
 }, {
-  id: "slimeknight", name: "史莱姆骑士", icon: "🟢", price: 260,
+  id: "slimeknight", name: "史莱姆骑士", icon: "🟢", price: 260, shield: 1,
   tag: "常规 · 怪物同款", note: "打不过就加入，戴上头盔当主角"
 }, {
-  id: "owlmage", name: "猫头鹰法师", icon: "🦉", price: 480,
+  id: "owlmage", name: "猫头鹰法师", icon: "🦉", price: 480, shield: 1,
   tag: "精品 · 星尘法术", note: "夜行法师，法杖会亮"
 }];
+
+/* 当前穿着的皮肤给几次免伤；认不出的 id 一律按 0 处理，永远不抛错 */
+function shopShield(id) {
+  var s = shopFind(id);
+  return s && s.shield ? s.shield : 0;
+}
 
 var SHOP_ITEMS = [{
   id: "hint", name: "提示券", icon: "💡", price: 30,
@@ -108,7 +124,8 @@ function shopRender() {
   for (var j = 0; j < SKIN_LIST.length; j += 1) {
     grid.appendChild(shopSkinCard(SKIN_LIST[j]));
   }
-  shopEl("skinNote").textContent = "皮肤只换外观，不影响血量、伤害和星星。买下就是永久的，换设备登录同一个账号也在。";
+  shopEl("skinNote").textContent = "皮肤不影响伤害、题量和星星。260⭐ 以上的皮肤带「🛡️ 免伤」：每关第一次答错不掉心。" +
+    "买下就是永久的，换设备登录同一个账号也在。";
 }
 
 /* 顶部大图：点哪张卡就放大哪一套，相当于「试穿预览」 */
@@ -117,7 +134,8 @@ function shopSyncHeroPane() {
   var s = shopFind(id);
   shopEl("skinHeroArt").innerHTML = typeof BATTLE_ART !== "undefined" ? BATTLE_ART.heroSvg(id) : "";
   shopEl("skinHeroName").textContent = s.name;
-  shopEl("skinHeroTag").textContent = s.tag + " · " + s.note;
+  shopEl("skinHeroTag").textContent = s.tag + " · " + s.note +
+    (s.shield ? " · 🛡️ 每关免伤 " + s.shield + " 次" : "");
   var owned = shopOwned(id);
   var badge = shopEl("skinHeroBadge");
   badge.textContent = id === shopEquipped() ? "✓ 使用中" : owned ? "已拥有" : "还没拥有";
@@ -141,6 +159,14 @@ function shopSkinCard(s) {
   meta.className = "skin-meta";
   meta.innerHTML = "<b>" + esc(s.name) + "</b><span>" + esc(s.tag) + "</span>";
   card.appendChild(meta);
+
+  /* 容错角标：只在有免伤时出现，让孩子一眼看出贵的那套强在哪 */
+  if (s.shield) {
+    var shieldTag = document.createElement("div");
+    shieldTag.className = "skin-shield";
+    shieldTag.textContent = "🛡️ 每关免伤 " + s.shield + " 次";
+    card.appendChild(shieldTag);
+  }
 
   var row = document.createElement("div");
   row.className = "skin-actions";

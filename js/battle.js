@@ -53,6 +53,9 @@ var BATTLE = {
   options: [],
   heroHp: 3,
   heroMax: 3,
+  /* shield = 本关还剩几次免伤；petShield = 进关时皮肤给的初始值，用于说明文案 */
+  shield: 0,
+  petShield: 0,
   enemyHp: 4,
   enemyMax: 4,
   hitCost: 1,
@@ -381,6 +384,11 @@ function battleStart() {
   BATTLE.pendingBest = 0;
   BATTLE.heroMax = tough ? BATTLE_TUNING.heroMaxLate : BATTLE_TUNING.heroMaxEarly;
   BATTLE.heroHp = BATTLE.heroMax;
+  /* 皮肤容错：260⭐ 以上的皮肤每关给 1 次免伤（答错不掉心）。
+   * 只改掉心分支，不碰 need / questions / enemyMax —— 练词量完全不变。
+   * shop.js 不存在时（老产物）退化为 0，不抛错。 */
+  BATTLE.petShield = typeof shopShield === "function" ? shopShield(state.skinUse || "fox") : 0;
+  BATTLE.shield = BATTLE.petShield;
   BATTLE.revenge = [];
   BATTLE.revengeMisses = {};
   BATTLE.stageConf = conf;
@@ -405,7 +413,8 @@ function battleStart() {
   battleSetScene(conf);
   battleRenderArt(typeof BATTLE_ART !== "undefined" ? BATTLE_ART.enemyKey(BATTLE.stage) : "slime");
   battleEl("battleStageTitle").textContent = "第 " + BATTLE.stage + " 关 · " + conf.name;
-  battleEl("battleStageSub").textContent = "「" + conf.skill + "」" + conf.tip + " · 本关 " + conf.need + " 词 · " + BATTLE.heroMax + " 颗心";
+  battleEl("battleStageSub").textContent = "「" + conf.skill + "」" + conf.tip + " · 本关 " + conf.need +
+    " 词 · " + BATTLE.heroMax + " 颗心" + (BATTLE.petShield ? " + 🛡️ 免伤 " + BATTLE.petShield + " 次" : "");
   battleEl("enemyName").textContent = BATTLE.enemyName;
   battleRenderStagePicker();
   battleRenderHud();
@@ -529,6 +538,13 @@ function battleMakeOptions(word) {
 }
 function battleRenderHud() {
   battleEl("heroHpText").textContent = BATTLE.heroHp + "/" + BATTLE.heroMax;
+  /* 盾要一直看得见，否则孩子不知道买来的东西还在不在 */
+  var shieldEl = battleEl("heroShield");
+  if (shieldEl) {
+    shieldEl.hidden = !BATTLE.shield;
+    shieldEl.textContent = "🛡️" + (BATTLE.shield > 1 ? "×" + BATTLE.shield : "");
+    shieldEl.title = "皮肤免伤：还能挡 " + BATTLE.shield + " 次，答错一次不掉心";
+  }
   battleEl("enemyHpText").textContent = BATTLE.enemyHp + "/" + BATTLE.enemyMax;
   battleEl("heroHpFill").style.width = Math.max(0, BATTLE.heroHp / BATTLE.heroMax * 100) + "%";
   battleEl("enemyHpFill").style.width = Math.max(0, BATTLE.enemyHp / BATTLE.enemyMax * 100) + "%";
@@ -744,13 +760,23 @@ function battleAnswer(value, isSpellQuestion) {
     BATTLE.combo = 0;
     BATTLE.charge = 0;
     BATTLE.wrong += 1;
-    BATTLE.heroHp = Math.max(0, BATTLE.heroHp - 1);
+    /* 皮肤免伤：有盾先破盾。盾只挡「掉心」，错词照记、照进复仇轮、照扣星，
+     * 所以它降低的是中途阵亡、不是练习强度。 */
+    var shielded = false;
+    if (BATTLE.shield > 0) {
+      BATTLE.shield -= 1;
+      shielded = true;
+    } else {
+      BATTLE.heroHp = Math.max(0, BATTLE.heroHp - 1);
+    }
     var lost = battleMarkWrong();
-    battleAnimate("enemy", "attack", "-1 ❤️");
+    battleAnimate("enemy", "attack", shielded ? "🛡️ 挡住了" : "-1 ❤️");
     feedback.textContent = isSpellQuestion
       ? "正确拼写是 " + BATTLE.current.en + "（" + BATTLE.current.zh + "）。" + (BATTLE.wave === "main" ? "这个词进入复仇轮！" : "再记一次。") + (lost ? " -" + lost + "⭐" : "")
       : "正确答案是 " + BATTLE.current.en + " = " + BATTLE.current.zh + "。" + (BATTLE.wave === "main" ? "这个词进入复仇轮！" : "再记一次，下次一定能认出来。") + (lost ? " -" + lost + "⭐" : "");
     feedback.className = "battle-feedback bad";
+    /* 免伤要把「这次没掉心」讲出来，否则孩子以为盾是隐形的、白买了 */
+    if (shielded) feedback.textContent += " 🛡️ 挡下了这次掉心！";
     sfx("no");
     if (BATTLE.wave === "main") {
       BATTLE.qIndex += 1;
@@ -829,7 +855,7 @@ function battleFinish(win) {
     battleRenderStagePicker();
   }
   var pct = Math.round(BATTLE_TUNING.failPayout * 100);
-  battleEl("battleResultEmoji").textContent = win ? "🏆" : "🛡️";
+  battleEl("battleResultEmoji").textContent = win ? "🏆" : "🛡️️";
   battleEl("battleResultTitle").textContent = win ? "关卡完成！" : "先撤回营地";
   /* 长关（Boss 18 词）一局就能吃满当日额度，暂存会明显大于实发；把差额说清楚，别让孩子以为星星丢了 */
   var wasted = Math.max(0, BATTLE.pending - payout);
