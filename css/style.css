@@ -1,28 +1,28 @@
   :root {
-    /* 战术暗色配色（2026-12-03 第三版 · 三角洲 / 和平精英向）：
-       孩子现在迷的是对战射击游戏，糖果暖紫这套对他们来说太「乖」了。
-       底色换成炭黑带一点墨绿，卡片是稍亮的军械灰绿，靠明度差分层；
-       文字走冷白三级；主强调是军用橙 #FF7A1A（和平精英招牌色），
-       数据和 HUD 用荧光黄绿 #C4F000，语义色保留橙绿红但压成暗场里能看的亮度。
-
-       关键：大量组件用 --*-soft 当「浅色背景块」。深色底下这些必须重新定义成
-       暗色调（低明度、带一点该语义色的染色），否则会一片惨白刺眼。
-       同时新增 --hud 系列，给描边网格、角标、荧光数据专用。 */
-    --bg:#0E1210; --surface:#191F1A; --surface-2:#212921; --surface-3:#2A332A;
-    --ink:#EAF0E6; --ink-2:#A9B4A4; --ink-3:#74806F; --line:#313C31;
-    --brand:#FF7A1A; --brand-deep:#FF9A4D; --brand-soft:#3A2415;
-    --gold:#FFB020; --gold-soft:#3A2C10; --gold-deep:#FFCE6B;
-    --cyan:#2CB9FF; --cyan-soft:#122C3A; --cyan-deep:#7FD6FF;
-    --mint:#3AD97F; --mint-deep:#7CF0AE; --mint-soft:#12331F;
-    --coral:#FF5C4D; --coral-soft:#3A1A16; --coral-deep:#FF9488;
-    --pink:#FF7EB6; --pink-soft:#3A1C2C; --pink-deep:#FFA8CE;
-    /* HUD 专用：荧光黄绿做数据高亮，军械描边做网格与角标 */
-    --hud:#C4F000; --hud-soft:rgba(196,240,0,.14); --hud-line:rgba(196,240,0,.30);
-    --frame:#3D4A3C; --frame-hi:rgba(255,122,26,.5);
+    /* 明亮战术风配色（2026-12-03 第四版 · 护眼提亮）：
+       第三版把底压到近黑，孩子盯久了累眼。这一版保留战术风的色相语言
+       （军橙 #FF7A1A / 荧光黄绿 / 网格 HUD），但把明度整体抬上来：
+       底色用柔和米灰绿 #F2F5EE（不用纯白，减少反光刺眼），
+       文字反转成深墨绿 #1E2A20（比纯黑柔和，对比度仍 >12:1），
+       大面积护眼，强调色只做小面积点缀。
+       注意：*-soft 在浅底上是「浅色背景块」，*-deep 恢复成「深字色」
+       —— 与第三版暗色语义相反，末尾第四版覆盖层会同步收拾写死的暗色。 */
+    --bg:#F2F5EE; --surface:#FFFFFF; --surface-2:#F0F4ED; --surface-3:#E3EADF;
+    --ink:#1E2A20; --ink-2:#4C5A4E; --ink-3:#5A665C; --line:#D8E1D4;
+    --brand:#E8630A; --brand-deep:#B94C05; --brand-soft:#FFF0E3;
+    --gold:#8A5A00; --gold-soft:#FFF5DA; --gold-deep:#6B4500;
+    --cyan:#0C6492; --cyan-soft:#E3F3FB; --cyan-deep:#08496E;
+    --mint:#0E7A42; --mint-deep:#0A5C30; --mint-soft:#E3F6EA;
+    --coral:#C2352B; --coral-soft:#FDE9E6; --coral-deep:#9E2820;
+    --pink:#C13F7D; --pink-soft:#FCE9F1; --pink-deep:#9A2E60;
+    /* HUD：浅底上纯荧光黄绿会糊，压成橄榄绿做文字/描边；
+       原荧光色只留作小面积发光点缀（血条、角标），不铺大面积 */
+    --hud:#547300; --hud-soft:rgba(94,130,0,.12); --hud-line:rgba(94,130,0,.32);
+    --frame:#D8E1D4; --frame-hi:rgba(232,99,10,.55);
     /* 旧变量别名：保持原有选择器自动继承新配色 */
     --paper:var(--surface); --grass:var(--mint-deep); --grass-deep:var(--mint-deep);
     --sky:var(--cyan); --danger:var(--coral); --ink-soft:var(--ink-2);
-    --shadow:0 2px 6px rgba(0,0,0,.5), 0 14px 40px rgba(0,0,0,.45);
+    --shadow:0 2px 6px rgba(30,42,32,.10), 0 14px 40px rgba(30,42,32,.10);
     --ease-pop:cubic-bezier(.34,1.56,.64,1); --ease-out:cubic-bezier(.2,.9,.3,1);
     --font:"SF Pro Display",-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;
     /* ui-rounded 是通用字族关键字，Windows 上没有对应字体时会回落到默认衬线体，
@@ -47,14 +47,13 @@
     /* 去掉双击缩放和 300ms 点击延迟；pan / 双指缩放仍可用 */
     touch-action: manipulation;
     background-color: var(--bg);
-    /* 战术底：炭黑带墨绿，叠两层很淡的东西 ——
+    /* 明亮战术底：米灰绿 + 两层很淡的东西 ——
        一层 34px 的细网格（HUD/战术地图的视觉语言），一层顶部的军橙微光。
-       网格压在 3% 透明度，只在暗处隐约可见；孩子看到的是「这像游戏界面」，
-       而不是一张方格纸。fixed 让它不跟着滚动跑 */
+       网格压在 5% 透明度，浅底上隐约可见不抢内容；fixed 让它不跟着滚动跑 */
     background-image:
-      radial-gradient(90vw 46vh at 50% -8%, rgba(255,122,26,.16), transparent 68%),
-      linear-gradient(rgba(196,240,0,.035) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(196,240,0,.035) 1px, transparent 1px);
+      radial-gradient(90vw 46vh at 50% -8%, rgba(232,99,10,.10), transparent 68%),
+      linear-gradient(rgba(94,130,0,.055) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(94,130,0,.055) 1px, transparent 1px);
     background-size: auto, 34px 34px, 34px 34px;
     background-attachment: fixed;
     background-repeat: no-repeat, repeat, repeat;
@@ -2958,3 +2957,194 @@
   .task-legend i { display: inline-block; width: 12px; height: 12px; border-radius: 4px; font-style: normal; }
   .task-legend i.lg-on { background: var(--brand-soft); border: 1px solid var(--brand); }
   .task-legend i.lg-done { background: var(--mint); border: 1px solid var(--mint); }
+
+  /* ===== 第四版：明亮战术风覆盖层（2026-12-03）=====
+     令牌已整体提亮，本层专门把第三版暗色层里写死的暗色块翻回亮色。
+     原则：大面积浅底深字护眼；军橙/橄榄绿只做描边、角标、小面积强调。
+     放在文件最末尾，优先级最高，确保盖过第三版所有写死值。 */
+
+  /* --- 字母块：浅米底 + 军橙描边 + 深橄榄字（孩子点最多的东西，要护眼又要看清）--- */
+  .tile {
+    border: 1px solid var(--frame); border-radius: 12px;
+    background: linear-gradient(180deg, #FFFFFF, #F0F4ED);
+    color: var(--hud);
+    box-shadow: 0 3px 0 #D8E1D4, 0 6px 14px rgba(30,42,32,.10), inset 0 1px 0 #FFFFFF;
+    text-shadow: none;
+  }
+  .tile:hover:not(:disabled) {
+    transform: translateY(-2px); filter: none;
+    border-color: var(--brand);
+    background: linear-gradient(180deg, #FFF8F0, #FFF0E3);
+    box-shadow: 0 5px 0 #D8E1D4, 0 10px 20px rgba(232,99,10,.18), inset 0 1px 0 #FFFFFF;
+  }
+  .tile:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 #D8E1D4, 0 2px 6px rgba(30,42,32,.10); }
+  .tile:disabled { background: var(--surface-2); border-color: var(--line); color: var(--ink-3); box-shadow: none; text-shadow: none; }
+  .tile.hinted {
+    background: linear-gradient(180deg, #FF9A4D, #E8630A);
+    border-color: #C24A05; color: #1A0E04;
+    box-shadow: 0 3px 0 #B84E08, 0 0 0 4px rgba(232,99,10,.22);
+    text-shadow: none;
+  }
+
+  /* --- 空格：浅色凹槽 --- */
+  .slot {
+    border: 1.5px dashed var(--frame); border-radius: 12px;
+    background: #F0F4ED;
+    box-shadow: inset 0 2px 6px rgba(30,42,32,.06);
+  }
+  .slot.filled {
+    border: 1px solid var(--mint);
+    background: linear-gradient(180deg, #E3F6EA, #D2EEDC);
+    color: var(--mint-deep);
+    box-shadow: 0 0 0 2px rgba(29,165,91,.14), inset 0 1px 0 #FFFFFF;
+  }
+
+  /* --- 听一听按钮 hover --- */
+  .listen:hover { background: var(--cyan-soft); }
+
+  /* --- 图鉴卡槽 --- */
+  .card-slot { border: 1.5px dashed var(--frame); background: #F0F4ED; color: var(--ink-3); }
+  .card-slot.owned {
+    border: 1px solid rgba(232,99,10,.35);
+    background: linear-gradient(160deg, #FFFFFF, #F0F4ED); color: var(--ink);
+    box-shadow: 0 2px 8px rgba(30,42,32,.08);
+  }
+
+  /* --- 分段控件：浅槽 + 军橙滑块 --- */
+  .mode-bar .seg { background: #E3EADF; padding: 3px; border-radius: 14px; box-shadow: inset 0 1px 3px rgba(30,42,32,.06); }
+  .mode-bar .seg button { color: var(--ink-3); font-weight: 700; }
+  .mode-bar .seg button.active {
+    background: linear-gradient(180deg, #FF8A2A, #E8630A); color: #1A0E04; font-weight: 800;
+    box-shadow: 0 2px 8px rgba(232,99,10,.30), inset 0 1px 0 rgba(255,255,255,.35);
+  }
+
+  /* --- 状态胶囊：浅色玻璃 + 深语义字 --- */
+  .hud .pill {
+    background: rgba(255,255,255,.82);
+    border: 1px solid var(--frame);
+    box-shadow: inset 0 1px 0 #FFFFFF, 0 1px 3px rgba(30,42,32,.06);
+    color: var(--ink-2);
+  }
+  .hud .pill.star span { color: var(--gold); text-shadow: none; }
+  .hud .pill.combo.hot {
+    background: rgba(221,64,53,.12); border-color: rgba(221,64,53,.40); color: var(--coral-deep);
+    box-shadow: inset 0 1px 0 #FFFFFF;
+  }
+  .hud .pill.daily.done { background: var(--mint-deep); border-color: var(--mint-deep); color: #FFFFFF; }
+  .hud .pill.daily.done span { color: #FFFFFF; }
+
+  /* --- 卡片与面板：浅底 + 轻投影 --- */
+  .card, .fold-head {
+    background: var(--surface); border: 1px solid var(--frame);
+    box-shadow: 0 2px 6px rgba(30,42,32,.08), 0 14px 40px rgba(30,42,32,.08);
+  }
+  .more-layer { background: rgba(30,42,32,.38); }
+  .more-card {
+    background: var(--surface-2); border: 1px solid var(--frame);
+    box-shadow: 0 24px 70px rgba(30,42,32,.20);
+  }
+  .more-row:active { background: var(--surface-3); }
+
+  /* --- 主行动按钮：军橙实心底配深字（保留战术招牌色，阴影调浅适配亮底）--- */
+  button.primary, .btn-primary, .result-actions button.primary,
+  .daily-actions button.primary, .rd-done-actions button.primary {
+    background: linear-gradient(180deg, #FF8A2A, #E8630A);
+    border: none; color: #1A0E04;
+    box-shadow: 0 4px 14px rgba(232,99,10,.28), inset 0 1px 0 rgba(255,255,255,.35);
+  }
+  .modal-actions button.primary:hover { background: linear-gradient(180deg, #FF9A45, #FF7520); color: #1A0E04; }
+
+  /* --- 精灵底座：浅色舱体 + 军橙内光 --- */
+  .creature-face {
+    background: radial-gradient(circle at 32% 24%, #FFFFFF 0%, #F0F4ED 55%, #E3EADF 100%);
+    border: 1px solid rgba(232,99,10,.35);
+    box-shadow: 0 4px 16px rgba(30,42,32,.10), inset 0 0 0 3px rgba(232,99,10,.08);
+  }
+
+  /* --- 登录 / 选孩子闸门：浅色军械面板 --- */
+  .acct-gate { background: linear-gradient(160deg, #F2F5EE, #EAF0E6 45%, #F5EFE6); }
+  .acct-card {
+    background: var(--surface); border: 1px solid var(--frame);
+    box-shadow: 0 24px 70px rgba(30,42,32,.18), inset 0 1px 0 #FFFFFF;
+  }
+  .acct-tabs { background: #E3EADF; box-shadow: inset 0 1px 3px rgba(30,42,32,.06); }
+  .acct-tab.on {
+    background: linear-gradient(180deg, #FF8A2A, #E8630A); color: #1A0E04;
+    box-shadow: 0 2px 8px rgba(232,99,10,.30);
+  }
+  .acct-field input { border: 1px solid var(--frame); background: #FFFFFF; color: var(--ink); }
+  .acct-submit {
+    border: none; background: linear-gradient(180deg, #FF8A2A, #E8630A); color: #1A0E04;
+    box-shadow: 0 3px 0 #B84E08, inset 0 1px 0 rgba(255,255,255,.35);
+  }
+
+  /* --- 战斗场景：恢复原始明亮主题（盖掉第三版的压暗值）---
+     月夜 / Boss 本身是暗色关卡主题，保留其暗色以维持关卡区分度；
+     其余白天关卡全部回到明亮晴空草地，孩子盯久了不累眼。 */
+  .battle-field {
+    --sky-top: #DFF3FF; --sky-bottom: #EFF9FF; --hill-a: #A9D98E;
+    --hill-b: #8FCB78; --ground-a: #79B85E; --ground-b: #5E9B48;
+    --field-glow: rgba(255,255,255,.8);
+    border-bottom: 1px solid var(--frame);
+  }
+  .battle-field.theme-dew    { --sky-top:#DFF7FF; --sky-bottom:#F2FBFF; --hill-a:#A8DFD0; --hill-b:#87C9BC; --ground-a:#68BFAE; --ground-b:#4D9C8C; }
+  .battle-field.theme-mist   { --sky-top:#E9E8FF; --sky-bottom:#F6F5FF; --hill-a:#C7C6E9; --hill-b:#ABA9D8; --ground-a:#9D9ACA; --ground-b:#7E7BAD; }
+  .battle-field.theme-book   { --sky-top:#F6E8CE; --sky-bottom:#FFF7E8; --hill-a:#D8BF92; --hill-b:#C4A876; --ground-a:#B08D5C; --ground-b:#8D6C43; }
+  .battle-field.theme-wind   { --sky-top:#DDF5E8; --sky-bottom:#F0FBF3; --hill-a:#B8DF9C; --hill-b:#97CB7C; --ground-a:#82BC5E; --ground-b:#629A47; }
+  .battle-field.theme-candy  { --sky-top:#FFE8F3; --sky-bottom:#FFF5FA; --hill-a:#F3BED8; --hill-b:#E4A3C7; --ground-a:#D98FB9; --ground-b:#B86F9B; }
+  .battle-field.theme-revenge{ --sky-top:#FFE3D6; --sky-bottom:#FFF1E8; --hill-a:#F0B79C; --hill-b:#D99779; --ground-a:#C77E5F; --ground-b:#A26048; }
+  .fighter-name, .battle-field.theme-moon .fighter-name, .battle-field.theme-boss .fighter-name {
+    background: rgba(255,255,255,.88); color: var(--ink); border: 1px solid var(--frame);
+  }
+  .fighter-name span { color: var(--ink-2); }
+  .hp-track { background: rgba(255,255,255,.72); border: 1px solid var(--frame); box-shadow: inset 0 1px 3px rgba(30,42,32,.08); }
+  .hp-track i { background: linear-gradient(90deg, #2FBF6B, var(--mint)); box-shadow: 0 0 8px rgba(29,165,91,.35); }
+  .enemy-track i { background: linear-gradient(90deg, #E8453A, var(--coral)); box-shadow: 0 0 8px rgba(221,64,53,.35); }
+  .battle-spell-input { border: 1.5px solid var(--frame); background: #FFFFFF; color: var(--ink); }
+  .battle-spell-submit { border: none; background: linear-gradient(180deg, #FF8A2A, #E8630A); color: #1A0E04; }
+  .battle-result { background: rgba(30,42,32,.42); }
+  .result-card { background: var(--surface); border: 1px solid var(--frame); box-shadow: 0 24px 70px rgba(30,42,32,.20); }
+  .skin-go { background: linear-gradient(180deg, #FF8A2A, #E8630A); color: #1A0E04; }
+  .skin-go:hover { background: linear-gradient(180deg, #FF9A45, #FF7520); }
+
+  /* --- 战斗场景美术：去掉第三版的压暗滤镜，云/树/建筑恢复原亮度 --- */
+  .battle-scenery, .battle-sky, .battle-hill, .battle-ground { filter: none; }
+
+  /* --- 家长页：浅色玻璃顶栏 + 轻投影 --- */
+  .pp-top {
+    background: rgba(255,255,255,.88);
+    border-bottom: 1px solid var(--frame);
+  }
+  .pp-box {
+    border: 1px solid var(--frame); border-radius: 18px;
+    background-color: var(--surface);
+    background-image: linear-gradient(90deg, var(--brand), var(--hud) 60%, transparent);
+    box-shadow: 0 18px 44px rgba(30,42,32,.12);
+  }
+
+  /* --- 提示条 toast：浅色玻璃底 + 深字（第二版暗玻璃在亮底下会变黑块）--- */
+  .toast {
+    background: rgba(255,255,255,.96); color: var(--ink);
+    border: 1px solid var(--frame);
+    box-shadow: 0 12px 34px rgba(30,42,32,.18), inset 0 1px 0 #FFFFFF;
+  }
+  .toast.good { background: var(--mint-soft); color: var(--mint-deep); border-color: var(--mint); }
+  .toast.oops { background: var(--coral-soft); color: var(--coral-deep); border-color: var(--coral); }
+
+  /* --- 任务清单 ✓ 徽标：绿底配白字，亮底下对比才够 --- */
+  .task-chip .td, .task-sent .td { background: var(--mint-deep); color: #FFFFFF; }
+
+  /* --- 第四版补丁：所有 .primary 按钮统一军橙底深字，收口残留紫色渐变 ---
+     基础层 .modal-actions/.daily-actions/.gate 里有 #7B79E8 紫色渐变，
+     第四版主规则虽然覆盖了 button.primary，但更具体的父级选择器仍会盖回来。
+     这里用更长的选择器链 + 全部父级前缀，确保亮底下不再出现白字压紫底。 */
+  button.primary, button.primary:hover,
+  .gate-card button.primary, .lock-card button.primary, .pp-gate button.primary,
+  .modal-actions button.primary, .daily-actions button.primary,
+  .result-actions button.primary, .rd-done-actions button.primary,
+  .acct-card button.primary, .more-card button.primary, body button.primary {
+    background: linear-gradient(180deg, #FF8A2A, #E8630A) !important;
+    border-color: #C24A05 !important;
+    color: #1A0E04 !important;
+    box-shadow: 0 4px 14px rgba(232,99,10,.28), inset 0 1px 0 rgba(255,255,255,.35) !important;
+  }
