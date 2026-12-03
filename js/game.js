@@ -295,8 +295,17 @@ var SFX_TONES = {
   charge: { notes: [520],           type: "sine",     peak: 0.05, dur: 0.09, gap: 0 },
   /* 免伤：高频上扬三角波，金属盾「叮」 */
   guard:  { notes: [1320, 1760],    type: "triangle", peak: 0.09, dur: 0.16, gap: 0.05, up: 1.15 },
-  /* 被攻击：低频闷「咚」，不刺耳，和答错的 no 明显区分 */
-  hurt:   { notes: [220, 150],      type: "triangle", peak: 0.11, dur: 0.14, gap: 0.06, slide: 0.7 }
+  /* 被攻击：两层叠放。原来 220→154Hz / 150→105Hz 太低，笔记本和手机扬声器
+     放不出来，听起来就是「没声音」；而且和答错的 no（300→210Hz 三角波）
+     挤在同一频段，糊成一团。现在主体抬到 420→302Hz / 260→187Hz 仍保留
+     闷击感，再叠一记 880Hz 极短方波当撞击点，和 no 明确分开。
+     两层峰值都低于答题音 0.14，答对/答错的确认音依然最清楚。 */
+  hurt: {
+    layers: [
+      { notes: [420, 260], type: "triangle", peak: 0.10, dur: 0.13, gap: 0.05, slide: 0.72 },
+      { notes: [880],      type: "square",   peak: 0.035, dur: 0.045, gap: 0 }
+    ]
+  }
 };
 function loadSfx() {
   try {
@@ -325,30 +334,36 @@ function toggleSfx() {
 function sfx(kind) {
   if (SFX_MUTED) return;
   var tone = SFX_TONES[kind] || SFX_TONES.ok;
+  /* 单音色直接用自己；多图层（如 hurt 的闷击+撞击）逐层叠放。
+     原有 ok/no/combo/hit/charge/guard 都没有 layers，走 [tone]，行为完全不变。 */
+  var layers = tone.layers || [tone];
   try {
     var AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
     if (!SFX_CTX) SFX_CTX = new AC();
     if (SFX_CTX.state === "suspended" && SFX_CTX.resume) SFX_CTX.resume();
     var t0 = SFX_CTX.currentTime;
-    for (var i = 0; i < tone.notes.length; i += 1) {
-      var osc = SFX_CTX.createOscillator();
-      var g = SFX_CTX.createGain();
-      osc.type = tone.type;
-      osc.frequency.setValueAtTime(tone.notes[i], t0 + i * tone.gap);
-      /* 刀砍的「唰」/闷击的「咚」：频率在音的过程中滑下去 */
-      if (tone.slide) osc.frequency.exponentialRampToValueAtTime(
-        tone.notes[i] * tone.slide, t0 + i * tone.gap + tone.dur);
-      if (tone.up) osc.frequency.exponentialRampToValueAtTime(
-        tone.notes[i] * tone.up, t0 + i * tone.gap + tone.dur);
-      var at = t0 + i * tone.gap;
-      g.gain.setValueAtTime(0.0001, at);
-      g.gain.exponentialRampToValueAtTime(tone.peak, at + 0.012);
-      g.gain.exponentialRampToValueAtTime(0.0001, at + tone.dur);
-      osc.connect(g);
-      g.connect(SFX_CTX.destination);
-      osc.start(at);
-      osc.stop(at + tone.dur + 0.03);
+    for (var l = 0; l < layers.length; l += 1) {
+      var layer = layers[l];
+      for (var i = 0; i < layer.notes.length; i += 1) {
+        var osc = SFX_CTX.createOscillator();
+        var g = SFX_CTX.createGain();
+        osc.type = layer.type;
+        osc.frequency.setValueAtTime(layer.notes[i], t0 + i * layer.gap);
+        /* 刀砍的「唰」/闷击的「咚」：频率在音的过程中滑下去 */
+        if (layer.slide) osc.frequency.exponentialRampToValueAtTime(
+          layer.notes[i] * layer.slide, t0 + i * layer.gap + layer.dur);
+        if (layer.up) osc.frequency.exponentialRampToValueAtTime(
+          layer.notes[i] * layer.up, t0 + i * layer.gap + layer.dur);
+        var at = t0 + i * layer.gap;
+        g.gain.setValueAtTime(0.0001, at);
+        g.gain.exponentialRampToValueAtTime(layer.peak, at + 0.012);
+        g.gain.exponentialRampToValueAtTime(0.0001, at + layer.dur);
+        osc.connect(g);
+        g.connect(SFX_CTX.destination);
+        osc.start(at);
+        osc.stop(at + layer.dur + 0.03);
+      }
     }
   } catch (e) {}
 }
