@@ -369,6 +369,22 @@
   </div>
 </div>
 
+<!-- 改昵称：迁移出来的「默认孩子」需要能改成真名 -->
+<div class="acct-gate" id="childRename" hidden>
+  <div class="acct-card">
+    <h2>改个名字</h2>
+    <p class="acct-sub">改完不影响这个孩子的任何进度。</p>
+    <label class="acct-field"><span>新昵称</span>
+      <input id="childRenameName" type="text" maxlength="12" autocomplete="off" placeholder="1-12 个字">
+    </label>
+    <div class="child-del-actions">
+      <button id="childRenameCancel" type="button">取消</button>
+      <button class="child-rename-ok" id="childRenameOk" type="button">保存</button>
+    </div>
+    <div class="acct-msg" id="childRenameMsg"></div>
+  </div>
+</div>
+
 <!-- 删除确认：要手打一遍昵称才能删，防误点也防孩子顺手删掉兄弟姐妹 -->
 <div class="acct-gate" id="childDel" hidden>
   <div class="acct-card">

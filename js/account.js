@@ -27,7 +27,8 @@ var ACCT = {
   mode: "login",
   child: "",         // 当前孩子的 id（""=还没选）
   children: [],      // 服务端返回的孩子列表
-  delTarget: null    // 待确认删除的孩子
+  delTarget: null,   // 待确认删除的孩子
+  renameTarget: null // 待改名的孩子
 };
 var ACCT_TIMER = 0;
 
@@ -409,9 +410,13 @@ function acctRenderChildren() {
     (function (c) {
       var card = document.createElement("div");
       card.className = "child-item";
-      var go = document.createElement("button");
-      go.type = "button";
+      /* 卡片主体用 div 而不是 button：里面还要放「改名 / 删除」两个按钮，
+         button 里嵌 button 是非法结构，点了会连卡片一起触发，直接进游戏。 */
+      var go = document.createElement("div");
       go.className = "child-go";
+      go.setAttribute("role", "button");
+      go.setAttribute("tabindex", "0");
+      go.setAttribute("aria-label", "用 " + String(c.name || "") + " 进入游戏");
       var nm = document.createElement("b");
       nm.textContent = String(c.name || "");
       var meta = document.createElement("small");
@@ -421,18 +426,35 @@ function acctRenderChildren() {
       go.addEventListener("click", function () {
         acctEnterChild(c);
       });
+      go.addEventListener("keydown", function (e) {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          acctEnterChild(c);
+        }
+      });
+      var ops = document.createElement("div");
+      ops.className = "child-ops";
+      var rn = document.createElement("button");
+      rn.type = "button";
+      rn.className = "child-op";
+      rn.textContent = "改名";
+      rn.addEventListener("click", function (e) {
+        if (e && e.stopPropagation) e.stopPropagation();
+        acctAskRename(c);
+      });
       var del = document.createElement("button");
       del.type = "button";
-      del.className = "child-del";
-      del.title = "删除这个孩子";
+      del.className = "child-op danger";
+      del.textContent = "删除";
       del.setAttribute("aria-label", "删除 " + String(c.name || ""));
-      del.textContent = "✕";
       del.addEventListener("click", function (e) {
         if (e && e.stopPropagation) e.stopPropagation();
         acctAskDelete(c);
       });
+      ops.appendChild(rn);
+      ops.appendChild(del);
       card.appendChild(go);
-      card.appendChild(del);
+      card.appendChild(ops);
       box.appendChild(card);
     })(list[i]);
   }
@@ -456,6 +478,8 @@ function acctHideChildGate() {
   if (gate) gate.hidden = true;
   var del = document.getElementById("childDel");
   if (del) del.hidden = true;
+  var rn = document.getElementById("childRename");
+  if (rn) rn.hidden = true;
 }
 
 /* 进入某个孩子。换人一律整页重载：state、词库、皮肤全在内存里，热切换必串数据。 */
@@ -531,6 +555,75 @@ function acctAddChild() {
     }
     acctChildMsg(acctWhy(txt, "网络不通"), false);
   });
+}
+
+function acctAskRename(c) {
+  ACCT.renameTarget = c;
+  var box = document.getElementById("childRename");
+  var inp = document.getElementById("childRenameName");
+  if (inp) inp.value = String(c.name || "");
+  var msg = document.getElementById("childRenameMsg");
+  if (msg) {
+    msg.textContent = "";
+    msg.className = "acct-msg";
+  }
+  var ok = document.getElementById("childRenameOk");
+  if (ok) {
+    ok.disabled = false;
+    ok.textContent = "保存";
+  }
+  if (box) box.hidden = false;
+  if (inp) {
+    inp.focus();
+    try {
+      inp.setSelectionRange(0, String(inp.value).length);
+    } catch (e) {}
+  }
+}
+
+function acctDoRename() {
+  var c = ACCT.renameTarget;
+  if (!c) return;
+  var inp = document.getElementById("childRenameName");
+  var name = inp ? String(inp.value).trim() : "";
+  var msg = document.getElementById("childRenameMsg");
+  if (!name) {
+    if (msg) msg.textContent = "名字不能为空";
+    return;
+  }
+  var ok = document.getElementById("childRenameOk");
+  if (ok) {
+    ok.disabled = true;
+    ok.textContent = "保存中…";
+  }
+  acctXhr("POST", acctUrl("children/rename"),
+    JSON.stringify({ token: ACCT.token, id: c.id, name: name }), function (txt) {
+      if (ok) {
+        ok.disabled = false;
+        ok.textContent = "保存";
+      }
+      var res = null;
+      try {
+        res = JSON.parse(txt);
+      } catch (e) {}
+      if (!res || res.ok === false) {
+        if (msg) msg.textContent = (res && res.msg) || "改名失败";
+        return;
+      }
+      var mem = acctChildMem();
+      if (mem && mem.id === c.id) acctChildMemSet(c.id, name);
+      var box = document.getElementById("childRename");
+      if (box) box.hidden = true;
+      ACCT.renameTarget = null;
+      acctChildMsg("改名好了", true);
+      acctLoadChildren();
+    }, function (txt) {
+      if (ok) {
+        ok.disabled = false;
+        ok.textContent = "保存";
+      }
+      if (msg) msg.textContent = acctWhy(txt, "网络不通");
+    });
 }
 
 function acctAskDelete(c) {
@@ -918,6 +1011,21 @@ function acctBindGate() {
     var box = document.getElementById("childDel");
     if (box) box.hidden = true;
     ACCT.delTarget = null;
+  });
+  var renameOk = document.getElementById("childRenameOk");
+  if (renameOk) renameOk.addEventListener("click", acctDoRename);
+  var renameCancel = document.getElementById("childRenameCancel");
+  if (renameCancel) renameCancel.addEventListener("click", function () {
+    var box = document.getElementById("childRename");
+    if (box) box.hidden = true;
+    ACCT.renameTarget = null;
+  });
+  var renameInp = document.getElementById("childRenameName");
+  if (renameInp) renameInp.addEventListener("keydown", function (e) {
+    if (e.key === "Enter" || e.keyCode === 13) {
+      e.preventDefault();
+      acctDoRename();
+    }
   });
   var delInp = document.getElementById("childDelName");
   if (delInp) delInp.addEventListener("keydown", function (e) {

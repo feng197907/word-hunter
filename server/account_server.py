@@ -14,6 +14,7 @@ token 只存摘要；存档按 (家长, 孩子) 二元组各存一份，家长�
     GET  /account?token=..                        -> {"ok":true,"user":..}
     GET  /children?token=..                       -> {"ok":true,"children":[{id,name,stats}]}
     POST /children        {"token":..,"name":..}  -> {"ok":true,"child":{..}}
+    POST /children/rename {"token":..,"id":..,"name":..} -> {"ok":true,"child":{..}}
     POST /children/delete {"token":..,"id":..,"name":..} -> {"ok":true}   # 需输入昵称确认
     GET  /save?token=..&child=..                  -> {"ok":true,"at":..,"data":{..}} | {"ok":true,"empty":true}
     POST /save          {"token":..,"child":..,"at":..,"data":{..}} -> {"ok":true,"at":..}
@@ -437,7 +438,7 @@ class Handler(BaseHTTPRequestHandler):
         path = parsed.path.rstrip("/") or "/"
 
         if path not in ("/auth/register", "/auth/login", "/auth/logout", "/save",
-                        "/children", "/children/delete"):
+                        "/children", "/children/delete", "/children/rename"):
             self._json({"ok": False, "msg": "not found"}, 404)
             return
 
@@ -467,6 +468,8 @@ class Handler(BaseHTTPRequestHandler):
             self._children_create(obj)
         elif path == "/children/delete":
             self._children_delete(obj)
+        elif path == "/children/rename":
+            self._children_rename(obj)
         else:
             self._save(obj)
 
@@ -559,6 +562,37 @@ class Handler(BaseHTTPRequestHandler):
             self._json({"ok": False, "msg": "写入失败"}, 500)
             return
         self._json({"ok": True, "child": child_public(uname, item)})
+
+    def _children_rename(self, obj):
+        uname = resolve_token(str(obj.get("token") or ""))
+        if not uname:
+            self._json({"ok": False, "msg": "unauthorized"}, 401)
+            return
+        cid = str(obj.get("id") or "").strip()
+        name = str(obj.get("name") or "").strip()
+        if not CHILD_NAME_RE.match(name):
+            self._json({"ok": False, "msg": "昵称用 1-12 个字：中文、字母、数字、空格都行"}, 400)
+            return
+        rec = ensure_children(uname)
+        if not rec:
+            self._json({"ok": False, "msg": "账号不存在"}, 404)
+            return
+        target = child_lookup(rec, cid) if CHILD_ID_RE.match(cid) else None
+        if not target:
+            self._json({"ok": False, "msg": "没有这个孩子"}, 404)
+            return
+        for c in children_of(rec):
+            if c is not target and str(c.get("name") or "") == name:
+                self._json({"ok": False, "msg": "已经有叫「%s」的孩子了，换个名字" % name}, 409)
+                return
+        target["name"] = name
+        try:
+            _write_json(user_path(uname), rec)
+        except OSError as e:
+            sys.stderr.write("rename child failed: %s\n" % e)
+            self._json({"ok": False, "msg": "写入失败"}, 500)
+            return
+        self._json({"ok": True, "child": child_public(uname, target)})
 
     def _children_delete(self, obj):
         uname = resolve_token(str(obj.get("token") or ""))

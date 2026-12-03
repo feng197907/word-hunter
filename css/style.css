@@ -1693,11 +1693,15 @@
     white-space: normal; word-break: break-word;
   }
   .child-go:hover { border-color: var(--brand); background: var(--brand-soft); }
-  .child-del {
-    flex: 0 0 44px; border: 1px solid var(--line); border-radius: 14px;
-    background: var(--surface); color: var(--ink-3); font: 700 14px var(--font); cursor: pointer;
+  .child-go[role="button"] { cursor: pointer; }
+  .child-go:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+  .child-ops { flex: 0 0 56px; display: flex; flex-direction: column; gap: 6px; }
+  .child-op {
+    flex: 1 1 0; min-height: 28px; border: 1px solid var(--line); border-radius: 9px;
+    background: var(--surface); color: var(--ink-2); font: 700 12px var(--font); cursor: pointer;
   }
-  .child-del:hover { border-color: var(--coral); color: var(--coral); background: var(--coral-soft); }
+  .child-op:hover { border-color: var(--brand); color: var(--brand); background: var(--brand-soft); }
+  .child-op.danger:hover { border-color: var(--coral); color: var(--coral); background: var(--coral-soft); }
   .child-add { display: flex; gap: 8px; }
   .child-add input {
     flex: 1 1 auto; min-width: 0; min-height: 46px; padding: 8px 12px;
@@ -1716,6 +1720,7 @@
     background: var(--surface); color: var(--ink-2); font: 700 13px var(--font); cursor: pointer;
   }
   .child-del-actions .child-del-ok { border-color: var(--coral); background: var(--coral); color: #fff; }
+  .child-del-actions .child-rename-ok { border-color: var(--brand); background: var(--brand); color: #fff; }
   .child-del-actions .child-del-ok:disabled { opacity: .6; cursor: default; }
   /* 家长页：当前孩子一行，切换入口只有一个（回到游戏页选孩子） */
   .pp-childbar {

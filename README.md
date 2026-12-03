@@ -194,6 +194,7 @@ npm run build
 
 - `GET  /children?token=` → `{ok,children:[{id,name,created,lastActive,stats}]}`，`stats` 是星星、连续天数、已学词数、解锁关卡、今日已玩分钟，**只下发这几个数字，不下发整包存档**
 - `POST /children` `{token,name}` → 新增（最多 5 个，昵称 1-12 字，重名拒绝）
+- `POST /children/rename` `{token,id,name}` → 改名（老账号迁移出来的「默认孩子」就靠它改成真名，不影响进度）
 - `POST /children/delete` `{token,id,name}` → 删除，**`name` 必须与昵称完全一致**才执行
 - `GET  /save?token=&child=` / `POST /save {token,child,at,data}` → 按孩子读写
 
@@ -248,12 +249,13 @@ A 换孩子后星星串了＝前缀没套上或没 reload；B 切到第二个孩
 
 服务端在 `server/account_server.py`，纯标准库、不连数据库，一个家长账号两个文件：
 
-- 接口（nginx 把 `/word-hunter/api/` 反代到 `127.0.0.1:8791`）：`POST /auth/register`、`POST /auth/login`、`POST /auth/logout`、`GET /account?token=`、`GET /children?token=`、`POST /children`、`POST /children/delete`、`GET /save?token=&child=`、`POST /save`、`GET /health`
+- 接口（nginx 把 `/word-hunter/api/` 反代到 `127.0.0.1:8791`）：`POST /auth/register`、`POST /auth/login`、`POST /auth/logout`、`GET /account?token=`、`GET /children?token=`、`POST /children`、`POST /children/rename`、`POST /children/delete`、`GET /save?token=&child=`、`POST /save`、`GET /health`
 - 一份进度一个 JSON：`/var/lib/word-hunter-account/users/<摘要>.json`（盐+哈希+孩子列表）与 `saves/<摘要>-<孩子id>.json`（快照）；文件名取账号小写后的 sha256 前 32 位，不直接用账号名
 - 写入用临时文件 + `os.replace` 原子替换；单份快照上限 256KB（满进度约 40KB）
 - 限流：单 IP 每分钟 150 次，登录/注册单独收紧到 20 次；同一账号连续错 5 次锁 120 秒
 - systemd 单元 `word-hunter-account.service`，环境变量 `WH_ACCT_PORT` / `WH_ACCT_BIND` / `WH_ACCT_DIR`
 - **改完这个文件必须 `systemctl restart word-hunter-account`**，它不吃热重载；重启只是断开当前请求，已落盘的存档和 token 都在
+- **注意运行目录是 `/opt/word-hunter-account/account_server.py`，不是仓库里的那份**：拉完代码要 `install -m 644 /opt/word-hunter/server/account_server.py /opt/word-hunter-account/account_server.py` 再重启，否则服务还在跑旧代码（踩过：`git pull` 显示已更新，`/children` 却照样 404）
 
 ## 连续天数与音效
 
