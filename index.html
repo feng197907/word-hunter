@@ -37,18 +37,16 @@
   </div>
 
   <div class="card game-card" id="gameCard">
-    <div class="top-row">
-      <div class="prompt" id="prompt">第 1 关 · 拼出它的英文名字，收服这只小精灵</div>
-      <div class="mode-bar" id="modeBar">
-        <button data-mode="word" class="active">🔤 单词</button>
-        <button data-mode="listen">🎧 听写</button>
-        <button data-mode="sentence">✏️ 句子</button>
-        <button data-mode="mixed">🔀 混合</button>
-        <button data-mode="battle">⚔️ 战斗</button>
-        <button data-mode="shop">🎨 换装</button>
-        <button data-mode="reading">📖 阅读</button>
-      </div>
+    <div class="mode-bar" id="modeBar" role="tablist" aria-label="选择练习模式">
+      <button data-mode="word" class="active" role="tab">🔤 单词</button>
+      <button data-mode="listen" role="tab">🎧 听写</button>
+      <button data-mode="sentence" role="tab">✏️ 句子</button>
+      <button data-mode="mixed" role="tab">🔀 混合</button>
+      <button data-mode="battle" role="tab">⚔️ 战斗</button>
+      <button data-mode="shop" role="tab">🎨 换装</button>
+      <button data-mode="reading" role="tab">📖 阅读</button>
     </div>
+    <div class="prompt" id="prompt">第 1 关 · 拼出它的英文名字，收服这只小精灵</div>
     <div class="creature" id="creatureRow">
       <div class="creature-face" id="creatureFace">🍎</div>
       <div class="word-info">
@@ -99,15 +97,33 @@
     </div>
   </div>
 
-  <div class="section-title">📒 我的精灵图鉴 <small id="albumCount">已收服 0 / 24</small></div>
-  <div class="album" id="album"></div>
+  <button type="button" class="fold-head" id="foldAlbumHead" data-fold="albumFold" aria-expanded="false" aria-controls="albumFold">
+    <span class="fold-title">📒 我的精灵图鉴</span>
+    <small id="albumCount">已收服 0 / 24</small>
+    <span class="fold-caret" aria-hidden="true"></span>
+  </button>
+  <div class="fold-body" id="albumFold" hidden>
+    <div class="album" id="album"></div>
+  </div>
 
-  <div class="section-title">🎯 错词排行 <small id="wrongCount">本册没有欠账</small></div>
-  <div class="wrong-rank" id="wrongRank"></div>
+  <button type="button" class="fold-head" id="foldWrongHead" data-fold="wrongFold" aria-expanded="false" aria-controls="wrongFold">
+    <span class="fold-title">🎯 错词排行</span>
+    <small id="wrongCount">本册没有欠账</small>
+    <span class="fold-caret" aria-hidden="true"></span>
+  </button>
+  <div class="fold-body" id="wrongFold" hidden>
+    <div class="wrong-rank" id="wrongRank"></div>
+  </div>
 
-  <div class="section-title">🎁 奖励商店 <small id="shopCount">攒够星星就能兑换</small></div>
-  <div class="rewards" id="rewards"></div>
-  <div class="redeems" id="redeems"></div>
+  <button type="button" class="fold-head" id="foldShopHead" data-fold="shopFold" aria-expanded="false" aria-controls="shopFold">
+    <span class="fold-title">🎁 奖励商店</span>
+    <small id="shopCount">攒够星星就能兑换</small>
+    <span class="fold-caret" aria-hidden="true"></span>
+  </button>
+  <div class="fold-body" id="shopFold" hidden>
+    <div class="rewards" id="rewards"></div>
+    <div class="redeems" id="redeems"></div>
+  </div>
 
   <div class="footer" id="footer">连击有加成 · 每天完成目标会有一份仪式奖励 · 积分和奖品由家长密码保护 · 进度自动保存在这台电脑</div>
 </div>
@@ -180,11 +196,12 @@
       <div class="battle-heading">
         <b id="battleStageTitle">第 1 关 · 森林入口</b>
         <span id="battleStageSub">答对一次，攻击一次</span>
-        <div class="battle-stage-picker" id="battleStagePicker" aria-label="选择关卡"></div>
         <small class="battle-cap-inline" id="battleDailyCap">今日还能攒 60⭐</small>
       </div>
       <div class="battle-score"><b title="本关暂存的星星，结算后才计入总积分">⭐ <span id="battleStars">0</span></b></div>
     </div>
+    <!-- 关卡按钮单独一行铺满：放大到 36 后塞进标题行会把右侧星星卡挤出屏幕 -->
+    <div class="battle-stage-picker" id="battleStagePicker" aria-label="选择关卡"></div>
 
     <div class="battle-field" id="battleField">
       <div class="battle-scenery" id="battleScenery" aria-hidden="true"></div>
@@ -322,6 +339,7 @@
   <script src="js/store.js"></script>
   <script src="js/account.js"></script>
   <script src="js/push.js"></script>
+  <script src="js/sprites.js"></script>
   <script src="js/game.js"></script>
   <script src="js/battle.js"></script>
   <script src="js/battle-art.js"></script>

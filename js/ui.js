@@ -236,3 +236,20 @@ document.addEventListener("keydown", function (e) {
     undoLast();
   }
 });
+
+/* 折叠区：图鉴 / 错词 / 奖励默认收起，把首屏让给答题卡。
+ * 展开状态只放内存、不落盘 —— 刷新回到收起，孩子每次打开都能看到"下面还有什么"。
+ * 收起时内部内容仍会被 render 更新，只是不占高度。 */
+(function bindFolds() {
+  var heads = document.querySelectorAll(".fold-head");
+  for (var i = 0; i < heads.length; i += 1) {
+    heads[i].addEventListener("click", function () {
+      var body = document.getElementById(this.getAttribute("data-fold"));
+      if (!body) return;
+      var willOpen = body.hidden;
+      body.hidden = !willOpen;
+      this.setAttribute("aria-expanded", willOpen ? "true" : "false");
+      this.classList.toggle("open", willOpen);
+    });
+  }
+})();

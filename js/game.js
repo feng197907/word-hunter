@@ -535,7 +535,7 @@ function renderWrongRank() {
     rank.textContent = String(i + 1);
     var face = document.createElement("span");
     face.className = "wr-face";
-    face.textContent = item.emoji;
+    face.innerHTML = spriteHtml(item.en, item.emoji);
     var word = document.createElement("span");
     word.className = "wr-word";
     var en = document.createElement("b");
@@ -846,7 +846,7 @@ function renderRecognize() {
   document.getElementById("zhWord").style.display = "none";
   document.getElementById("sentenceText").style.display = "none";
   document.getElementById("hintZh").textContent = "认一次，接着就要把它拼出来";
-  document.getElementById("creatureFace").textContent = task.emoji;
+  document.getElementById("creatureFace").innerHTML = spriteHtml(task.en, task.emoji);
   document.getElementById("recWord").textContent = task.en;
   var bar = document.getElementById("modeBar");
   bar.classList.remove("gone");
@@ -964,7 +964,7 @@ function render() {
   } else {
     document.getElementById("prompt").textContent = "第 " + state.round + " 关 · " + promptText;
   }
-  document.getElementById("creatureFace").textContent = isListen ? "🎧" : task.emoji;
+  document.getElementById("creatureFace").innerHTML = isListen ? '<span class="sprite-emoji">🎧</span>' : spriteHtml(task.en, task.emoji);
   var zhWord = document.getElementById("zhWord");
   var sentText = document.getElementById("sentenceText");
   if (isSentence) {
@@ -1076,6 +1076,12 @@ function render() {
   renderRewards();
   renderTaskBanner();
 }
+/* 统一形象入口：有参数化精灵就用精灵，没有就退回 emoji。
+ * 同一个词在图鉴、答题区、错词榜里必须是同一只，孩子才能靠形象记词。 */
+function spriteHtml(word, fallback) {
+  if (typeof SPRITES !== "undefined" && word) return SPRITES.svg(word);
+  return '<span class="sprite-emoji">' + (fallback || "🌱") + "</span>";
+}
 function renderAlbum() {
   var album = document.getElementById("album");
   album.innerHTML = "";
@@ -1089,7 +1095,7 @@ function renderAlbum() {
     var d = document.createElement("div");
     d.className = "card-slot owned";
     if (rec.times >= 3) d.classList.add("mastered");
-    d.innerHTML = '<div class="face">' + w.emoji + '</div><div class="en">' + w.en + '</div>';
+    d.innerHTML = '<div class="face">' + spriteHtml(w.en, w.emoji) + '</div><div class="en">' + w.en + '</div>';
     d.title = w.zh + " · 已拼对 " + rec.times + " 次" + (rec.times >= 3 ? " · 已掌握" : "");
     album.appendChild(d);
   });

@@ -95,7 +95,7 @@
   #editWordsBtn { margin-left: 4px; padding-left: 14px; border-left: 1px solid var(--line); }
   .book-select, #bookSelect {
     border: 1px solid var(--line); border-radius: 9px; padding: 8px 9px;
-    min-height: 36px; font-size: 12px; font-weight: 600; color: var(--ink-2);
+    min-height: 36px; font-size: 13px; font-weight: 600; color: var(--ink-2);
     background: var(--surface); cursor: pointer; max-width: 118px;
   }
   .card {
@@ -143,7 +143,7 @@
   /* 新词首见：认读小关卡 */
   .recognize { margin: 6px 0 18px; }
   .rec-tag {
-    display: inline-block; font-size: 12px; font-weight: 800; color: var(--brand-deep);
+    display: inline-block; font-size: 13px; font-weight: 800; color: var(--brand-deep);
     background: var(--brand-soft); border-radius: 999px; padding: 4px 10px; margin-bottom: 10px;
   }
   .rec-word {
@@ -231,19 +231,19 @@
     position: relative; aspect-ratio: 1; border-radius: 14px; border: 1.5px dashed #D9E0EE;
     background: #F8FAFF; display: flex; flex-direction: column;
     align-items: center; justify-content: center; gap: 2px;
-    font-size: 11px; font-weight: 600; color: var(--ink-3); padding: 4px; text-align: center;
+    font-size: 13px; font-weight: 600; color: var(--ink-3); padding: 4px; text-align: center;
   }
   .card-slot.owned {
     border: 1px solid rgba(79,70,229,.25); background: linear-gradient(160deg, #fff, #F5F7FF); color: var(--ink);
     box-shadow: 0 2px 8px rgba(27,36,64,.05);
   }
   .card-slot.owned .face { font-size: 30px; line-height: 1.1; filter: drop-shadow(0 3px 5px rgba(27,36,64,.16)); }
-  .card-slot.owned .en { font-size: 10px; font-weight: 700; color: var(--brand-deep); letter-spacing: .01em; word-break: break-all; }
+  .card-slot.owned .en { font-size: 13px; font-weight: 700; color: var(--brand-deep); letter-spacing: .01em; word-break: break-all; }
   .card-slot.mastered { box-shadow: 0 0 0 2px var(--gold), 0 4px 12px rgba(217,119,6,.18); }
   .card-slot.mastered::after {
     content: "⭐"; position: absolute; top: -6px; right: -6px;
     width: 20px; height: 20px; border-radius: 50%; background: var(--gold);
-    display: grid; place-items: center; font-size: 11px; line-height: 1;
+    display: grid; place-items: center; font-size: 13px; line-height: 1;
     box-shadow: 0 2px 6px rgba(217,119,6,.35);
   }
   .album-empty {
@@ -263,7 +263,7 @@
   .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; visibility: visible; pointer-events: auto; transition: transform .3s var(--ease-pop), opacity .2s var(--ease-out), visibility 0s; }
   .toast.good { background: var(--mint-deep); }
   .toast.oops { background: var(--coral-soft); color: var(--ink); border-color: var(--coral); }
-  .footer { margin-top: 22px; font-size: 12px; font-weight: 500; color: var(--ink-2); line-height: 1.7; text-align: center; }
+  .footer { margin-top: 22px; font-size: 13px; font-weight: 500; color: var(--ink-2); line-height: 1.7; text-align: center; }
   .modal {
     position: fixed; inset: 0; background: rgba(11,16,36,.55); z-index: 100;
     backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
@@ -289,16 +289,16 @@
   }
   .modal-x:hover { border-color: rgba(79,70,229,.4); color: var(--brand-deep); }
   .modal-tip { font-size: 13px; font-weight: 500; color: var(--ink-2); line-height: 1.7; margin: 0 0 12px; }
-  .modal-tip code { background: var(--brand-soft); padding: 2px 6px; border-radius: 6px; color: var(--brand-deep); font-size: 12px; }
+  .modal-tip code { background: var(--brand-soft); padding: 2px 6px; border-radius: 6px; color: var(--brand-deep); font-size: 13px; }
   .gate-field { display: flex; flex-direction: column; gap: 6px; margin: 10px 0; }
-  .gate-field label { font-size: 12px; font-weight: 800; color: var(--ink-2); }
+  .gate-field label { font-size: 13px; font-weight: 800; color: var(--ink-2); }
   .gate-field input {
     min-height: 46px; border: 1px solid var(--line); border-radius: 11px; padding: 10px 12px;
     background: var(--surface-2); color: var(--ink); font-size: 15px; letter-spacing: .08em;
   }
   .gate-field input:focus { outline: none; border-color: var(--brand-deep); box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--brand-deep); }
-  .gate-msg { min-height: 20px; font-size: 12px; font-weight: 700; color: var(--coral-deep); }
-  .modal-note { margin: 12px 0 0; font-size: 12px; font-weight: 500; color: var(--ink-2); line-height: 1.6; }
+  .gate-msg { min-height: 20px; font-size: 13px; font-weight: 700; color: var(--coral-deep); }
+  .modal-note { margin: 12px 0 0; font-size: 13px; font-weight: 500; color: var(--ink-2); line-height: 1.6; }
   /* 找回密码 */
   .gate-link {
     display: inline-block; margin-top: 12px; padding: 4px 2px; border: 0; background: none;
@@ -306,7 +306,7 @@
     text-decoration: underline; text-underline-offset: 3px; cursor: pointer;
   }
   .gate-link:hover { color: var(--brand); }
-  .gate-link-warn { color: var(--ink-2); font-weight: 600; font-size: 12px; }
+  .gate-link-warn { color: var(--ink-2); font-weight: 600; font-size: 13px; }
   .rec-ok {
     margin: 6px 0 10px; padding: 8px 10px; border-radius: 10px;
     background: var(--mint-soft); border: 1px solid var(--mint);
@@ -324,7 +324,7 @@
     padding: 10px 12px; margin: 2px 0 10px;
   }
   .rec-box-line { display: flex; align-items: center; gap: 8px; min-width: 0; }
-  .rec-box-label { font-size: 12px; font-weight: 800; color: var(--ink-2); }
+  .rec-box-label { font-size: 13px; font-weight: 800; color: var(--ink-2); }
   .rec-box-state { font-size: 13px; font-weight: 800; color: var(--ink-2); }
   .rec-box-state.ok { color: var(--mint-deep); }
   .rec-box-state.warn { color: var(--coral-deep); }
@@ -347,7 +347,7 @@
   .parent-close:hover { border-color: rgba(79,70,229,.4); color: var(--brand-deep); background: var(--brand-soft); }
   .parent-close:active { transform: translateY(1px); }
   .score-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-  .score-grid label { display: flex; flex-direction: column; gap: 5px; font-size: 12px; font-weight: 700; color: var(--ink-2); }
+  .score-grid label { display: flex; flex-direction: column; gap: 5px; font-size: 13px; font-weight: 700; color: var(--ink-2); }
   .score-grid label:only-child { grid-column: 1 / -1; }
   .score-grid input {
     min-height: 44px; border: 1px solid var(--line); border-radius: 9px; padding: 8px 10px;
@@ -367,7 +367,7 @@
     font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-size: 13px; line-height: 1.6; color: var(--ink);
   }
   #wordInput:focus, #sentenceInput:focus { outline: none; border-color: var(--brand-deep); box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--brand-deep); }
-  .parse-info { margin-top: 10px; font-size: 12px; font-weight: 600; line-height: 1.6; min-height: 20px; color: var(--mint-deep); }
+  .parse-info { margin-top: 10px; font-size: 13px; font-weight: 600; line-height: 1.6; min-height: 20px; color: var(--mint-deep); }
   .parse-info.warn { background: var(--coral-soft); color: var(--ink); border-radius: 8px; padding: 4px 8px; }
   .modal-actions { display: flex; gap: 9px; flex-wrap: wrap; margin-top: 14px; }
   .modal-actions button {
@@ -390,10 +390,10 @@
     display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border-radius: 10px;
     background: var(--surface-2); border: 1px solid var(--line);
   }
-  .reset-stat span { font-size: 11px; font-weight: 700; color: var(--ink-2); }
+  .reset-stat span { font-size: 13px; font-weight: 700; color: var(--ink-2); }
   .reset-stat b { font-size: 16px; font-weight: 800; color: var(--ink); }
   #rstMsg { min-height: 18px; }
-  .shop-bal { font-size: 12px; font-weight: 600; color: var(--ink-2); margin: -4px 2px 12px; }
+  .shop-bal { font-size: 13px; font-weight: 600; color: var(--ink-2); margin: -4px 2px 12px; }
   .rewards { display: grid; grid-template-columns: repeat(auto-fill, minmax(215px, 1fr)); gap: 10px; }
   .reward {
     position: relative; overflow: hidden;
@@ -405,24 +405,24 @@
   .reward .rface { font-size: 30px; filter: drop-shadow(0 3px 5px rgba(27,36,64,.14)); }
   .reward .rinfo { flex: 1; min-width: 0; }
   .reward .rname { font-size: 13px; font-weight: 800; line-height: 1.35; word-break: break-all; }
-  .reward .rcost { font-size: 12px; font-weight: 700; color: var(--gold-deep); margin-top: 3px; }
+  .reward .rcost { font-size: 13px; font-weight: 700; color: var(--gold-deep); margin-top: 3px; }
   .reward .rget {
     border: none; background: linear-gradient(180deg, #059669, #047857); color: #fff; border-radius: 10px;
-    padding: 10px 12px; min-height: 44px; font-size: 12px; font-weight: 800; cursor: pointer; white-space: nowrap;
+    padding: 10px 12px; min-height: 44px; font-size: 13px; font-weight: 800; cursor: pointer; white-space: nowrap;
     box-shadow: 0 3px 0 #065F46;
   }
   .reward .rget:hover { filter: brightness(1.06); }
   .reward .rget:disabled { background: var(--surface-3); color: var(--ink-3); box-shadow: none; cursor: default; filter: none; }
-  .redeems { margin-top: 14px; font-size: 12px; font-weight: 600; }
+  .redeems { margin-top: 14px; font-size: 13px; font-weight: 600; }
   .redeem-row { display: flex; align-items: center; gap: 8px; padding: 8px 6px; border-bottom: 1px dashed var(--line); flex-wrap: wrap; }
   .redeem-row .time { color: var(--ink-2); }
   .redeem-row .rname2 { font-weight: 700; flex: 1; min-width: 100px; }
-  .badge { font-size: 11px; font-weight: 800; padding: 3px 9px; border-radius: 999px; }
+  .badge { font-size: 13px; font-weight: 800; padding: 3px 9px; border-radius: 999px; }
   .badge.wait { background: var(--gold-soft); color: var(--gold-deep); }
   .badge.done { background: var(--mint-soft); color: var(--mint-deep); }
   .tiny-btn {
     min-height: 44px; border: 1px solid var(--line); background: var(--surface); color: var(--ink-2);
-    border-radius: 9px; padding: 6px 12px; font-size: 12px; font-weight: 700; cursor: pointer;
+    border-radius: 9px; padding: 6px 12px; font-size: 13px; font-weight: 700; cursor: pointer;
   }
   .tiny-btn:hover { border-color: rgba(5,150,105,.45); color: var(--mint-deep); }
   .edit-row { display: flex; gap: 7px; margin-bottom: 8px; align-items: center; flex-wrap: wrap; }
@@ -435,13 +435,13 @@
   .edit-row .f-name { flex: 1; min-width: 120px; }
   .edit-row .f-cost { width: 80px; }
   .edit-row .del { border: none; background: var(--coral-soft); color: var(--coral-deep); width: 44px; height: 44px; border-radius: 9px; cursor: pointer; font-size: 15px; font-weight: 700; }
-  .empty-tip { font-size: 12px; font-weight: 500; color: var(--ink-2); padding: 10px 2px; }
+  .empty-tip { font-size: 13px; font-weight: 500; color: var(--ink-2); padding: 10px 2px; }
   .top-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
   .top-row .prompt { margin-bottom: 0; }
   .mode-bar { display: flex; gap: 4px; background: var(--surface-3); border: 1px solid var(--line); border-radius: 10px; padding: 3px; }
   .mode-bar button {
     border: none; background: transparent; color: var(--ink-2);
-    border-radius: 8px; padding: 6px 10px; font-size: 12px; font-weight: 700; cursor: pointer;
+    border-radius: 8px; padding: 6px 10px; font-size: 13px; font-weight: 700; cursor: pointer;
   }
   .mode-bar button.active { background: var(--surface); color: var(--brand-deep); box-shadow: 0 1px 3px rgba(27,36,64,.10); }
   /* 任务模式下题型由家长勾选的清单决定，切换栏收起 */
@@ -463,7 +463,7 @@
   .task-banner.finished { border-color: var(--mint); background: linear-gradient(180deg, #fff, var(--mint-soft)); box-shadow: 0 6px 18px rgba(16,185,129,.12); }
   .tb-main { flex: 1; min-width: 0; }
   .tb-title { font-size: 14px; font-weight: 800; color: var(--ink); }
-  .tb-sub { margin-top: 2px; font-size: 12px; font-weight: 600; color: var(--ink-2); }
+  .tb-sub { margin-top: 2px; font-size: 13px; font-weight: 600; color: var(--ink-2); }
   .tb-bar { height: 6px; margin-top: 8px; border-radius: 999px; background: rgba(27,36,64,.08); overflow: hidden; }
   .tb-bar i { display: block; height: 100%; width: 0; border-radius: 999px; background: linear-gradient(90deg, var(--cyan), var(--brand)); transition: width .35s var(--ease-out); }
   .task-banner.finished .tb-bar i { background: linear-gradient(90deg, var(--mint), var(--mint-deep)); }
@@ -479,12 +479,12 @@
   /* 家长面板：每日任务勾选 */
   .task-toolbar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 4px 0 10px; }
   .task-count { flex: 1 1 100%; margin-right: 0; }
-  .task-count { font-size: 12px; font-weight: 800; color: var(--mint-deep); }
+  .task-count { font-size: 13px; font-weight: 800; color: var(--mint-deep); }
   .task-count.dirty { color: var(--gold-deep); }
   .task-toolbar .tiny-btn { flex: 0 0 auto; }
   .task-count.none { color: var(--ink-2); }
   .task-group { margin-bottom: 12px; }
-  .task-group-head { font-size: 12px; font-weight: 800; color: var(--ink-2); margin-bottom: 6px; }
+  .task-group-head { font-size: 13px; font-weight: 800; color: var(--ink-2); margin-bottom: 6px; }
   .task-group-head small { font-weight: 600; color: var(--ink-3); }
   .task-chips {
     display: flex; flex-wrap: wrap; gap: 6px; max-height: 190px; overflow: auto;
@@ -492,7 +492,7 @@
   }
   .task-chip {
     border: 1px solid var(--line); background: var(--surface); color: var(--ink-2);
-    border-radius: 999px; padding: 7px 11px; font-size: 12px; font-weight: 700; cursor: pointer;
+    border-radius: 999px; padding: 7px 11px; font-size: 13px; font-weight: 700; cursor: pointer;
     font-family: var(--font); line-height: 1.3;
   }
   .task-chip.on { border-color: var(--brand); background: var(--brand-soft); color: var(--brand-deep); }
@@ -504,20 +504,20 @@
   .task-sent {
     display: flex; align-items: flex-start; gap: 8px; text-align: left;
     border: 1px solid var(--line); background: var(--surface); border-radius: 10px;
-    padding: 8px 10px; font-size: 12px; font-weight: 600; color: var(--ink-2);
+    padding: 8px 10px; font-size: 13px; font-weight: 600; color: var(--ink-2);
     cursor: pointer; font-family: var(--font);
   }
   .task-sent.on { border-color: var(--brand); background: var(--brand-soft); color: var(--brand-deep); }
   .task-sent .tk {
     flex: 0 0 18px; width: 18px; height: 18px; border-radius: 5px; border: 1px solid var(--line);
     background: var(--surface); display: inline-flex; align-items: center; justify-content: center;
-    font-size: 12px; font-weight: 800; line-height: 1; margin-top: 1px;
+    font-size: 13px; font-weight: 800; line-height: 1; margin-top: 1px;
   }
   .task-sent.on .tk { border-color: var(--brand); background: var(--brand); color: #fff; }
   .task-sent .st { flex: 1; min-width: 0; line-height: 1.5; overflow-wrap: anywhere; }
-  .task-sent .st em { display: block; font-style: normal; font-weight: 500; color: var(--ink-3); font-size: 11px; margin-top: 2px; }
+  .task-sent .st em { display: block; font-style: normal; font-weight: 500; color: var(--ink-3); font-size: 13px; margin-top: 2px; }
   .task-fallback { margin-top: 14px; padding: 12px; border: 1px dashed var(--line); border-radius: 12px; background: var(--surface-2); }
-  .task-fallback-head { font-size: 12px; font-weight: 800; color: var(--ink-2); margin-bottom: 6px; }
+  .task-fallback-head { font-size: 13px; font-weight: 800; color: var(--ink-2); margin-bottom: 6px; }
   .sentence-text { font-size: 20px !important; font-weight: 700; letter-spacing: .01em !important; line-height: 1.55; color: var(--ink); }
   .blank {
     display: inline-block; min-width: 62px; padding: 0 8px 2px; margin: 0 2px;
@@ -525,7 +525,7 @@
     color: var(--brand-deep); text-align: center; font-weight: 800;
   }
   /* 今日目标：给单次游戏一个明确的终点 */
-  .pill.daily { color: var(--cyan); font-size: 12px; }
+  .pill.daily { color: var(--cyan); font-size: 13px; }
   .pill.daily span { font-size: 15px; font-weight: 800; }
   .pill.daily.done {
     border-color: var(--mint); background: var(--mint-soft); color: var(--mint-deep);
@@ -588,7 +588,7 @@
   }
   .daily-share button:hover { border-color: var(--brand-deep); background: var(--surface-3); }
   .daily-share button:active { transform: translateY(1px); }
-  .push-msg { margin: 8px 0 0; min-height: 17px; font-size: 12px; font-weight: 700; color: var(--ink-2); line-height: 1.5; }
+  .push-msg { margin: 8px 0 0; min-height: 17px; font-size: 13px; font-weight: 700; color: var(--ink-2); line-height: 1.5; }
   .push-msg.ok { color: var(--mint-deep); }
   .push-msg.bad { color: var(--coral-deep); }
   /* 可访问性：全局统一双环焦点（2px 白 + 4px brand-deep），无体系外颜色 */
@@ -643,7 +643,7 @@
     .card { padding: 18px; border-radius: 16px; }
     .top-row .prompt { flex: 1 1 100%; }
     .mode-bar { max-width: 100%; }
-    .mode-bar button { padding: 6px 7px; font-size: 11px; }
+    .mode-bar button { padding: 6px 7px; font-size: 13px; }
     .pill.daily { padding: 0 9px; }
     .pill.daily span { font-size: 15px; }
     .creature-face { width: 78px; height: 78px; flex-basis: 78px; font-size: 42px; border-radius: 18px; }
@@ -663,9 +663,9 @@
     .score-grid { grid-template-columns: 1fr; }
     .daily-card { padding: 22px 18px; }
     .daily-stats { padding: 10px 12px; }
-    .stat-row { font-size: 12px; }
-    .daily-share button { min-height: 44px; font-size: 12px; }
-    .parent-lockbar { font-size: 12px; }
+    .stat-row { font-size: 13px; }
+    .daily-share button { min-height: 44px; font-size: 13px; }
+    .parent-lockbar { font-size: 13px; }
     .task-banner { flex-direction: column; align-items: stretch; gap: 10px; padding: 12px; }
     .tb-go { width: 100%; }
     .task-chips, .task-sents { max-height: 160px; }
@@ -680,13 +680,13 @@
   .rd-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
   .rd-level {
     background: var(--brand-soft); color: var(--brand-deep);
-    font-size: 12px; font-weight: 800; padding: 3px 10px; border-radius: 999px;
+    font-size: 13px; font-weight: 800; padding: 3px 10px; border-radius: 999px;
   }
-  .rd-count { font-size: 12px; font-weight: 700; color: var(--ink-3); }
+  .rd-count { font-size: 13px; font-weight: 700; color: var(--ink-3); }
   .rd-pick {
     max-width: 44%; min-height: 34px; border: 1px solid var(--line); border-radius: 9px;
     padding: 4px 8px; background: var(--surface-2); color: var(--ink);
-    font-family: var(--font); font-size: 12px; font-weight: 700;
+    font-family: var(--font); font-size: 13px; font-weight: 700;
   }
   .rd-pick:focus { outline: none; border-color: var(--brand-deep); }
   .rd-title { margin: 4px 0 2px; font-size: 22px; font-weight: 800; }
@@ -700,12 +700,12 @@
   .rd-words { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
   .rd-word {
     background: var(--gold-soft); color: var(--gold-deep);
-    font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 8px; line-height: 1.5;
+    font-size: 13px; font-weight: 700; padding: 4px 10px; border-radius: 8px; line-height: 1.5;
   }
   .rd-word b { font-weight: 800; }
   .rd-word i, .rd-word em { font-style: normal; opacity: .82; }
   .rd-quiz { border-top: 1px dashed var(--line); padding-top: 14px; }
-  .rd-qnum { font-size: 12px; font-weight: 800; color: var(--brand-deep); margin-bottom: 8px; }
+  .rd-qnum { font-size: 13px; font-weight: 800; color: var(--brand-deep); margin-bottom: 8px; }
   .rd-stem { font-size: 17px; font-weight: 800; line-height: 1.6; margin-bottom: 12px; }
   .rd-opts { display: flex; flex-direction: column; gap: 8px; }
   .rd-opt {
@@ -742,7 +742,7 @@
     .rd-stem { font-size: 16px; }
     .rd-opt { font-size: 14px; padding: 11px 12px; }
     .rd-done-actions button { flex: 1 1 auto; }
-    .mode-bar button { padding: 6px 6px; font-size: 10px; }
+    .mode-bar button { padding: 6px 6px; font-size: 13px; }
   }
 
   /* ===== 错词排行 ===== */
@@ -755,15 +755,15 @@
   .wr-rank {
     width: 22px; height: 22px; flex: 0 0 auto; border-radius: 7px;
     display: grid; place-items: center; font-family: var(--font-num);
-    font-size: 12px; font-weight: 800; color: var(--ink-3); background: var(--surface-2);
+    font-size: 13px; font-weight: 800; color: var(--ink-3); background: var(--surface-2);
   }
   .wr-rank.top { background: var(--coral-soft); color: var(--coral-deep); }
   .wr-face { font-size: 21px; line-height: 1; flex: 0 0 auto; }
   .wr-word { flex: 1 1 auto; min-width: 0; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
   .wr-word b { font-size: 16px; font-weight: 800; color: var(--brand-deep); letter-spacing: .01em; overflow-wrap: anywhere; }
-  .wr-word i { font-style: normal; font-size: 12px; font-weight: 600; color: var(--ink-2); }
+  .wr-word i { font-style: normal; font-size: 13px; font-weight: 600; color: var(--ink-2); }
   .wr-owed {
-    flex: 0 0 auto; font-family: var(--font-num); font-size: 12px; font-weight: 800;
+    flex: 0 0 auto; font-family: var(--font-num); font-size: 13px; font-weight: 800;
     color: var(--coral-deep); background: var(--coral-soft);
     padding: 3px 9px; border-radius: 999px; white-space: nowrap;
   }
@@ -774,7 +774,7 @@
   }
   .wr-play:hover { border-color: rgba(79,70,229,.4); background: var(--brand-soft); }
   .wr-foot { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 2px; }
-  .wr-tip { font-size: 12px; font-weight: 600; color: var(--ink-2); }
+  .wr-tip { font-size: 13px; font-weight: 600; color: var(--ink-2); }
   .wr-go { border-color: var(--coral); color: var(--coral-deep); background: var(--coral-soft); }
   .wr-go:hover { border-color: var(--coral-deep); color: #fff; background: var(--coral); }
   .wrong-empty {
@@ -795,7 +795,7 @@
   .acct-badge {
     display: block; padding: 8px 12px; margin: 2px 0; border-radius: 11px;
     background: var(--surface-2); border: 1px solid var(--line);
-    font-size: 12px; font-weight: 700; color: var(--ink-2); line-height: 1.5;
+    font-size: 13px; font-weight: 700; color: var(--ink-2); line-height: 1.5;
     overflow-wrap: anywhere;
   }
   .acct-badge b { color: var(--brand-deep); font-weight: 800; }
@@ -818,23 +818,23 @@
   }
   .acct-logo { font-size: 40px; line-height: 1; text-align: center; }
   .acct-card h2 { margin: 8px 0 6px; text-align: center; font-size: 19px; font-weight: 800; color: var(--ink); }
-  .acct-sub { margin: 0 0 16px; text-align: center; font-size: 12px; font-weight: 500; color: var(--ink-2); line-height: 1.65; }
+  .acct-sub { margin: 0 0 16px; text-align: center; font-size: 13px; font-weight: 500; color: var(--ink-2); line-height: 1.65; }
   .acct-tabs { display: flex; gap: 6px; padding: 4px; border-radius: 12px; background: var(--surface-2); margin-bottom: 14px; }
   .acct-tab {
-    flex: 1 1 0; min-width: 0; min-height: 36px; padding: 7px 8px; border: 0; border-radius: 9px;
+    flex: 1 1 0; min-width: 0; min-height: var(--tap); padding: 7px 8px; border: 0; border-radius: 9px;
     background: transparent; color: var(--ink-2);
     font-family: var(--font); font-size: 13px; font-weight: 800; cursor: pointer;
   }
   .acct-tab.on { background: var(--surface); color: var(--brand-deep); box-shadow: 0 1px 4px rgba(27,36,64,.1); }
   .acct-field { display: flex; flex-direction: column; gap: 5px; margin-bottom: 11px; }
-  .acct-field span { font-size: 12px; font-weight: 800; color: var(--ink-2); }
+  .acct-field span { font-size: 13px; font-weight: 800; color: var(--ink-2); }
   .acct-field input {
     min-height: 44px; padding: 10px 12px; border-radius: 11px;
     border: 1px solid var(--line); background: var(--surface-2); color: var(--ink);
     font-size: 15px; font-weight: 700;
   }
   .acct-field input:focus { outline: none; border-color: var(--brand-deep); box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--brand-deep); }
-  .acct-msg { min-height: 17px; font-size: 12px; font-weight: 700; color: var(--danger); line-height: 1.5; }
+  .acct-msg { min-height: 17px; font-size: 13px; font-weight: 700; color: var(--danger); line-height: 1.5; }
   .acct-msg.ok { color: var(--mint-deep); }
   .acct-submit {
     width: 100%; min-height: 46px; margin-top: 4px; padding: 12px 16px; border-radius: 13px;
@@ -845,7 +845,7 @@
   }
   .acct-submit:active { transform: translateY(1px); box-shadow: 0 2px 0 var(--brand-deep); }
   .acct-submit[disabled] { opacity: .62; cursor: default; box-shadow: none; }
-  .acct-foot { margin: 12px 0 0; text-align: center; font-size: 11px; font-weight: 500; color: var(--ink-2); line-height: 1.6; }
+  .acct-foot { margin: 12px 0 0; text-align: center; font-size: 13px; font-weight: 500; color: var(--ink-2); line-height: 1.6; }
 
   /* iOS 上输入框字号小于 16px 时，一聚焦就把整页放大——这里统一抬到 16px */
   @media (max-width: 540px) {
@@ -855,7 +855,7 @@
 
   /* 北京版有 National Library of China 这类长词组，图鉴卡片里必须能折行 */
   .card-slot .en {
-    max-width: 100%; font-size: 10px; line-height: 1.15;
+    max-width: 100%; font-size: 13px; line-height: 1.15;
     overflow-wrap: anywhere; word-break: break-word;
   }
   .card-slot .face { font-size: 24px; line-height: 1; }
@@ -906,7 +906,7 @@
     box-shadow: 0 18px 44px rgba(11,16,36,.14);
     padding: 22px;
   }
-  .pp-hint { text-align: center; font-size: 12px; font-weight: 600; color: var(--ink-3); margin: 14px 0 0; line-height: 1.6; }
+  .pp-hint { text-align: center; font-size: 13px; font-weight: 600; color: var(--ink-3); margin: 14px 0 0; line-height: 1.6; }
   a.parent-link { text-decoration: none; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
   .pp-acct-login { margin-top: 10px; }
   @media (max-width: 560px) {
@@ -948,7 +948,7 @@
     width: 22px; height: 22px; padding: 0; flex: 0 0 auto;
     border: 1px solid var(--line); border-radius: 7px;
     background: var(--surface-2); color: var(--ink-3);
-    font: 800 11px var(--font-num); cursor: pointer;
+    font: 800 13px var(--font-num); cursor: pointer;
   }
   .stage-chip.tough:not(.active) { border-color: var(--gold); color: var(--gold-deep); }
   .stage-chip.boss:not(.active) { border-color: var(--coral); color: var(--coral-deep); background: var(--coral-soft); }
@@ -1014,7 +1014,7 @@
     display: inline-flex; gap: 6px; align-items: center; max-width: 100%;
     padding: 4px 9px; margin-bottom: 5px; border-radius: 999px;
     background: rgba(255,255,255,.9); color: var(--ink);
-    font: 800 11px var(--font); box-shadow: 0 3px 10px rgba(27,36,64,.12);
+    font: 800 13px var(--font); box-shadow: 0 3px 10px rgba(27,36,64,.12);
   }
   .fighter-name span { color: var(--ink-2); font-family: var(--font-num); }
   .hp-track {
@@ -1055,7 +1055,7 @@
   .battle-float.show { animation: battle-float .7s var(--ease-out); }
   @keyframes battle-float { 0%{opacity:0;transform:translate(-50%,16px) scale(.7)} 25%{opacity:1;transform:translate(-50%,0) scale(1.15)} 100%{opacity:0;transform:translate(-50%,-34px) scale(1)} }
   .battle-quiz { padding: 18px 18px 26px; background: var(--surface); }
-  .battle-progress { display: flex; justify-content: space-between; gap: 10px; color: var(--ink-3); font-size: 12px; font-weight: 700; }
+  .battle-progress { display: flex; justify-content: space-between; gap: 10px; color: var(--ink-3); font-size: 13px; font-weight: 700; }
   .battle-skill { padding: 1px 8px; border-radius: 999px; background: var(--brand-soft); color: var(--brand-deep); white-space: nowrap; }
   .battle-type { padding: 1px 8px; border-radius: 999px; background: var(--mint-soft); color: var(--mint-deep); white-space: nowrap; }
   .battle-type.spell { background: var(--gold-soft); color: var(--gold-deep); }
@@ -1068,10 +1068,10 @@
   .battle-listen {
     display: block; margin: 4px auto 14px; min-height: 38px; padding: 0 14px;
     border: 1px solid rgba(2,132,199,.25); border-radius: 999px;
-    background: var(--cyan-soft); color: var(--brand-deep); font: 700 12px var(--font); cursor: pointer;
+    background: var(--cyan-soft); color: var(--brand-deep); font: 700 13px var(--font); cursor: pointer;
   }
   .battle-spell { margin: 0 0 4px; }
-  .battle-spell-hint { margin-bottom: 8px; text-align: center; color: var(--ink-3); font-size: 12px; font-weight: 700; }
+  .battle-spell-hint { margin-bottom: 8px; text-align: center; color: var(--ink-3); font-size: 13px; font-weight: 700; }
   .battle-spell-row { display: flex; gap: 10px; }
   .battle-spell-input {
     flex: 1 1 auto; min-width: 0; height: 56px; padding: 0 14px;
@@ -1092,7 +1092,7 @@
   .battle-spell-hint-btn {
     display: block; margin: 8px auto 0; min-height: 32px; padding: 0 12px;
     border: 1px solid var(--line); border-radius: 999px;
-    background: var(--surface); color: var(--ink-2); font: 700 12px var(--font); cursor: pointer;
+    background: var(--surface); color: var(--ink-2); font: 700 13px var(--font); cursor: pointer;
   }
   .battle-spell-hint-btn:disabled { opacity: .55; cursor: default; }
   .battle-options { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 10px; }
@@ -1105,7 +1105,7 @@
   .battle-option span {
     display: inline-flex; align-items: center; justify-content: center;
     width: 22px; height: 22px; margin-right: 7px; border-radius: 7px;
-    background: var(--surface-3); color: var(--ink-3); font: 800 11px var(--font-num);
+    background: var(--surface-3); color: var(--ink-3); font: 800 13px var(--font-num);
   }
   .battle-option:hover:not(:disabled) { border-color: var(--brand); background: var(--brand-soft); transform: translateY(-1px); }
   .battle-option:disabled { cursor: default; }
@@ -1140,7 +1140,7 @@
     .fighter.hero { left: 3%; }
     .fighter.enemy { right: 3%; }
     .fighter-sprite, .enemy .fighter-sprite { font-size: 58px; }
-    .fighter-name { font-size: 10px; padding: 3px 7px; }
+    .fighter-name { font-size: 13px; padding: 3px 7px; }
     .hp-track { width: 92px; }
     .battle-versus { font-size: 18px; }
     .battle-quiz { padding: 14px 12px 22px; }
@@ -1150,8 +1150,8 @@
     .battle-back { padding: 0 10px; }
     .battle-heading span { display: none; }
     .battle-stage-picker { gap: 3px; margin-top: 4px; }
-    .stage-chip { width: 20px; height: 20px; font-size: 10px; }
-    .battle-progress { gap: 6px; font-size: 11px; }
+    .stage-chip { width: 20px; height: 20px; font-size: 13px; }
+    .battle-progress { gap: 6px; font-size: 13px; }
     .battle-skill, .battle-type { padding: 1px 6px; }
     .battle-spell-row { gap: 8px; }
     .battle-spell-submit { min-width: 88px; padding: 0 10px; font-size: 13px; }
@@ -1180,7 +1180,7 @@
     .section-title { font-size: 18px; }
     .album { grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); }
     .card-slot.owned .face { font-size: 34px; }
-    .card-slot.owned .en { font-size: 11px; }
+    .card-slot.owned .en { font-size: 13px; }
     .reward .rface { font-size: 34px; }
     .reward .rname { font-size: 15px; }
     .reward .rcost { font-size: 13px; }
@@ -1201,7 +1201,7 @@
     .acct-sub { font-size: 14px; line-height: 1.7; }
     .acct-field span { font-size: 14px; }
     .acct-msg { font-size: 13px; }
-    .acct-foot { font-size: 12px; }
+    .acct-foot { font-size: 13px; }
   }
 
   /* 战斗场景单独用 560px 断点，保持和原战斗媒体查询一致 */
@@ -1209,11 +1209,11 @@
     .battle-field { height: 260px; flex-basis: 260px; }
     .fighter { bottom: 46px; }
     .fighter-sprite, .enemy .fighter-sprite { font-size: 68px; }
-    .fighter-name { font-size: 12px; }
+    .fighter-name { font-size: 13px; }
     .battle-back { font-size: 14px; }
     .battle-heading b { font-size: 16px; }
     .battle-score { font-size: 15px; }
-    .stage-chip { width: 22px; height: 22px; font-size: 12px; }
+    .stage-chip { width: 22px; height: 22px; font-size: 13px; }
     .battle-progress { font-size: 13px; }
     .battle-prompt { font-size: 15px; }
     .battle-word { font-size: clamp(34px, 9vw, 52px); }
@@ -1224,7 +1224,7 @@
     .battle-spell-submit { font-size: 15px; }
     .battle-spell-hint-btn { font-size: 14px; min-height: 36px; }
     .battle-option { font-size: 17px; min-height: 56px; }
-    .battle-option span { width: 24px; height: 24px; font-size: 12px; }
+    .battle-option span { width: 24px; height: 24px; font-size: 13px; }
     .battle-feedback { font-size: 15px; min-height: 28px; }
     .result-card h2 { font-size: 26px; }
     .result-card p { font-size: 15px; }
@@ -1360,7 +1360,7 @@
     .hintbox { font-size: 14px; margin-top: 16px; }
 
     .album { grid-template-columns: repeat(auto-fill, minmax(86px, 1fr)); gap: 12px; }
-    .card-slot { font-size: 12px; border-radius: 16px; }
+    .card-slot { font-size: 13px; border-radius: 16px; }
     .album-empty { font-size: 14px; }
 
     /* 战斗：iPad 竖屏有更多竖向空间，战场加高、选项收窄居中，避免三个选项被拉得很散 */
@@ -1519,6 +1519,125 @@
     .skin-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   }
 
+  /* ===== v2 设计规格层（2026-12-03）
+     只做两件事：把散落的尺寸收敛成阶梯，把首屏还给答题卡。
+     已确认的数值一律不动：战斗 need 5→18 / 3 心 / 60 星每日上限 / 皮肤定价。
+     完整依据见 word-hunter-UI规格.md。 */
+
+  :root {
+    /* 字号阶梯：阶梯之外不再允许出现（10/11/12px 已全量上提到 13） */
+    --fs-13: 13px; --fs-15: 15px; --fs-17: 17px; --fs-20: 20px; --fs-26: 26px;
+    /* 间距阶梯：4 / 8 / 12 / 16 / 24 / 32 */
+    --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 24px; --sp-6: 32px;
+    /* 圆角三档 + 阴影三档 */
+    --r-sm: 10px; --r-lg: 16px; --r-pill: 999px;
+    --sh-1: 0 1px 2px rgba(27,36,64,.05);
+    --sh-2: 0 8px 24px rgba(27,36,64,.08);
+    --sh-3: 0 24px 64px rgba(27,36,64,.22);
+    --tap: 44px;
+  }
+
+  /* 模式栏：从答题卡顶部那行挤出来，改成独立分段控件。
+     原来 7 个按钮塞在标题右侧，手机上被压到 11px 才放得下，
+     而且和题目抢注意力 —— 切换模式和答题是两件事，不该同级。 */
+  .mode-bar {
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px; background: transparent; border: none; padding: 0;
+    margin: 0 0 var(--sp-4);
+  }
+  .mode-bar button {
+    min-height: var(--tap); padding: 0 4px;
+    border: 1px solid var(--line); border-radius: var(--r-sm);
+    background: var(--surface); color: var(--ink-2);
+    font-size: var(--fs-13); font-weight: 700; white-space: nowrap;
+  }
+  .mode-bar button.active {
+    background: var(--brand-soft); border-color: var(--brand);
+    color: var(--brand-deep); box-shadow: none;
+  }
+  .mode-bar button:active { transform: scale(.97); }
+  @media (min-width: 601px) {
+    .mode-bar { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+  }
+
+  /* 折叠区：图鉴 / 错词 / 奖励默认收起，首屏只留答题卡 + 三行入口 */
+  .fold-head {
+    display: flex; align-items: center; gap: var(--sp-2);
+    width: 100%; min-height: var(--tap);
+    margin: var(--sp-5) 0 var(--sp-2); padding: 10px 2px;
+    background: none; border: none; border-bottom: 1px solid var(--line);
+    color: var(--ink); font: 800 var(--fs-17) var(--font);
+    text-align: left; cursor: pointer;
+  }
+  .fold-head small { font: 600 var(--fs-13) var(--font); color: var(--ink-2); }
+  .fold-caret {
+    margin-left: auto; width: 10px; height: 10px;
+    border-right: 2px solid var(--ink-3); border-bottom: 2px solid var(--ink-3);
+    transform: rotate(45deg); transition: transform .18s var(--ease-out);
+  }
+  .fold-head.open .fold-caret { transform: rotate(-135deg); }
+  .fold-head:active { opacity: .85; }
+  .fold-body { padding-bottom: var(--sp-1); }
+
+  /* 参数化精灵：图鉴、答题区、错词榜共用同一只 */
+  .sprite-svg { display: block; width: 100%; height: 100%; }
+  .card-slot .face {
+    width: 44px; height: 44px; flex: 0 0 auto;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .card-slot .face .sprite-svg { width: 44px; height: 44px; }
+  .creature-face .sprite-svg { width: 76px; height: 76px; }
+  .wr-face {
+    width: 30px; height: 30px; flex: 0 0 auto;
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+  .wr-face .sprite-svg { width: 30px; height: 30px; }
+
+  /* 图鉴卡：68→72，图形收进 44 圆底，单词名 11→13，掌握词加金环 */
+  .album { grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: var(--sp-2); }
+  .card-slot {
+    border-style: solid; border-color: var(--line); background: var(--surface);
+    border-radius: var(--r-sm); padding: 6px 4px; gap: 2px;
+  }
+  .card-slot.owned { border-color: var(--brand-soft); }
+  .card-slot.owned .face { filter: none; }
+  .card-slot.owned .en { font-size: var(--fs-13); word-break: normal; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+  .card-slot.mastered { border-color: var(--gold); box-shadow: 0 0 0 2px var(--gold-soft); }
+  .card-slot.mastered::after { display: none; }
+
+  /* 关卡按钮补齐到 44 命中区：错词播放 34→44，关卡按钮 22→36，教材选择器 36→44 */
+  .wr-play { width: var(--tap); height: var(--tap); }
+  .book-select, #bookSelect { min-height: var(--tap); }
+  /* 8 个 36 铺满一行（8×36+7×4=316 < 358），不再挤在标题行里把星星卡顶出屏幕 */
+  .battle-stage-picker {
+    display: flex; gap: 4px; justify-content: center;
+    margin: 0; padding: 8px 12px;
+    background: var(--surface); border-bottom: 1px solid var(--line);
+  }
+  .stage-chip {
+    width: 36px; height: 36px; border-radius: var(--r-sm);
+    font-size: var(--fs-15); position: relative;
+  }
+  /* 视觉 36、命中区 44：四周各外扩 4px 的透明命中层，孩子手指点不偏 */
+  .stage-chip::after {
+    content: ""; position: absolute; inset: -4px; border-radius: var(--r-sm);
+  }
+  .battle-stage-picker { gap: 4px; }
+
+  @media (max-width: 560px) {
+    .card { padding: var(--sp-4); }
+    .fold-head { font-size: var(--fs-17); }
+  }
+  @media (min-width: 601px) and (max-width: 1023px) {
+    /* iPad 上 auto-fill 会排到 8 列，缩略图不可辨，锁 6 列 */
+    .album { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
+    .card-slot { padding: 8px 6px; }
+    .card-slot .face, .card-slot .face .sprite-svg { width: 48px; height: 48px; }
+  }
+  @media (min-width: 1024px) {
+    .album { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+  }
+
 </style>
 
 </head>
@@ -1549,18 +1668,16 @@
   </div>
 
   <div class="card game-card" id="gameCard">
-    <div class="top-row">
-      <div class="prompt" id="prompt">第 1 关 · 拼出它的英文名字，收服这只小精灵</div>
-      <div class="mode-bar" id="modeBar">
-        <button data-mode="word" class="active">🔤 单词</button>
-        <button data-mode="listen">🎧 听写</button>
-        <button data-mode="sentence">✏️ 句子</button>
-        <button data-mode="mixed">🔀 混合</button>
-        <button data-mode="battle">⚔️ 战斗</button>
-        <button data-mode="shop">🎨 换装</button>
-        <button data-mode="reading">📖 阅读</button>
-      </div>
+    <div class="mode-bar" id="modeBar" role="tablist" aria-label="选择练习模式">
+      <button data-mode="word" class="active" role="tab">🔤 单词</button>
+      <button data-mode="listen" role="tab">🎧 听写</button>
+      <button data-mode="sentence" role="tab">✏️ 句子</button>
+      <button data-mode="mixed" role="tab">🔀 混合</button>
+      <button data-mode="battle" role="tab">⚔️ 战斗</button>
+      <button data-mode="shop" role="tab">🎨 换装</button>
+      <button data-mode="reading" role="tab">📖 阅读</button>
     </div>
+    <div class="prompt" id="prompt">第 1 关 · 拼出它的英文名字，收服这只小精灵</div>
     <div class="creature" id="creatureRow">
       <div class="creature-face" id="creatureFace">🍎</div>
       <div class="word-info">
@@ -1611,15 +1728,33 @@
     </div>
   </div>
 
-  <div class="section-title">📒 我的精灵图鉴 <small id="albumCount">已收服 0 / 24</small></div>
-  <div class="album" id="album"></div>
+  <button type="button" class="fold-head" id="foldAlbumHead" data-fold="albumFold" aria-expanded="false" aria-controls="albumFold">
+    <span class="fold-title">📒 我的精灵图鉴</span>
+    <small id="albumCount">已收服 0 / 24</small>
+    <span class="fold-caret" aria-hidden="true"></span>
+  </button>
+  <div class="fold-body" id="albumFold" hidden>
+    <div class="album" id="album"></div>
+  </div>
 
-  <div class="section-title">🎯 错词排行 <small id="wrongCount">本册没有欠账</small></div>
-  <div class="wrong-rank" id="wrongRank"></div>
+  <button type="button" class="fold-head" id="foldWrongHead" data-fold="wrongFold" aria-expanded="false" aria-controls="wrongFold">
+    <span class="fold-title">🎯 错词排行</span>
+    <small id="wrongCount">本册没有欠账</small>
+    <span class="fold-caret" aria-hidden="true"></span>
+  </button>
+  <div class="fold-body" id="wrongFold" hidden>
+    <div class="wrong-rank" id="wrongRank"></div>
+  </div>
 
-  <div class="section-title">🎁 奖励商店 <small id="shopCount">攒够星星就能兑换</small></div>
-  <div class="rewards" id="rewards"></div>
-  <div class="redeems" id="redeems"></div>
+  <button type="button" class="fold-head" id="foldShopHead" data-fold="shopFold" aria-expanded="false" aria-controls="shopFold">
+    <span class="fold-title">🎁 奖励商店</span>
+    <small id="shopCount">攒够星星就能兑换</small>
+    <span class="fold-caret" aria-hidden="true"></span>
+  </button>
+  <div class="fold-body" id="shopFold" hidden>
+    <div class="rewards" id="rewards"></div>
+    <div class="redeems" id="redeems"></div>
+  </div>
 
   <div class="footer" id="footer">连击有加成 · 每天完成目标会有一份仪式奖励 · 积分和奖品由家长密码保护 · 进度自动保存在这台电脑</div>
 </div>
@@ -1692,11 +1827,12 @@
       <div class="battle-heading">
         <b id="battleStageTitle">第 1 关 · 森林入口</b>
         <span id="battleStageSub">答对一次，攻击一次</span>
-        <div class="battle-stage-picker" id="battleStagePicker" aria-label="选择关卡"></div>
         <small class="battle-cap-inline" id="battleDailyCap">今日还能攒 60⭐</small>
       </div>
       <div class="battle-score"><b title="本关暂存的星星，结算后才计入总积分">⭐ <span id="battleStars">0</span></b></div>
     </div>
+    <!-- 关卡按钮单独一行铺满：放大到 36 后塞进标题行会把右侧星星卡挤出屏幕 -->
+    <div class="battle-stage-picker" id="battleStagePicker" aria-label="选择关卡"></div>
 
     <div class="battle-field" id="battleField">
       <div class="battle-scenery" id="battleScenery" aria-hidden="true"></div>
@@ -9007,6 +9143,209 @@ function copyText(text) {
   }
 }
 
+/* 参数化精灵：图鉴与答题区共用同一套小精灵形象。
+ *
+ * 为什么是参数化而不是逐词手绘：
+ * 当前教材 134 个词、八册合计近千词，逐词手绘不可维护。这里用
+ * 「12 套身体骨架 × 8 套调色板 × 3 种眼睛 × 2 种斑点」做确定性映射，
+ * 按单词 en 的 FNV-1a 哈希取模，不用 Math.random ——
+ * 同一个词在任何设备、任何时间都得到同一只，孩子才能靠形象记住词。
+ *
+ * 规格（与 battle-art.js 同源）：
+ *   画布 viewBox 0 0 120 120；图形占 88%，四周留 7；描边 3，圆头圆角；
+ *   光源统一左上 45°（高光在左上，阴影椭圆在底部 y=106）。
+ */
+var SPRITES = (function () {
+  var PALETTES = [
+    { body: "#9ADBB0", shade: "#4F9C6D", accent: "#F6A94A", belly: "#F3FBF5" },
+    { body: "#8FC7F0", shade: "#3F7FB5", accent: "#F2C14E", belly: "#F2F9FF" },
+    { body: "#F4A3A0", shade: "#C05B58", accent: "#F6C25E", belly: "#FFF3F2" },
+    { body: "#F7CF74", shade: "#C08A2E", accent: "#E98B5B", belly: "#FFF9EC" },
+    { body: "#B9A7F0", shade: "#6E5CB5", accent: "#F2C14E", belly: "#F6F3FF" },
+    { body: "#7FD6CE", shade: "#3E8E88", accent: "#F2A65A", belly: "#F0FDFB" },
+    { body: "#F3B6CE", shade: "#BE6589", accent: "#F4C95D", belly: "#FFF4F8" },
+    { body: "#A8CE7E", shade: "#5F8F3E", accent: "#E8A33D", belly: "#F7FBEF" }
+  ];
+
+  function hash(str) {
+    var h = 2166136261;
+    for (var i = 0; i < str.length; i += 1) {
+      h ^= str.charCodeAt(i);
+      h = (h * 16777619) >>> 0;
+    }
+    /* FNV 的低位分布很差，直接取模会让某些骨架扎堆（实测星星形状过密）。
+       这里补两轮扰动，再取模就均匀了。 */
+    h = (h ^ (h >>> 13)) >>> 0;
+    h = (h * 1274126177) >>> 0;
+    h = (h ^ (h >>> 16)) >>> 0;
+    return h;
+  }
+
+  /* 骨架权重：孩子认的是"生物"，纯几何形状（星星/水晶）只做点缀。
+     权重和为 100，保证 12 套骨架都能出现，但不让几何形占掉图鉴。 */
+  var BODY_WEIGHT = [12, 12, 12, 12, 10, 10, 9, 8, 5, 4, 4, 2];
+
+  function pickBody(h) {
+    var pct = h % 100;
+    var acc = 0;
+    for (var i = 0; i < BODY_WEIGHT.length; i += 1) {
+      acc += BODY_WEIGHT[i];
+      if (pct < acc) return i;
+    }
+    return 0;
+  }
+
+  /* 每套骨架的五官锚点：眼睛高度、眼距、脸颊半径。
+     统一位置会把脸画到星星的尖角或蘑菇伞盖外面，所以按骨架单独给。 */
+  var FACE = [
+    { y: 58, gap: 12 }, { y: 60, gap: 12 }, { y: 58, gap: 12 }, { y: 58, gap: 13 },
+    { y: 60, gap: 11 }, { y: 58, gap: 11 }, { y: 60, gap: 10 }, { y: 52, gap: 9 },
+    { y: 57, gap: 10 }, { y: 52, gap: 9 }, { y: 46, gap: 9 }, { y: 58, gap: 12 }
+  ];
+
+  function eyes(p, mode, f) {
+    var d = p.shade;
+    var cx1 = 60 - f.gap;
+    var cx2 = 60 + f.gap;
+    if (mode === 2) {
+      return '<path d="M' + (cx1 - 6) + ' ' + f.y + ' q6 6 12 0" fill="none" stroke="' + d + '" stroke-width="3.4" stroke-linecap="round"/>' +
+        '<path d="M' + (cx2 - 6) + ' ' + f.y + ' q6 6 12 0" fill="none" stroke="' + d + '" stroke-width="3.4" stroke-linecap="round"/>';
+    }
+    var ry = mode === 1 ? 7 : 5.6;
+    return '<ellipse cx="' + cx1 + '" cy="' + f.y + '" rx="4.6" ry="' + ry + '" fill="' + d + '"/>' +
+      '<ellipse cx="' + cx2 + '" cy="' + f.y + '" rx="4.6" ry="' + ry + '" fill="' + d + '"/>' +
+      '<circle cx="' + (cx1 + 1.4) + '" cy="' + (f.y - 2) + '" r="1.7" fill="#fff"/>' +
+      '<circle cx="' + (cx2 + 1.4) + '" cy="' + (f.y - 2) + '" r="1.7" fill="#fff"/>';
+  }
+
+  function mouth(p, kind, f) {
+    var d = p.shade;
+    var y = f.y + 13;
+    if (kind === 1) {
+      return '<path d="M55 ' + y + ' q5 6 10 0 q-5 3 -10 0" fill="' + d + '" stroke="' + d + '" stroke-width="2" stroke-linejoin="round"/>';
+    }
+    if (kind === 2) {
+      return '<circle cx="60" cy="' + (y + 2) + '" r="3.4" fill="' + d + '"/>';
+    }
+    return '<path d="M53 ' + y + ' q7 8 14 0" fill="none" stroke="' + d + '" stroke-width="3" stroke-linecap="round"/>';
+  }
+
+  function cheeks(p, f) {
+    var y = f.y + 11;
+    return '<circle cx="' + (60 - f.gap - 8) + '" cy="' + y + '" r="4.6" fill="' + p.accent + '" opacity=".45"/>' +
+      '<circle cx="' + (60 + f.gap + 8) + '" cy="' + y + '" r="4.6" fill="' + p.accent + '" opacity=".45"/>';
+  }
+
+  function spots(p, on) {
+    if (!on) return "";
+    return '<circle cx="42" cy="80" r="3.2" fill="' + p.shade + '" opacity=".28"/>' +
+      '<circle cx="78" cy="78" r="2.4" fill="' + p.shade + '" opacity=".28"/>' +
+      '<circle cx="66" cy="86" r="2.8" fill="' + p.shade + '" opacity=".22"/>';
+  }
+
+  function body(fill, d, extras) {
+    return '<path d="' + d + '" fill="' + fill + '" stroke="' + fill + '" stroke-width="8" stroke-linejoin="round"/>' +
+      '<path d="' + d + '" fill="' + fill + '" stroke="' + extras + '" stroke-width="3" stroke-linejoin="round"/>';
+  }
+
+  /* 12 套骨架。每套只画身体，五官统一由 eyes/mouth/cheeks 叠加，
+     保证同一"家族"里所有精灵的五官位置一致。 */
+  var BODIES = [
+    function (p) {
+      /* 果冻型：加一对小触角，避免和熊/幽灵在 44px 下撞脸 */
+      return '<path d="M46 30 q-4 -12 2 -16" fill="none" stroke="' + p.shade + '" stroke-width="3" stroke-linecap="round"/>' +
+        '<path d="M74 30 q4 -12 -2 -16" fill="none" stroke="' + p.shade + '" stroke-width="3" stroke-linecap="round"/>' +
+        '<circle cx="48" cy="12" r="4" fill="' + p.accent + '" stroke="' + p.shade + '" stroke-width="2.4"/>' +
+        '<circle cx="72" cy="12" r="4" fill="' + p.accent + '" stroke="' + p.shade + '" stroke-width="2.4"/>' +
+        body(p.body, "M60 24 C83 24 97 41 97 62 C97 86 81 97 60 97 C39 97 23 86 23 62 C23 41 37 24 60 24 Z", p.shade);
+    },
+    function (p) {
+      return '<ellipse cx="43" cy="24" rx="8" ry="15" fill="' + p.body + '" stroke="' + p.shade + '" stroke-width="3"/>' +
+        '<ellipse cx="77" cy="24" rx="8" ry="15" fill="' + p.body + '" stroke="' + p.shade + '" stroke-width="3"/>' +
+        body(p.body, "M60 32 C80 32 92 48 92 66 C92 86 78 98 60 98 C42 98 28 86 28 66 C28 48 40 32 60 32 Z", p.shade);
+    },
+    function (p) {
+      return '<path d="M30 40 L34 20 L50 34 Z" fill="' + p.body + '" stroke="' + p.shade + '" stroke-width="3" stroke-linejoin="round"/>' +
+        '<path d="M90 40 L86 20 L70 34 Z" fill="' + p.body + '" stroke="' + p.shade + '" stroke-width="3" stroke-linejoin="round"/>' +
+        '<path d="M92 84 q14 4 12 -12" fill="none" stroke="' + p.shade + '" stroke-width="4" stroke-linecap="round"/>' +
+        body(p.body, "M60 30 C80 30 94 46 94 64 C94 85 79 98 60 98 C41 98 26 85 26 64 C26 46 40 30 60 30 Z", p.shade);
+    },
+    function (p) {
+      return '<circle cx="34" cy="34" r="11" fill="' + p.body + '" stroke="' + p.shade + '" stroke-width="3"/>' +
+        '<circle cx="86" cy="34" r="11" fill="' + p.body + '" stroke="' + p.shade + '" stroke-width="3"/>' +
+        body(p.body, "M60 28 C84 28 98 46 98 66 C98 87 82 99 60 99 C38 99 22 87 22 66 C22 46 36 28 60 28 Z", p.shade);
+    },
+    function (p) {
+      return '<ellipse cx="60" cy="66" rx="30" ry="32" fill="' + p.body + '" stroke="' + p.shade + '" stroke-width="3"/>' +
+        '<path d="M34 62 q14 -10 22 4 q-12 12 -22 -4 Z" fill="' + p.belly + '" stroke="' + p.shade + '" stroke-width="2.6"/>' +
+        '<path d="M62 64 q18 -6 26 6 q-14 10 -26 -6 Z" fill="' + p.accent + '" stroke="' + p.shade + '" stroke-width="2.6" opacity=".9"/>' +
+        '<path d="M86 60 l14 -6 l-2 12 Z" fill="' + p.accent + '" stroke="' + p.shade + '" stroke-width="2.6" stroke-linejoin="round"/>' +
+        '<path d="M52 44 q8 -14 16 -2" fill="none" stroke="' + p.shade + '" stroke-width="3" stroke-linecap="round"/>';
+    },
+    function (p) {
+      return '<path d="M28 60 q0 -32 32 -32 q30 0 30 32 q0 30 -30 34 q-32 4 -32 -34 Z" fill="' + p.body + '" stroke="' + p.shade + '" stroke-width="3"/>' +
+        '<path d="M88 58 l18 -16 l0 34 Z" fill="' + p.accent + '" stroke="' + p.shade + '" stroke-width="2.8" stroke-linejoin="round"/>' +
+        '<path d="M44 40 q10 8 4 18" fill="none" stroke="' + p.belly + '" stroke-width="4" stroke-linecap="round" opacity=".7"/>';
+    },
+    function (p) {
+      return '<ellipse cx="60" cy="66" rx="31" ry="28" fill="' + p.body + '" stroke="' + p.shade + '" stroke-width="3"/>' +
+        '<ellipse cx="40" cy="46" rx="12" ry="16" fill="' + p.belly + '" stroke="' + p.shade + '" stroke-width="2.4" opacity=".85"/>' +
+        '<ellipse cx="80" cy="46" rx="12" ry="16" fill="' + p.belly + '" stroke="' + p.shade + '" stroke-width="2.4" opacity=".85"/>' +
+        '<path d="M52 34 q-4 -12 -12 -15" fill="none" stroke="' + p.shade + '" stroke-width="3" stroke-linecap="round"/>' +
+        '<path d="M68 34 q4 -12 12 -15" fill="none" stroke="' + p.shade + '" stroke-width="3" stroke-linecap="round"/>' +
+        '<circle cx="39" cy="18" r="3.6" fill="' + p.accent + '"/>' +
+        '<circle cx="81" cy="18" r="3.6" fill="' + p.accent + '"/>';
+    },
+    function (p) {
+      return '<path d="M38 66 q-2 -30 22 -30 q24 0 22 30 q-2 24 -22 24 q-20 0 -22 -24 Z" fill="' + p.body + '" stroke="' + p.shade + '" stroke-width="3"/>' +
+        '<path d="M60 36 q-20 -4 -26 -18 q18 0 26 12" fill="' + p.accent + '" stroke="' + p.shade + '" stroke-width="2.6" stroke-linejoin="round"/>' +
+        '<path d="M60 36 q20 -4 26 -18 q-18 0 -26 12" fill="' + p.belly + '" stroke="' + p.shade + '" stroke-width="2.6" stroke-linejoin="round"/>' +
+        '<path d="M36 88 l48 0 l-6 14 l-36 0 Z" fill="' + p.accent + '" stroke="' + p.shade + '" stroke-width="2.8" stroke-linejoin="round"/>';
+    },
+    function (p) {
+      return '<path d="M60 20 l11 22 l24 3 l-18 17 l5 24 l-22 -12 l-22 12 l5 -24 l-18 -17 l24 -3 Z" fill="' + p.body + '" stroke="' + p.shade + '" stroke-width="3" stroke-linejoin="round"/>';
+    },
+    function (p) {
+      return '<path d="M60 18 l26 22 l-8 44 l-36 0 l-8 -44 Z" fill="' + p.body + '" stroke="' + p.shade + '" stroke-width="3" stroke-linejoin="round"/>' +
+        '<path d="M60 18 l0 66" stroke="' + p.belly + '" stroke-width="3" opacity=".65"/>' +
+        '<path d="M34 40 l26 6 l26 -6" fill="none" stroke="' + p.belly + '" stroke-width="3" opacity=".55"/>';
+    },
+    function (p) {
+      return '<path d="M22 52 q0 -26 38 -26 q38 0 38 26 q0 10 -10 12 l-56 0 q-10 -2 -10 -12 Z" fill="' + p.body + '" stroke="' + p.shade + '" stroke-width="3"/>' +
+        '<path d="M40 64 l40 0 l-4 32 q-16 6 -32 0 Z" fill="' + p.belly + '" stroke="' + p.shade + '" stroke-width="3"/>' +
+        '<circle cx="40" cy="44" r="4.4" fill="' + p.belly + '" opacity=".9"/>' +
+        '<circle cx="70" cy="36" r="3.2" fill="' + p.belly + '" opacity=".9"/>' +
+        '<circle cx="84" cy="48" r="3.6" fill="' + p.belly + '" opacity=".9"/>';
+    },
+    function (p) {
+      return '<path d="M28 62 q0 -34 32 -34 q32 0 32 34 l0 26 q-8 -8 -16 0 q-8 8 -16 0 q-8 -8 -16 0 q-8 8 -16 0 Z" fill="' + p.body + '" stroke="' + p.shade + '" stroke-width="3" stroke-linejoin="round"/>';
+    }
+  ];
+
+  var cache = {};
+
+  function svg(word) {
+    var key = String(word || "").toLowerCase();
+    if (cache[key]) return cache[key];
+    var h = hash(key || "word");
+    var b = pickBody(h);
+    var p = PALETTES[Math.floor(h / 100) % PALETTES.length];
+    var eyeMode = Math.floor(h / 800) % 3;
+    var mouthMode = Math.floor(h / 2400) % 3;
+    var hasSpots = Math.floor(h / 7200) % 2 === 1;
+    var f = FACE[b];
+    var inner = BODIES[b](p) + spots(p, hasSpots) + eyes(p, eyeMode, f) + mouth(p, mouthMode, f) + cheeks(p, f);
+    var out = '<svg class="sprite-svg" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' +
+      '<ellipse cx="60" cy="106" rx="30" ry="6" fill="' + p.shade + '" opacity=".16"/>' +
+      inner +
+      '</svg>';
+    cache[key] = out;
+    return out;
+  }
+
+  return { svg: svg, paletteOf: function (w) { return PALETTES[Math.floor(hash(String(w).toLowerCase()) / 100) % PALETTES.length]; } };
+})();
+
 /* 游戏状态、出题、渲染与计分 */
 var state = {
   stars: 0,
@@ -9544,7 +9883,7 @@ function renderWrongRank() {
     rank.textContent = String(i + 1);
     var face = document.createElement("span");
     face.className = "wr-face";
-    face.textContent = item.emoji;
+    face.innerHTML = spriteHtml(item.en, item.emoji);
     var word = document.createElement("span");
     word.className = "wr-word";
     var en = document.createElement("b");
@@ -9855,7 +10194,7 @@ function renderRecognize() {
   document.getElementById("zhWord").style.display = "none";
   document.getElementById("sentenceText").style.display = "none";
   document.getElementById("hintZh").textContent = "认一次，接着就要把它拼出来";
-  document.getElementById("creatureFace").textContent = task.emoji;
+  document.getElementById("creatureFace").innerHTML = spriteHtml(task.en, task.emoji);
   document.getElementById("recWord").textContent = task.en;
   var bar = document.getElementById("modeBar");
   bar.classList.remove("gone");
@@ -9973,7 +10312,7 @@ function render() {
   } else {
     document.getElementById("prompt").textContent = "第 " + state.round + " 关 · " + promptText;
   }
-  document.getElementById("creatureFace").textContent = isListen ? "🎧" : task.emoji;
+  document.getElementById("creatureFace").innerHTML = isListen ? '<span class="sprite-emoji">🎧</span>' : spriteHtml(task.en, task.emoji);
   var zhWord = document.getElementById("zhWord");
   var sentText = document.getElementById("sentenceText");
   if (isSentence) {
@@ -10085,6 +10424,12 @@ function render() {
   renderRewards();
   renderTaskBanner();
 }
+/* 统一形象入口：有参数化精灵就用精灵，没有就退回 emoji。
+ * 同一个词在图鉴、答题区、错词榜里必须是同一只，孩子才能靠形象记词。 */
+function spriteHtml(word, fallback) {
+  if (typeof SPRITES !== "undefined" && word) return SPRITES.svg(word);
+  return '<span class="sprite-emoji">' + (fallback || "🌱") + "</span>";
+}
 function renderAlbum() {
   var album = document.getElementById("album");
   album.innerHTML = "";
@@ -10098,7 +10443,7 @@ function renderAlbum() {
     var d = document.createElement("div");
     d.className = "card-slot owned";
     if (rec.times >= 3) d.classList.add("mastered");
-    d.innerHTML = '<div class="face">' + w.emoji + '</div><div class="en">' + w.en + '</div>';
+    d.innerHTML = '<div class="face">' + spriteHtml(w.en, w.emoji) + '</div><div class="en">' + w.en + '</div>';
     d.title = w.zh + " · 已拼对 " + rec.times + " 次" + (rec.times >= 3 ? " · 已掌握" : "");
     album.appendChild(d);
   });
@@ -16279,6 +16624,23 @@ document.addEventListener("keydown", function (e) {
     undoLast();
   }
 });
+
+/* 折叠区：图鉴 / 错词 / 奖励默认收起，把首屏让给答题卡。
+ * 展开状态只放内存、不落盘 —— 刷新回到收起，孩子每次打开都能看到"下面还有什么"。
+ * 收起时内部内容仍会被 render 更新，只是不占高度。 */
+(function bindFolds() {
+  var heads = document.querySelectorAll(".fold-head");
+  for (var i = 0; i < heads.length; i += 1) {
+    heads[i].addEventListener("click", function () {
+      var body = document.getElementById(this.getAttribute("data-fold"));
+      if (!body) return;
+      var willOpen = body.hidden;
+      body.hidden = !willOpen;
+      this.setAttribute("aria-expanded", willOpen ? "true" : "false");
+      this.classList.toggle("open", willOpen);
+    });
+  }
+})();
 
 /* 启动入口：加载存档并开第一局 */
 load();
