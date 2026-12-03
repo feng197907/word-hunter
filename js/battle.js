@@ -820,6 +820,18 @@ function battleMood(target, mood) {
    charge=蓄力（轻粒子）、guard=免伤（盾光，不震）、hurt=孩子掉心（冷红轻震不闪白）。
    全部用 class 开关 + CSS 动画，动画结束自动退回，不建常驻 DOM、不留定时器堆积。 */
 function battleFx(fx, side) {
+  /* 音效层：和视觉同档位一起触发。sfx() 内部会查静音开关，这里不用再判断。
+     打击音延后 55ms：让 battleAnswer 随后那声 ok/combo 答题音先立住，
+     听觉上是「叮（答对）→ 唰（砍中）」两层，不是糊成一团。
+     打击音短而轻、音量低于答题音，只做动作层，不盖掉对错确认。 */
+  if (fx) {
+    setTimeout(function () {
+      if (fx === "hit") sfx("hit");
+      else if (fx === "charge") sfx("charge");
+      else if (fx === "guard") sfx("guard");
+      else if (fx === "hurt") sfx("hurt");
+    }, 55);
+  }
   var field = battleEl("battleField");
   var fxEl = battleEl("battleFx");
   if (!field || !fxEl) return;

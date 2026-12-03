@@ -281,6 +281,23 @@ function renderStreak() {
 var SFX_CTX = null;
 var SFX_MUTED = false;
 var SFX_KEY = "wordHunter_sfx_v1";
+/* 音色表：ok/no/combo 保持原有参数不变；hit/charge/guard/hurt 是战斗打击音。
+   设计原则——打击音比答题音更短更轻，叠在答题音之上当「动作层」，
+   不盖掉 ok/combo 那声「答对了」的确认音（孩子靠它判断对错）。
+   slide=频率下滑（刀砍/闷击感），up=频率上扬（金属盾叮）。 */
+var SFX_TONES = {
+  ok:     { notes: [660, 990],      type: "sine",     peak: 0.14, dur: 0.17, gap: 0.08 },
+  no:     { notes: [300, 210],      type: "triangle", peak: 0.09, dur: 0.17, gap: 0.08 },
+  combo:  { notes: [660, 880, 1320],type: "sine",     peak: 0.14, dur: 0.17, gap: 0.08 },
+  /* 攻击命中：方波快速下滑，像刀砍的「唰」，短而轻 */
+  hit:    { notes: [820, 300],      type: "square",   peak: 0.10, dur: 0.10, gap: 0.045, slide: 0.45 },
+  /* 蓄力：一声很轻的短音，提示「这题在攒破甲」 */
+  charge: { notes: [520],           type: "sine",     peak: 0.05, dur: 0.09, gap: 0 },
+  /* 免伤：高频上扬三角波，金属盾「叮」 */
+  guard:  { notes: [1320, 1760],    type: "triangle", peak: 0.09, dur: 0.16, gap: 0.05, up: 1.15 },
+  /* 被攻击：低频闷「咚」，不刺耳，和答错的 no 明显区分 */
+  hurt:   { notes: [220, 150],      type: "triangle", peak: 0.11, dur: 0.14, gap: 0.06, slide: 0.7 }
+};
 function loadSfx() {
   try {
     SFX_MUTED = localStorage.getItem(SFX_KEY) === "off";
@@ -307,26 +324,31 @@ function toggleSfx() {
 }
 function sfx(kind) {
   if (SFX_MUTED) return;
+  var tone = SFX_TONES[kind] || SFX_TONES.ok;
   try {
     var AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
     if (!SFX_CTX) SFX_CTX = new AC();
     if (SFX_CTX.state === "suspended" && SFX_CTX.resume) SFX_CTX.resume();
-    var notes = kind === "no" ? [300, 210] : kind === "combo" ? [660, 880, 1320] : [660, 990];
     var t0 = SFX_CTX.currentTime;
-    for (var i = 0; i < notes.length; i += 1) {
+    for (var i = 0; i < tone.notes.length; i += 1) {
       var osc = SFX_CTX.createOscillator();
       var g = SFX_CTX.createGain();
-      osc.type = kind === "no" ? "triangle" : "sine";
-      osc.frequency.value = notes[i];
-      var at = t0 + i * 0.08;
+      osc.type = tone.type;
+      osc.frequency.setValueAtTime(tone.notes[i], t0 + i * tone.gap);
+      /* 刀砍的「唰」/闷击的「咚」：频率在音的过程中滑下去 */
+      if (tone.slide) osc.frequency.exponentialRampToValueAtTime(
+        tone.notes[i] * tone.slide, t0 + i * tone.gap + tone.dur);
+      if (tone.up) osc.frequency.exponentialRampToValueAtTime(
+        tone.notes[i] * tone.up, t0 + i * tone.gap + tone.dur);
+      var at = t0 + i * tone.gap;
       g.gain.setValueAtTime(0.0001, at);
-      g.gain.exponentialRampToValueAtTime(kind === "no" ? 0.09 : 0.14, at + 0.012);
-      g.gain.exponentialRampToValueAtTime(0.0001, at + 0.17);
+      g.gain.exponentialRampToValueAtTime(tone.peak, at + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, at + tone.dur);
       osc.connect(g);
       g.connect(SFX_CTX.destination);
       osc.start(at);
-      osc.stop(at + 0.2);
+      osc.stop(at + tone.dur + 0.03);
     }
   } catch (e) {}
 }
