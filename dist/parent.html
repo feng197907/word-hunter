@@ -8,20 +8,23 @@
 <title>单词猎手 · 家长管理</title>
   <style>
   :root {
-    /* Apple 系统中性配色：底色一块淡淡的系统分组灰，内容全是纯白；
-       文字只用系统 label / secondary / tertiary 三级灰；强调色只有一个 indigo，
-       其他颜色只在「有语义」的地方出现（星星=橙、连击=绿、错误=红） */
-    --bg:#F2F2F7; --surface:#FFFFFF; --surface-2:#FBFBFD; --surface-3:#EFEFF4;
-    --ink:#1C1C1E; --ink-2:#6C6C70; --ink-3:#A5A5AA; --line:#E5E5EA;
-    --brand:#5856D6; --brand-deep:#4644C4; --brand-soft:rgba(88,86,214,.10);
-    --gold:#FF9F0A; --gold-soft:#FFF3E0; --gold-deep:#B26A00;
-    --cyan:#30B0C7; --cyan-soft:#E6F6F9;
-    --mint:#34C759; --mint-deep:#248A3D; --mint-soft:#EAF9EE;
-    --coral:#FF3B30; --coral-soft:#FFECEB; --coral-deep:#C22B22;
+    /* 童趣暖紫配色（2026-12-03 第二版）：
+       上一版走的是 Apple 系统分组灰，对成人工具页合适，但这是给孩子玩的 ——
+       底色换成暖奶油 + 淡紫的柔和渐变，文字用带紫调的墨色而不是纯灰，
+       强调色提到更亮的紫 #7C5CFF，语义色用糖果色（阳光黄 / 蜜桃橘 / 薄荷绿 / 天蓝 / 草莓粉）。
+       规矩没变：颜色只用来分区和标语义，不靠它撑装饰 */
+    --bg:#FFF8F2; --surface:#FFFFFF; --surface-2:#FCFAFF; --surface-3:#F4EFFC;
+    --ink:#2B2350; --ink-2:#6E6390; --ink-3:#A79BC4; --line:#EDE6F8;
+    --brand:#7C5CFF; --brand-deep:#6440F0; --brand-soft:#F1ECFF;
+    --gold:#FFB020; --gold-soft:#FFF4DE; --gold-deep:#B47400;
+    --cyan:#2CB9FF; --cyan-soft:#E5F5FF; --cyan-deep:#0A7FBF;
+    --mint:#16C79A; --mint-deep:#0B8F6E; --mint-soft:#E2FAF3;
+    --coral:#FF6B6B; --coral-soft:#FFEEEC; --coral-deep:#D93F35;
+    --pink:#FF7EB6; --pink-soft:#FFEDF5; --pink-deep:#D64B87;
     /* 旧变量别名：保持原有选择器自动继承新配色 */
     --paper:var(--surface); --grass:var(--mint-deep); --grass-deep:var(--mint-deep);
     --sky:var(--cyan); --danger:var(--coral); --ink-soft:var(--ink-2);
-    --shadow:0 1px 2px rgba(0,0,0,.04), 0 10px 30px rgba(0,0,0,.05);
+    --shadow:0 1px 2px rgba(90,60,180,.05), 0 10px 30px rgba(90,60,180,.07);
     --ease-pop:cubic-bezier(.34,1.56,.64,1); --ease-out:cubic-bezier(.2,.9,.3,1);
     --font:"SF Pro Display",-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;
     /* ui-rounded 是通用字族关键字，Windows 上没有对应字体时会回落到默认衬线体，
@@ -46,8 +49,14 @@
     /* 去掉双击缩放和 300ms 点击延迟；pan / 双指缩放仍可用 */
     touch-action: manipulation;
     background-color: var(--bg);
-    /* 中性底：不再铺彩色光晕。Apple 的分组列表靠「一块灰底 + 一张白卡片」
-       的明度差分区，加了渐变反而让白卡片浮不起来 */
+    /* 暖奶油底 + 两团很淡的紫/蜜桃光晕。压在 12% 以内、半径拉大到 60vw，
+       目的是让整页有点空气感，而不是让孩子注意「这里有渐变色」；
+       白卡片仍然靠明度差浮起来，不会被衬得发脏 */
+    background-image:
+      radial-gradient(60vw 42vh at 12% -4%, rgba(124,92,255,.14), transparent 70%),
+      radial-gradient(58vw 40vh at 96% 4%, rgba(255,126,182,.13), transparent 70%);
+    background-attachment: fixed;
+    background-repeat: no-repeat;
     color: var(--ink); font-family: var(--font); font-size: 16px; font-weight: 600; line-height: 1.5;
     display: flex; justify-content: center; padding: 26px 16px 48px;
     -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale;
@@ -2341,6 +2350,204 @@
     background: radial-gradient(circle at 32% 26%, #fff 0%, var(--surface-2) 62%, var(--surface-3) 100%);
     border: 1px solid var(--line);
     box-shadow: 0 2px 6px rgba(0,0,0,.05), inset 0 0 0 4px rgba(255,255,255,.7);
+  }
+
+  /* ===== 童趣配色层（2026-12-03 第二版）=====
+     骨架沿用上一版：两行顶栏、分段控件、设置面板，结构一处未动。
+     这一层只做「变活泼」和用户点出的三处细节。
+     上一版的中性灰是做给成人工具看的，孩子看的页面需要颜色给东西分类，
+     但颜色要有规矩：每颗胶囊、每张入口卡各管一件事，颜色只用来区分和提示状态，
+     不拿去刷边框和背景。 */
+
+  /* --- 1. 状态行：四等分，每格一颗糖果色 ---
+     原来按内容宽度排，四个胶囊宽窄不一，右边还留着一段空；
+     等分之后视线可以从头扫到尾，数字也落在固定位置上，孩子看两眼就知道哪个变了。
+     旧版 ≤540 用 font-size:0 + ::before 补 emoji 的压缩写法要一起关掉，
+     否则文字不显示、emoji 还会重复一枚 */
+  .hud {
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px; overflow: visible;
+    scroll-snap-type: none;
+    -webkit-mask-image: none; mask-image: none;
+  }
+  .hud > * { min-width: 0; scroll-snap-align: none; }
+  .hud .pill {
+    height: 44px; min-height: 44px; padding: 0 5px;
+    display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+    border: none; border-radius: 14px;
+    font-size: 12.5px; font-weight: 700; letter-spacing: -.01em;
+    white-space: nowrap; overflow: hidden;
+  }
+  .hud .pill span { font-size: 15px; font-weight: 800; line-height: 1; color: inherit; }
+  .hud .pill span.pill-unit {
+    margin-left: 3px; font-size: 11.5px; font-weight: 600; opacity: .78;
+  }
+  .hud .pill::before { content: none; }
+  .hud .pill.star {
+    background: var(--gold-soft); color: var(--gold-deep);
+    box-shadow: inset 0 0 0 1.5px rgba(255,176,32,.26);
+  }
+  .hud .pill.combo {
+    background: var(--coral-soft); color: var(--coral-deep);
+    box-shadow: inset 0 0 0 1.5px rgba(255,107,107,.24);
+  }
+  .hud .pill.daily {
+    background: var(--mint-soft); color: var(--mint-deep);
+    box-shadow: inset 0 0 0 1.5px rgba(22,199,154,.24);
+  }
+  .hud .pill.streak {
+    background: var(--cyan-soft); color: var(--cyan-deep);
+    box-shadow: inset 0 0 0 1.5px rgba(44,185,255,.24);
+  }
+  /* 连击热起来：底色加深一档并轻轻呼吸，是四颗里唯一会动的一颗，
+     所以它一动孩子就知道「刚才那下连上了」 */
+  .hud .pill.combo.hot {
+    background: #FFDFDB; color: var(--coral-deep);
+    box-shadow: inset 0 0 0 1.5px rgba(255,107,107,.42);
+    animation: combo-breathe 1.6s ease-in-out infinite;
+  }
+  .hud .pill.combo.hot span { color: var(--coral-deep); }
+  @keyframes combo-breathe {
+    0%, 100% { box-shadow: inset 0 0 0 1.5px rgba(255,107,107,.42); }
+    50% { box-shadow: inset 0 0 0 2px rgba(255,107,107,.70), 0 3px 10px rgba(255,107,107,.22); }
+  }
+  .hud .pill.daily.done { background: var(--mint); color: #fff; box-shadow: none; }
+  .hud .pill.daily.done span { color: #fff; }
+  .hud .pill.daily.off { opacity: .55; box-shadow: inset 0 0 0 1.5px rgba(110,99,144,.18); }
+  @media (max-width: 359px) {
+    .hud .pill span.pill-unit { display: none; }
+    .hud .pill { font-size: 11.5px; }
+  }
+
+  /* --- 2. 设置按钮「⋯」：用画出来的三个点，不再靠字形 ---
+     ⋯ 这个字符在 Segoe UI 里自带一圈下边距，靠 padding 挪永远差一两像素，
+     不同系统、不同字号还会各自偏一点。改成三颗 4.5px 的圆点，
+     由 flex 居中，位置就是按钮的几何中心，一次做对 */
+  .more-btn {
+    padding: 0; font-size: 0; letter-spacing: 0;
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+  .more-btn::before {
+    content: ""; display: block; width: 4.5px; height: 4.5px; border-radius: 50%;
+    background: currentColor;
+    box-shadow: 7px 0 0 currentColor, -7px 0 0 currentColor;
+  }
+  .more-btn [hidden] { display: none; }
+
+  /* --- 3. 分段控件与入口卡：分两档上色 ---
+     同一行里「换题型」是一类，「换玩法」是另一类，颜色把它们分开：
+     分段控件只给一层淡紫底和白色滑块，三张入口卡各自一颗糖果色 */
+  .mode-bar .seg { background: #F0E9FC; padding: 3px; border-radius: 14px; gap: 2px; }
+  .mode-bar .seg button {
+    min-height: 38px; border-radius: 11px;
+    color: var(--ink-2); font-weight: 700;
+  }
+  .mode-bar .seg button.active {
+    background: #fff; color: var(--brand-deep); font-weight: 800;
+    box-shadow: 0 2px 7px rgba(124,92,255,.20), 0 0 0 .5px rgba(124,92,255,.08);
+  }
+  .mode-bar .mode-launch button {
+    min-height: 66px; border: none; border-radius: 18px;
+    transition: transform .2s var(--ease-out), box-shadow .2s var(--ease-out), background .2s var(--ease-out);
+  }
+  .mode-bar .mode-launch button[data-mode="battle"] {
+    background: #FFEFEE; color: var(--coral-deep);
+    box-shadow: inset 0 0 0 1.5px rgba(255,107,107,.20);
+  }
+  .mode-bar .mode-launch button[data-mode="shop"] {
+    background: var(--pink-soft); color: var(--pink-deep);
+    box-shadow: inset 0 0 0 1.5px rgba(255,126,182,.22);
+  }
+  .mode-bar .mode-launch button[data-mode="reading"] {
+    background: var(--cyan-soft); color: var(--cyan-deep);
+    box-shadow: inset 0 0 0 1.5px rgba(44,185,255,.22);
+  }
+  .mode-bar .mode-launch button.active {
+    color: #fff;
+    box-shadow: 0 6px 16px rgba(124,92,255,.22);
+  }
+  .mode-bar .mode-launch button[data-mode="battle"].active { background: var(--coral); box-shadow: 0 6px 16px rgba(255,107,107,.30); }
+  .mode-bar .mode-launch button[data-mode="shop"].active { background: var(--pink); box-shadow: 0 6px 16px rgba(255,126,182,.30); }
+  .mode-bar .mode-launch button[data-mode="reading"].active { background: var(--cyan); box-shadow: 0 6px 16px rgba(44,185,255,.30); }
+  .mode-bar .mode-launch .launch-ico { font-size: 21px; }
+
+  /* --- 4. 卡片与主行动：投影带紫、顶部一条极细彩条 ---
+     彩条只 3px，作用是给答题卡一个「这是内容区」的记号；
+     上一版整条渐变铺满顶部，那是装饰，这一版只是界标 */
+  .card {
+    border-radius: 24px;
+    box-shadow: 0 2px 4px rgba(90,60,180,.04), 0 12px 32px rgba(90,60,180,.09);
+  }
+  .game-card { position: relative; overflow: hidden; }
+  .game-card::before {
+    display: block; content: "";
+    position: absolute; left: 0; right: 0; top: 0; height: 3px;
+    background: linear-gradient(90deg, var(--brand), var(--pink) 55%, var(--gold));
+    border-radius: 24px 24px 0 0;
+  }
+  /* 主按钮统一走「紫 → 粉」的渐变：整页唯一的高饱和块，见到即代表"现在做这个" */
+  button.primary, .btn-primary, .result-actions button.primary,
+  .daily-actions button.primary, .rd-done-actions button.primary, .more-done.primary {
+    background: linear-gradient(135deg, var(--brand), #9B6BFF 55%, var(--pink));
+    border: none; color: #fff;
+    box-shadow: 0 6px 16px rgba(124,92,255,.28);
+  }
+  .more-done {
+    background: var(--brand-soft); color: var(--brand-deep);
+    font-weight: 700;
+  }
+  .more-done:active { transform: scale(.985); }
+
+  /* 精灵底座回暖：一圈淡紫到蜜桃的光，比纯灰底更像"它住在这儿" */
+  .creature-face {
+    background: radial-gradient(circle at 32% 24%, #fff 0%, #FBF5FF 52%, #FFF0F6 100%);
+    border: 1px solid rgba(124,92,255,.14);
+    box-shadow: 0 4px 14px rgba(124,92,255,.10), inset 0 0 0 4px rgba(255,255,255,.8);
+  }
+
+  /* 面板与折叠区跟上同一套：白卡片、24 圆角、紫调阴影 */
+  .more-card { border: none; border-radius: 26px; box-shadow: 0 24px 64px rgba(60,30,120,.26); }
+  .fold-head {
+    border-radius: 18px;
+    box-shadow: 0 2px 4px rgba(90,60,180,.04), 0 6px 18px rgba(90,60,180,.05);
+  }
+  /* 家长页：底色跟游戏页一致，卡片同圆角，按钮回到品牌色 */
+  body.pp-body { background: var(--bg); }
+  .pp-box {
+    border-radius: 24px;
+    box-shadow: 0 2px 4px rgba(90,60,180,.04), 0 12px 32px rgba(90,60,180,.08);
+  }
+
+  /* 等分之后不再靠横向滚动，旧版为了「滑到边缘不留白」加的负边距要撤掉，
+     否则四颗胶囊会顶到屏幕两侧，和下面的卡片对不齐 */
+  @media (max-width: 640px) {
+    .hud { margin: 0; padding: 0; }
+  }
+
+  /* 彩条修正：旧版把渐变铺在 .game-card 自己的 background 上（3px 高），
+     而 ::before 是右上角一团 160px 的装饰圆。上面那条 ::before 规则只改了
+     定位没改 width，彩条就被 160px 卡住了 —— 两条叠在一起谁也看不整。
+     现在只留一条：卡片背景恢复纯白，彩条由 ::before 铺满整宽 */
+  .game-card { background-image: none; }
+  .game-card::before {
+    width: auto; height: 3px; border-radius: 0;
+    top: 0; left: 0; right: 0; bottom: auto;
+    opacity: 1; z-index: 2;
+    background: linear-gradient(90deg, var(--brand), var(--pink) 52%, var(--gold));
+  }
+
+  /* 宽屏下四等分后每颗 164px，原来的字号撑不满，看着空。
+     数字放大到 17，单位回到 12，保持同一套比例 */
+  @media (min-width: 601px) {
+    .hud .pill { height: 48px; min-height: 48px; font-size: 13.5px; gap: 5px; }
+    .hud .pill span { font-size: 17px; }
+    .hud .pill span.pill-unit { font-size: 12px; }
+  }
+
+  /* 系统开了「减弱动态效果」就不让连击胶囊呼吸：
+     这类常驻循环动画对前庭敏感的人是持续干扰，不是装饰 */
+  @media (prefers-reduced-motion: reduce) {
+    .hud .pill.combo.hot { animation: none; }
   }
 
 </style>

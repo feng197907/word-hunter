@@ -288,6 +288,10 @@ document.addEventListener("keydown", function (e) {
     }
     if (!row || row === this) return;
     if (row.id === "sfxToggle") return;
+    /* 教材册次是原地改值的行，点了不能关面板：
+       一是手机上原生下拉正铺在面板上方，面板一收就把选择器一起带走了；
+       二是切完册孩子常常还要接着换单词，留在面板里才顺 */
+    if (row.className && String(row.className).indexOf("more-row-static") >= 0) return;
     setTimeout(close, 180);
   });
 })();
