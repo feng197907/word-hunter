@@ -3331,6 +3331,30 @@
     .combo-burst.show { animation: none !important; opacity: 0 !important; }
   }
 
+  /* ===== 第七版 · 视觉反馈收据 + 血条延迟追赶 =====
+     借鉴 liuxiaoyan-action 的 combat_feedback.gd：
+     主血条在掉血瞬间立刻缩短，拖尾条停在旧血量 140ms 后再用 550ms 追上，
+     给孩子眼睛一个「刚才掉了多少」的缓冲，而不是一条突然跳走的绿条。
+     拖尾只在掉血时出现，加血/重置时立即隐藏。 */
+  .hp-track { position: relative; overflow: hidden; }
+  .hp-track i { position: relative; z-index: 2; transition: width .12s var(--ease-out); }
+  .hp-track .hp-trail {
+    position: absolute; left: 0; top: 0; z-index: 1; height: 100%;
+    display: block; width: 100%; border-radius: inherit;
+    background: var(--coral); opacity: 0; pointer-events: none;
+    transition: none;
+  }
+  .hp-track .hp-trail.running {
+    opacity: .85;
+    transition: width .55s var(--ease-out) .14s;
+  }
+  .enemy-track .hp-trail { background: var(--gold); }
+  /* 减少动态效果：拖尾不动画、不显示，主血条回归普通过渡 */
+  @media (prefers-reduced-motion: reduce) {
+    .hp-track .hp-trail { display: none !important; }
+    .hp-track i { transition: width .3s var(--ease-out) !important; }
+  }
+
 </style>
 </head>
 <body class="pp-body">

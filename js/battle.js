@@ -680,6 +680,11 @@ function battleRenderHud() {
   battleEl("enemyHpText").textContent = BATTLE.enemyHp + "/" + BATTLE.enemyMax;
   battleEl("heroHpFill").style.width = Math.max(0, BATTLE.heroHp / BATTLE.heroMax * 100) + "%";
   battleEl("enemyHpFill").style.width = Math.max(0, BATTLE.enemyHp / BATTLE.enemyMax * 100) + "%";
+  /* 血量只增不减的场合（开新关、治疗、复盘回到满血）清掉拖尾，别留旧色块 */
+  var hTrail = battleEl("heroHpTrail");
+  var eTrail = battleEl("enemyHpTrail");
+  if (hTrail && !hTrail.classList.contains("running")) hTrail.style.width = Math.max(0, BATTLE.heroHp / BATTLE.heroMax * 100) + "%";
+  if (eTrail && !eTrail.classList.contains("running")) eTrail.style.width = Math.max(0, BATTLE.enemyHp / BATTLE.enemyMax * 100) + "%";
   /* 顶部只显示本关暂存，结算后才写进总星数——孩子能看见攒了多少，但拿不走未结算的 */
   battleEl("battleStars").textContent = BATTLE.pending;
   battleEl("battleWaveLabel").textContent = BATTLE.wave === "revenge" ? "🔥 错词复仇" : "⚔️ 普通波次";
@@ -814,6 +819,35 @@ function battleMood(target, mood) {
   if (!svg) return;
   svg.classList.remove("mood-attack", "mood-hurt");
   if (mood) svg.classList.add("mood-" + mood);
+}
+/* 血条拖尾：视觉收据，只读 before/after 两个快照，绝不写回 BATTLE。
+   主血条由 battleRenderHud() 立刻缩短；拖尾条停在旧血量 140ms 后
+   用 550ms 追到新血量，给孩子眼睛一个「掉了多少」的缓冲。
+   加血、重置、未掉血时把拖尾收掉，避免残留旧色块。 */
+var HP_TRAIL_TIMERS = {};
+function battleHpTrail(who, before, after) {
+  var el = battleEl(who === "hero" ? "heroHpTrail" : "enemyHpTrail");
+  if (!el) return;
+  if (HP_TRAIL_TIMERS[who]) { clearTimeout(HP_TRAIL_TIMERS[who]); HP_TRAIL_TIMERS[who] = null; }
+  var max = who === "hero" ? BATTLE.heroMax : BATTLE.enemyMax;
+  if (after >= before || !max) {
+    el.className = "hp-trail";
+    return;
+  }
+  var from = Math.max(0, Math.min(100, before / max * 100));
+  var to = Math.max(0, Math.min(100, after / max * 100));
+  /* 先无过渡地摆到旧血量 → 强制回流 → 再挂上带延迟的过渡追到新血量，
+     顺序反了会跳过 140ms 延迟直接动画。 */
+  el.className = "hp-trail";
+  el.style.width = from + "%";
+  void el.offsetWidth;
+  el.className = "hp-trail running";
+  void el.offsetWidth;
+  el.style.width = to + "%";
+  HP_TRAIL_TIMERS[who] = setTimeout(function () {
+    el.className = "hp-trail";
+    HP_TRAIL_TIMERS[who] = null;
+  }, 760);
 }
 /* 打击感覆盖层：只做视觉反馈，不碰伤害/题量/星星/BATTLE 任何数值。
    fx 四档：hit=真掉血（顿帧+闪光+冲击环+8粒子+震屏）、
@@ -951,11 +985,13 @@ function battleAnswer(value, isSpellQuestion) {
     BATTLE.correct += 1;
     BATTLE.charge += 1;
     var damage = 0;
+    var enemyHpBefore = BATTLE.enemyHp;
     if (BATTLE.wave === "revenge" || BATTLE.charge >= BATTLE.hitCost) {
       damage = 1;
       BATTLE.enemyHp = Math.max(0, BATTLE.enemyHp - 1);
       BATTLE.charge = 0;
     }
+    if (damage) battleHpTrail("enemy", enemyHpBefore, BATTLE.enemyHp);
     var gain = battleMarkCorrect();
     battleAnimate("hero", "attack", damage ? "-1" : "蓄力", damage ? "hit" : "charge");
     battleComboFx(BATTLE.combo);
@@ -985,12 +1021,15 @@ function battleAnswer(value, isSpellQuestion) {
     /* 皮肤免伤：有盾先破盾。盾只挡「掉心」，错词照记、照进复仇轮、照扣星，
      * 所以它降低的是中途阵亡、不是练习强度。 */
     var shielded = false;
+    var heroHpBefore = BATTLE.heroHp;
     if (BATTLE.shield > 0) {
       BATTLE.shield -= 1;
       shielded = true;
     } else {
       BATTLE.heroHp = Math.max(0, BATTLE.heroHp - 1);
     }
+    /* 盾挡下时不掉心，不触发拖尾——避免孩子误以为还是挨了打 */
+    if (!shielded) battleHpTrail("hero", heroHpBefore, BATTLE.heroHp);
     var lost = battleMarkWrong();
     battleAnimate("enemy", "attack", shielded ? "🛡️ 挡住了" : "-1 ❤️", shielded ? "guard" : "hurt");
     feedback.textContent = isSpellQuestion
