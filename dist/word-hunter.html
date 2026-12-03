@@ -2947,6 +2947,28 @@
   .toast.good { background: var(--mint-soft); color: var(--mint-deep); border-color: rgba(58,217,127,.5); }
   .toast.oops { background: var(--coral-soft); color: var(--coral-deep); border-color: var(--coral); }
 
+  /* 家长任务清单：把"家长勾选"和"孩子已完成"分成两套独立视觉信号
+     边框=勾选状态（军橙），底色+✓徽标=完成状态（荧光绿），叠加时两者都保留 */
+  .task-chip.done, .task-sent.done { background: var(--mint-soft); color: var(--mint-deep); }
+  .task-chip.done { border-color: var(--mint); }
+  .task-sent.done { border-color: var(--mint); }
+  /* 已勾选 + 已完成：边框保持军橙说明在清单里，绿底说明做过了 */
+  .task-chip.on.done, .task-sent.on.done { border-color: var(--brand); background: var(--mint-soft); color: var(--mint-deep); }
+  .task-sent.done .st em { color: var(--mint); }
+  .task-chip .td, .task-sent .td {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-width: 17px; height: 17px; padding: 0 3px; border-radius: 5px;
+    background: var(--mint); color: #04180C; font-size: 12px; font-weight: 900;
+    line-height: 1; vertical-align: middle;
+  }
+  .task-chip .td { margin-right: 5px; }
+  .task-sent .td { flex: 0 0 18px; width: 18px; margin-left: 4px; }
+  .task-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0 0 10px; font-size: 12px; font-weight: 700; color: var(--ink-2); }
+  .task-legend span { display: inline-flex; align-items: center; gap: 5px; }
+  .task-legend i { display: inline-block; width: 12px; height: 12px; border-radius: 4px; font-style: normal; }
+  .task-legend i.lg-on { background: var(--brand-soft); border: 1px solid var(--brand); }
+  .task-legend i.lg-done { background: var(--mint); border: 1px solid var(--mint); }
+
 </style>
 
 </head>

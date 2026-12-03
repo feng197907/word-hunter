@@ -758,21 +758,28 @@ var taskDirty = false;
 function taskEditorStats() {
   var w = 0;
   var s = 0;
+  var done = 0;
   for (var i = 0; i < WORDS.length; i += 1) {
     if (TASK.words.indexOf(WORDS[i].en) >= 0) w += 1;
   }
   for (var j = 0; j < SENTENCES.length; j += 1) {
     if (TASK.sentences.indexOf(SENTENCES[j].text) >= 0) s += 1;
   }
+  // 孩子今天做过的题：和"家长勾选布置"是两回事，分开统计
+  var items = taskItems();
+  for (var k = 0; k < items.length; k += 1) {
+    if (state.taskDone.indexOf(items[k].key) >= 0) done += 1;
+  }
   return {
     w: w,
     s: s,
+    done: done,
     total: w + s
   };
 }
 function updateTaskCount() {
   var st = taskEditorStats();
-  taskCountEl.textContent = "已选 " + st.w + " 个单词 · " + st.s + " 个句子，共 " + st.total + " 题" + (taskDirty ? " · 还没保存" : "");
+  taskCountEl.textContent = "已选 " + st.w + " 个单词 · " + st.s + " 个句子，共 " + st.total + " 题" + (st.done ? " · 孩子已完成 " + st.done + " 题" : "") + (taskDirty ? " · 还没保存" : "");
   taskCountEl.classList.toggle("none", st.total === 0);
   taskCountEl.classList.toggle("dirty", !!taskDirty);
 }
@@ -815,11 +822,13 @@ function renderTaskEditor() {
   });
   taskWordList.innerHTML = "";
   WORDS.forEach(function (w) {
+    var on = TASK.words.indexOf(w.en) >= 0;
+    var done = state.taskDone.indexOf("w:" + w.en) >= 0;
     var btn = document.createElement("button");
     btn.type = "button";
-    btn.className = "task-chip" + (TASK.words.indexOf(w.en) >= 0 ? " on" : "");
-    btn.textContent = w.en + (w.zh ? " " + w.zh : "");
-    btn.title = w.en + (w.zh ? " · " + w.zh : "");
+    btn.className = "task-chip" + (on ? " on" : "") + (done ? " done" : "");
+    btn.innerHTML = (done ? '<span class="td">✓</span>' : "") + esc(w.en + (w.zh ? " " + w.zh : ""));
+    btn.title = w.en + (w.zh ? " · " + w.zh : "") + (done ? " · 孩子今天已完成" : "");
     btn.addEventListener("click", function () {
       toggleTaskWord(w.en, btn);
     });
@@ -830,11 +839,13 @@ function renderTaskEditor() {
   taskSentenceList.innerHTML = "";
   SENTENCES.forEach(function (s) {
     var on = TASK.sentences.indexOf(s.text) >= 0;
+    var done = state.taskDone.indexOf("s:" + s.text) >= 0;
     var row = document.createElement("button");
     row.type = "button";
-    row.className = "task-sent" + (on ? " on" : "");
+    row.className = "task-sent" + (on ? " on" : "") + (done ? " done" : "");
     var full = s.text.replace("___", s.answer);
-    row.innerHTML = '<span class="tk">' + (on ? "✓" : "") + "</span>" + '<span class="st">' + esc(full) + (s.zh ? "<em>" + esc(s.zh) + "</em>" : "") + "</span>";
+    row.innerHTML = '<span class="tk">' + (on ? "✓" : "") + "</span>" + '<span class="st">' + esc(full) + (s.zh ? "<em>" + esc(s.zh) + "</em>" : "") + "</span>" + (done ? '<span class="td">✓</span>' : "");
+    row.title = done ? "孩子今天已完成" : "";
     row.addEventListener("click", function () {
       toggleTaskSent(s.text, row);
     });

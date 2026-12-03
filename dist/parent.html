@@ -2946,6 +2946,28 @@
   .toast.good { background: var(--mint-soft); color: var(--mint-deep); border-color: rgba(58,217,127,.5); }
   .toast.oops { background: var(--coral-soft); color: var(--coral-deep); border-color: var(--coral); }
 
+  /* 家长任务清单：把"家长勾选"和"孩子已完成"分成两套独立视觉信号
+     边框=勾选状态（军橙），底色+✓徽标=完成状态（荧光绿），叠加时两者都保留 */
+  .task-chip.done, .task-sent.done { background: var(--mint-soft); color: var(--mint-deep); }
+  .task-chip.done { border-color: var(--mint); }
+  .task-sent.done { border-color: var(--mint); }
+  /* 已勾选 + 已完成：边框保持军橙说明在清单里，绿底说明做过了 */
+  .task-chip.on.done, .task-sent.on.done { border-color: var(--brand); background: var(--mint-soft); color: var(--mint-deep); }
+  .task-sent.done .st em { color: var(--mint); }
+  .task-chip .td, .task-sent .td {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-width: 17px; height: 17px; padding: 0 3px; border-radius: 5px;
+    background: var(--mint); color: #04180C; font-size: 12px; font-weight: 900;
+    line-height: 1; vertical-align: middle;
+  }
+  .task-chip .td { margin-right: 5px; }
+  .task-sent .td { flex: 0 0 18px; width: 18px; margin-left: 4px; }
+  .task-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0 0 10px; font-size: 12px; font-weight: 700; color: var(--ink-2); }
+  .task-legend span { display: inline-flex; align-items: center; gap: 5px; }
+  .task-legend i { display: inline-block; width: 12px; height: 12px; border-radius: 4px; font-style: normal; }
+  .task-legend i.lg-on { background: var(--brand-soft); border: 1px solid var(--brand); }
+  .task-legend i.lg-done { background: var(--mint); border: 1px solid var(--mint); }
+
 </style>
 </head>
 <body class="pp-body">
@@ -3049,6 +3071,10 @@
       <div class="parent-section">
         <h3>🎯 每日任务</h3>
         <p class="modal-tip">在下面的词库和句库里勾选今天要练的内容。孩子在首页点「▶️ 完成当日任务」，就只练你勾的这几题，全部做完自动把成绩发到你微信。</p>
+        <div class="task-legend">
+          <span><i class="lg-on"></i>军橙框＝你勾选布置</span>
+          <span><i class="lg-done"></i>绿色✓＝孩子今天已完成</span>
+        </div>
         <div class="task-toolbar">
           <span class="task-count" id="taskCount">已选 0 题</span>
           <button class="tiny-btn" id="taskAllWords">全选单词</button>
@@ -11902,21 +11928,28 @@ var taskDirty = false;
 function taskEditorStats() {
   var w = 0;
   var s = 0;
+  var done = 0;
   for (var i = 0; i < WORDS.length; i += 1) {
     if (TASK.words.indexOf(WORDS[i].en) >= 0) w += 1;
   }
   for (var j = 0; j < SENTENCES.length; j += 1) {
     if (TASK.sentences.indexOf(SENTENCES[j].text) >= 0) s += 1;
   }
+  // 孩子今天做过的题：和"家长勾选布置"是两回事，分开统计
+  var items = taskItems();
+  for (var k = 0; k < items.length; k += 1) {
+    if (state.taskDone.indexOf(items[k].key) >= 0) done += 1;
+  }
   return {
     w: w,
     s: s,
+    done: done,
     total: w + s
   };
 }
 function updateTaskCount() {
   var st = taskEditorStats();
-  taskCountEl.textContent = "已选 " + st.w + " 个单词 · " + st.s + " 个句子，共 " + st.total + " 题" + (taskDirty ? " · 还没保存" : "");
+  taskCountEl.textContent = "已选 " + st.w + " 个单词 · " + st.s + " 个句子，共 " + st.total + " 题" + (st.done ? " · 孩子已完成 " + st.done + " 题" : "") + (taskDirty ? " · 还没保存" : "");
   taskCountEl.classList.toggle("none", st.total === 0);
   taskCountEl.classList.toggle("dirty", !!taskDirty);
 }
@@ -11959,11 +11992,13 @@ function renderTaskEditor() {
   });
   taskWordList.innerHTML = "";
   WORDS.forEach(function (w) {
+    var on = TASK.words.indexOf(w.en) >= 0;
+    var done = state.taskDone.indexOf("w:" + w.en) >= 0;
     var btn = document.createElement("button");
     btn.type = "button";
-    btn.className = "task-chip" + (TASK.words.indexOf(w.en) >= 0 ? " on" : "");
-    btn.textContent = w.en + (w.zh ? " " + w.zh : "");
-    btn.title = w.en + (w.zh ? " · " + w.zh : "");
+    btn.className = "task-chip" + (on ? " on" : "") + (done ? " done" : "");
+    btn.innerHTML = (done ? '<span class="td">✓</span>' : "") + esc(w.en + (w.zh ? " " + w.zh : ""));
+    btn.title = w.en + (w.zh ? " · " + w.zh : "") + (done ? " · 孩子今天已完成" : "");
     btn.addEventListener("click", function () {
       toggleTaskWord(w.en, btn);
     });
@@ -11974,11 +12009,13 @@ function renderTaskEditor() {
   taskSentenceList.innerHTML = "";
   SENTENCES.forEach(function (s) {
     var on = TASK.sentences.indexOf(s.text) >= 0;
+    var done = state.taskDone.indexOf("s:" + s.text) >= 0;
     var row = document.createElement("button");
     row.type = "button";
-    row.className = "task-sent" + (on ? " on" : "");
+    row.className = "task-sent" + (on ? " on" : "") + (done ? " done" : "");
     var full = s.text.replace("___", s.answer);
-    row.innerHTML = '<span class="tk">' + (on ? "✓" : "") + "</span>" + '<span class="st">' + esc(full) + (s.zh ? "<em>" + esc(s.zh) + "</em>" : "") + "</span>";
+    row.innerHTML = '<span class="tk">' + (on ? "✓" : "") + "</span>" + '<span class="st">' + esc(full) + (s.zh ? "<em>" + esc(s.zh) + "</em>" : "") + "</span>" + (done ? '<span class="td">✓</span>' : "");
+    row.title = done ? "孩子今天已完成" : "";
     row.addEventListener("click", function () {
       toggleTaskSent(s.text, row);
     });
