@@ -1903,11 +1903,11 @@
     </div>
   </div>
 
-  <!-- 竖屏引导：iPad / 平板横屏时挡住战斗，转回竖屏自动继续 -->
+  <!-- 竖屏引导：仅手机 / 平板（触屏）横屏时挡住战斗，转回竖屏自动继续；桌面网页不弹 -->
   <div class="battle-rotate" id="battleRotate" hidden>
     <div class="rotate-card">
       <div class="rotate-icon" aria-hidden="true">📱</div>
-      <b>请把平板竖过来</b>
+      <b id="rotateTitle">请把平板竖过来</b>
       <p>战斗画面需要竖屏才能完整显示，转回竖屏就会自动继续。</p>
     </div>
   </div>
@@ -11430,9 +11430,32 @@ function battleShowLayer() {
   battleSetModeActive(true);
   battleSyncOrientation();
 }
-/* 竖屏约束：平板横屏时战斗排版会被压扁，先用遮罩挡住并提示转屏。
-   iOS Safari 不支持 screen.orientation.lock，所以遮罩是主手段，锁屏只是加分项。 */
+/* 竖屏约束：手机 / 平板横屏时战斗排版会被压扁，用遮罩挡住并提示转屏。
+   iOS Safari 不支持 screen.orientation.lock，所以遮罩是主手段，锁屏只是加分项。
+
+   只对触屏设备生效：桌面网页哪怕窗口拉得很扁，也不该弹这块「请把设备竖过来」——
+   那里根本没有「转过来」这个动作。判定用媒体查询而不是 UA：
+   - pointer: coarse  主指针是手指（鼠标桌面为 fine）
+   - hover: none      没有悬停能力
+   两条同时成立正好就是手机与平板；带触摸屏的笔记本主指针仍是鼠标，coarse 为 false，
+   不会被误判。iPadOS 13+ 的 UA 伪装成 Macintosh，只查 UA 里的 iPad 字样会漏。 */
+function battleIsTouchDevice() {
+  if (typeof window.matchMedia === "function") {
+    var coarse = window.matchMedia("(pointer: coarse)");
+    var noHover = window.matchMedia("(hover: none)");
+    if (coarse && noHover) return !!(coarse.matches && noHover.matches);
+  }
+  /* 老浏览器没有 matchMedia 时退回 UA 判断 */
+  return /Android|iPhone|iPad|iPod|Windows Phone|Tablet|HarmonyOS/i.test(navigator.userAgent || "");
+}
+/* 手机还是平板：用屏幕短边区分。平板短边都 ≥700（iPad mini 竖屏 744），手机最大约 440。 */
+function battleDeviceKind() {
+  var w = (window.screen && window.screen.width) || 0;
+  var h = (window.screen && window.screen.height) || 0;
+  return Math.min(w, h) >= 700 ? "tablet" : "phone";
+}
 function battleNeedsPortrait() {
+  if (!battleIsTouchDevice()) return false;
   return window.innerWidth >= 600 && window.innerWidth > window.innerHeight;
 }
 function battleSyncOrientation() {
@@ -11442,8 +11465,13 @@ function battleSyncOrientation() {
   if (cover.hidden === !block) return;
   cover.hidden = !block;
   document.body.classList.toggle("battle-tilt", block);
-  /* 支持的浏览器上顺带把屏幕锁竖屏；iPad 会失败，靠遮罩兜底 */
-  if (block) battleTryLockPortrait();
+  if (block) {
+    /* 手机上写「平板」不合适，按设备换称呼 */
+    var title = battleEl("rotateTitle");
+    if (title) title.textContent = battleDeviceKind() === "tablet" ? "请把平板竖过来" : "请把手机竖过来";
+    /* 支持的浏览器上顺带把屏幕锁竖屏；iPad 会失败，靠遮罩兜底 */
+    battleTryLockPortrait();
+  }
 }
 function battleTryLockPortrait() {
   try {
