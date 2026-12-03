@@ -152,6 +152,34 @@
       </div>
 
       <div class="parent-section">
+        <h3>⏱️ 游戏时间</h3>
+        <p class="modal-tip">只限制「战斗」。今日任务和阅读闯关不受影响——那两者有明确终点，做完就结束，不需要限时；连学习一起锁，孩子会把学习和「被剥夺」绑在一起。</p>
+        <div class="score-grid">
+          <label>单次最多玩
+            <select id="battleSessionMin">
+              <option value="0">不限</option>
+              <option value="15">15 分钟</option>
+              <option value="20">20 分钟</option>
+              <option value="30">30 分钟</option>
+            </select>
+          </label>
+          <label>每天最多玩
+            <select id="battleDailyMin">
+              <option value="0">不限</option>
+              <option value="30">30 分钟</option>
+              <option value="45">45 分钟</option>
+              <option value="60">60 分钟</option>
+            </select>
+          </label>
+        </div>
+        <p class="pp-time-now" id="battleTimeNow">今天还没打过</p>
+        <div class="modal-actions">
+          <button class="primary" id="saveTimeBtn">✅ 保存游戏时间</button>
+        </div>
+        <p class="modal-note">到点后战斗入口变成「今天就到这儿」，本局打完才锁，不会打到一半被掐断。计时算真实经过时间，刷新页面或关掉重开都会继续累加；单次与每日两条线取先到的那个。默认 20 分钟 / 45 分钟：默认目标 12 词约 3 分钟，一次推进 8 关约 15 分钟，20 分钟刚好容得下一次完整推进。</p>
+      </div>
+
+      <div class="parent-section">
         <h3>🎁 奖品配置</h3>
         <p class="modal-tip">每行一个奖励：图标、名称、需要多少星。兑换后会出现"待兑现"，家长给完奖励再点"已给奖励"。<br>
           定价建议按"天"算：小奖励约 1 天（60 星上下），中奖励 3–4 天（180 星），大奖励一两周（400–900 星）。孩子按默认目标每天大约能赚 50 星。</p>

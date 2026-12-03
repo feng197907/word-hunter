@@ -218,8 +218,82 @@ function battleSyncDaily() {
   if (!state.battleUnlocked || state.battleUnlocked < 1) state.battleUnlocked = 1;
   if (state.battleUnlocked > BATTLE_STAGES.length) state.battleUnlocked = BATTLE_STAGES.length;
 }
-/* 进关时定本局倍率：今日额度用完返回 0（仍可练手），同一关重复打逐次衰减。 */
-function battleRunMult(stage) {
+
+/* ---------- 游戏时间：单场 + 每日两层闸门 ----------
+ * 只限「战斗」，不限今日任务与阅读：12 词的任务有明确终点（做完就结束），
+ * 连学习一起锁会把「学习」和「被剥夺」绑在一起，那是厌学的起点。
+ *
+ * 计时口径是墙钟——从进关到收工的真实经过时间，不是「答对多少题」。
+ * 反沉迷要管的是占用多久，所以中途发呆、来回换关都算时间。
+ * 刷新不清零：battleSessionStart 落在本地存档里，重新打开继续累加；
+ * 关闭页面走 pagehide 结算，浏览器崩溃或进程被杀时这一场会漏记（已知局限）。
+ * 每日上限防的是「关了再开重新拿 20 分钟」，单场上限防的是一口气打两小时。 */
+var BATTLE_IDLE_MS = 30 * 60 * 1000;
+
+function battleSyncTime() {
+  var t = todayKey();
+  if (state.battleMsDate !== t) {
+    state.battleMsToday = 0;
+    state.battleMsDate = t;
+    state.battleSessionStart = 0;
+    state.battleSessionStages = 0;
+  }
+  if (!(state.battleMsToday > 0)) state.battleMsToday = 0;
+  /* 有一场没正常收尾：超过闲置上限就当人已经走了，把这一场作废。
+     不能按实际间隔全记账——孩子关了页面三小时再打开，会被算成欠了三小时。 */
+  if (state.battleSessionStart > 0 && Date.now() - state.battleSessionStart > BATTLE_IDLE_MS) {
+    state.battleSessionStart = 0;
+    state.battleSessionStages = 0;
+  }
+}
+function battleSessionElapsed() {
+  var start = state.battleSessionStart || 0;
+  return start > 0 ? Math.max(0, Date.now() - start) : 0;
+}
+function battleOpenSession() {
+  if (!(state.battleSessionStart > 0)) {
+    state.battleSessionStart = Date.now();
+    state.battleSessionStages = 0;
+    BATTLE.warn5 = false;
+  }
+}
+/* 收工：把这一场的时长落进今日账本，再清掉进行中的场次 */
+function battleCloseSession() {
+  if (state.battleSessionStart > 0) {
+    state.battleMsToday = (state.battleMsToday || 0) + battleSessionElapsed();
+    state.battleSessionStart = 0;
+    state.battleSessionStages = 0;
+    save();
+  }
+}
+/* 还剩多少毫秒可玩：单场与每日两条线取小；null 表示家长把限制关了 */
+function battleTimeLeftMs() {
+  var left = null;
+  var sessionCap = (SCORE.battleSessionMin || 0) * 60000;
+  var dailyCap = (SCORE.battleDailyMin || 0) * 60000;
+  if (sessionCap > 0) left = sessionCap - battleSessionElapsed();
+  if (dailyCap > 0) {
+    var d = dailyCap - ((state.battleMsToday || 0) + battleSessionElapsed());
+    left = left === null ? d : Math.min(left, d);
+  }
+  return left;
+}
+/* 取整到分钟给孩子看；-1 表示不限 */
+function battleTimeLeftMin() {
+  var ms = battleTimeLeftMs();
+  return ms === null ? -1 : Math.max(0, Math.ceil(ms / 60000));
+}
+function battleTimeBlocked() {
+  var ms = battleTimeLeftMs();
+  return ms !== null && ms <= 0;
+}
+/* 今天在战斗里一共待了多久（含正在进行的这一场），给家长页和结算页看 */
+function battlePlayedToday(extra) {
+  var ms = (state.battleMsToday || 0) + battleSessionElapsed() + (extra || 0);
+  return Math.max(0, Math.floor(ms / 60000));
+}
+
+/* 进关时定本局倍率：今日额度用完返回 0（仍可练手），同一关重复打逐次衰减。 */function battleRunMult(stage) {
   var key = String(stage);
   var n = (state.battlePlays[key] || 0) + 1;
   state.battlePlays[key] = n;
@@ -337,6 +411,38 @@ function battleRenderArt(enemyKey) {
     nameEl.textContent = skin ? skin.name : "狐狸猎手";
   }
 }
+/* 时间到：不弹一句就关掉，把今天打了什么摊开给孩子看——让「停」有个交代，
+   而不是「被告知不能玩了」。数字都取真账，不用编的鼓励话。 */
+function battleShowRest() {
+  battleCloseSession();
+  /* 拦截弹层挂在战斗层里，战斗层不立起来弹层就是 hidden 的子节点——点了像没反应。
+     立起来之后用 rest-only 把背后的关卡界面藏掉，只留模糊底 + 卡片。 */
+  battleShowLayer();
+  battleEl("battleLayer").classList.add("rest-only");
+  var rows = [
+    ["今天在战斗里", battlePlayedToday() + " 分钟"],
+    ["已解锁", "第 " + (state.battleUnlocked || 1) + " 关"],
+    ["今日战斗星", (state.battleDailyStars || 0) + " / " + BATTLE_TUNING.dailyStarCap + " ⭐"],
+    ["今日进度", state.dailyCount + " / " + SCORE.dailyGoal]
+  ];
+  var html = "";
+  for (var i = 0; i < rows.length; i += 1) {
+    html += '<div class="result-row"><span>' + esc(rows[i][0]) + '</span><b>' + esc(rows[i][1]) + "</b></div>";
+  }
+  battleEl("battleRestStats").innerHTML = html;
+  battleEl("battleRest").hidden = false;
+}
+/* 什么时候该收工：连打 3 关 / 今日星额度用完 / 时间剩 5 分钟以内（含已到点）。
+   三条里任意一条成立，结算页就把「今天到这儿」提成主按钮。 */
+function battleRestDue() {
+  var mins = battleTimeLeftMin();
+  var capLeft = Math.max(0, BATTLE_TUNING.dailyStarCap - (state.battleDailyStars || 0));
+  return {
+    stages: (state.battleSessionStages || 0) >= 3,
+    cap: capLeft <= 0,
+    time: mins >= 0 && mins <= 5
+  };
+}
 function battleRenderStagePicker() {
   var box = battleEl("battleStagePicker");
   box.innerHTML = "";
@@ -365,6 +471,14 @@ function battleStart() {
     return;
   }
   battleSyncDaily();
+  battleSyncTime();
+  /* 时间闸门放在关卡选择之前：到点了连关都选不了，孩子不会先挑好关再被拦下来 */
+  if (battleTimeBlocked()) {
+    battleShowRest();
+    return;
+  }
+  battleOpenSession();
+  state.battleSessionStages = (state.battleSessionStages || 0) + 1;
   if (BATTLE.stage > state.battleUnlocked) BATTLE.stage = state.battleUnlocked;
   if (BATTLE.stage < 1) BATTLE.stage = 1;
   var conf = BATTLE_STAGES[(BATTLE.stage - 1) % BATTLE_STAGES.length];
@@ -421,6 +535,12 @@ function battleStart() {
   battleNextQuestion();
   if (BATTLE.runMult <= 0) toast("今天的战斗星星攒满啦，继续打只练手、不再计星", "oops");
   else if (BATTLE.runMult < 1) toast("这一关今天打过了，星星按 " + Math.round(BATTLE.runMult * 100) + "% 计算", "oops");
+  /* 5 分钟提醒一场只给一次：提示多了就成了唠叨，孩子会直接无视 */
+  var minsLeft = battleTimeLeftMin();
+  if (minsLeft >= 0 && minsLeft <= 5 && !BATTLE.warn5) {
+    BATTLE.warn5 = true;
+    toast("今天还能玩约 " + minsLeft + " 分钟，这一关打完就收工吧", "oops");
+  }
 }
 function battleClose() {
   /* 中途返回：暂存的星星不记账，但练过的题仍计入今日目标与连续天数 */
@@ -433,11 +553,15 @@ function battleClose() {
   BATTLE.resultShown = false;
   BATTLE.locked = false;
   battleEl("battleLayer").hidden = true;
+  battleEl("battleLayer").classList.remove("rest-only");
   battleEl("battleResult").hidden = true;
+  battleEl("battleRest").hidden = true;
   document.body.classList.remove("battle-open");
   document.body.classList.remove("battle-tilt");
   battleReleaseOrientation();
   battleSetModeActive(false);
+  /* 收工才结算这一场的时长：中途返回、刷新都算玩过了 */
+  battleCloseSession();
 }
 /* 换装屋底部「去打一局」：关掉商店直接进战斗，省得孩子还要自己找按钮 */
 function battleOpenFromShop() {
@@ -557,8 +681,13 @@ function battleRenderHud() {
   var capEl = battleEl("battleDailyCap");
   if (capEl) {
     var left = Math.max(0, BATTLE_TUNING.dailyStarCap - (state.battleDailyStars || 0));
-    capEl.textContent = left <= 0 ? "今日已满 · 只练手" : "今日还能攒 " + left + "⭐";
+    var capText = left <= 0 ? "今日已满 · 只练手" : "今日还能攒 " + left + "⭐";
+    /* 时间也挂在同一行：孩子只需要看一个地方就知道「还能玩多久 / 还能赚多少」 */
+    var minsLeft = battleTimeLeftMin();
+    if (minsLeft >= 0) capText += minsLeft <= 0 ? " · 时间到" : " · 还能玩 " + minsLeft + " 分钟";
+    capEl.textContent = capText;
     capEl.classList.toggle("full", left <= 0);
+    capEl.classList.toggle("urgent", minsLeft >= 0 && minsLeft <= 5);
   }
 }
 function battleRenderQuestion() {
@@ -882,11 +1011,31 @@ function battleFinish(win) {
     ["今日进度", state.dailyCount + " / " + SCORE.dailyGoal]
   ];
   if (state.dailyDone) rows.push(["今日目标", "已完成 🎉"]);
+  rows.push(["今日已玩", battlePlayedToday() + " 分钟"]);
   var html = "";
   for (var i = 0; i < rows.length; i += 1) {
     html += '<div class="result-row"><span>' + esc(rows[i][0]) + '</span><b>' + esc(rows[i][1]) + "</b></div>";
   }
   battleEl("battleResultStats").innerHTML = html;
+  /* 该收工时把「今天到这儿」提成主按钮、「再来一关」降成旁边的弱按钮。
+     不剥夺继续的权利（硬闸门才管那个），只是不再主动勾着孩子往下走——
+     孩子会点视觉上最重的那个，这是默认选项效应，比任何积分惩罚都管用。 */
+  var due = battleRestDue();
+  var shouldRest = due.stages || due.cap || due.time;
+  var againEl = battleEl("battleAgain");
+  var exitEl = battleEl("battleExit");
+  againEl.textContent = win ? (shouldRest ? "还想再打一关" : "再打一关") : "再试一次";
+  exitEl.textContent = shouldRest ? "今天到这儿" : "返回单词猎手";
+  againEl.className = shouldRest ? "ghost" : "primary";
+  exitEl.className = shouldRest ? "primary" : "ghost";
+  againEl.style.order = shouldRest ? "2" : "1";
+  exitEl.style.order = shouldRest ? "1" : "2";
+  if (shouldRest) {
+    var why = due.stages
+      ? "已经连打 " + (state.battleSessionStages || 0) + " 关"
+      : (due.cap ? "今天的星星攒满了" : "快到今天的游戏时间上限了");
+    battleEl("battleResultText").textContent += " " + why + "，今天到这儿正好。";
+  }
   battleEl("battleResult").hidden = false;
   battleSetModeActive(true);
   if (win) sfx("combo");
@@ -894,6 +1043,11 @@ function battleFinish(win) {
 
 battleEl("battleBack").addEventListener("click", battleClose);
 battleEl("battleExit").addEventListener("click", battleClose);
+battleEl("battleRestExit").addEventListener("click", battleClose);
+/* 关页面 / 切走也算收工：不结算的话，刷一次页面就等于白拿一段时长 */
+window.addEventListener("pagehide", function () {
+  if (state.battleSessionStart > 0) battleCloseSession();
+});
 battleEl("battleAgain").addEventListener("click", function () {
   if (BATTLE.heroHp > 0 && BATTLE.enemyHp <= 0) {
     BATTLE.stage = BATTLE.stage % BATTLE_STAGES.length + 1;

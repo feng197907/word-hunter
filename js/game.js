@@ -58,6 +58,12 @@ var state = {
   battleDailyStars: 0,
   battleDailyDate: "",
   battlePlays: {},
+  // 游戏时间账本：battleMsToday 今天已玩毫秒 / battleMsDate 所属日期 /
+  // battleSessionStart 本场开始时间戳（0 表示没有进行中的一场）/ battleSessionStages 本场已打几关
+  battleMsToday: 0,
+  battleMsDate: "",
+  battleSessionStart: 0,
+  battleSessionStages: 0,
   // 换装：已拥有的皮肤（id → {at,price}）、当前装备、道具数量、累计花在皮肤上的星
   // 注意：这几个字段必须同时写进 game.js 和 parent.js 的 save 白名单，漏一处就会「家长页存一下皮肤全没了」
   skins: {},
@@ -85,6 +91,10 @@ function load() {
     state.battleDailyStars = data.battleDailyStars || 0;
     state.battleDailyDate = data.battleDailyDate || "";
     state.battlePlays = data.battlePlays && typeof data.battlePlays === "object" ? data.battlePlays : {};
+    state.battleMsToday = data.battleMsToday > 0 ? data.battleMsToday : 0;
+    state.battleMsDate = data.battleMsDate || "";
+    state.battleSessionStart = data.battleSessionStart > 0 ? data.battleSessionStart : 0;
+    state.battleSessionStages = data.battleSessionStages > 0 ? data.battleSessionStages : 0;
     state.skins = data.skins && _typeof(data.skins) === "object" ? data.skins : {};
     state.skinUse = data.skinUse || "fox";
     state.skinSpent = data.skinSpent || 0;
@@ -161,6 +171,10 @@ function save() {
       battleDailyStars: state.battleDailyStars,
       battleDailyDate: state.battleDailyDate,
       battlePlays: state.battlePlays,
+      battleMsToday: state.battleMsToday,
+      battleMsDate: state.battleMsDate,
+      battleSessionStart: state.battleSessionStart,
+      battleSessionStages: state.battleSessionStages,
       skins: state.skins,
       skinUse: state.skinUse,
       skinSpent: state.skinSpent,
@@ -199,6 +213,11 @@ function syncDaily() {  var t = todayKey();
     state.battleDailyStars = 0;
     state.battleDailyDate = t;
     state.battlePlays = {};
+    // 今天在战斗里待了多久也跟着清（毫秒），跨天不累计
+    state.battleMsToday = 0;
+    state.battleMsDate = t;
+    state.battleSessionStart = 0;
+    state.battleSessionStages = 0;
     // 任务清单本身保留（家长不用每天重设），但今天的完成记录清零，明天重新做一遍
     state.taskDone = [];
     state.taskQueue = [];
@@ -206,6 +225,14 @@ function syncDaily() {  var t = todayKey();
     state.taskDate = t;
     state.taskMode = false;
     state.taskFinishedDate = "";
+  }
+  /* 战斗时长有自己的日期键：dailyDate 可能被别的路径提前改成今天，
+     那样上面整块不进来，时长就漏清了。这里单独判一次，代价只是多一次比较。 */
+  if (state.battleMsDate !== t) {
+    state.battleMsToday = 0;
+    state.battleMsDate = t;
+    state.battleSessionStart = 0;
+    state.battleSessionStages = 0;
   }
 }
 // 推进今日目标的统一入口：拼写和阅读都从这里计数，

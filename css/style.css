@@ -1647,3 +1647,19 @@
   @media (min-width: 601px) and (max-width: 1023px) and (min-height: 600px) {
     .fighter { --sprite-h: 150px; }
   }
+
+  /* ===== 防沉迷：结算页按钮主次 + 时间提示 =====
+     原样式用 button:last-child 决定"次要按钮"，那假设了 DOM 顺序固定。
+     现在要按场景切换主次（收工时「今天到这儿」是主按钮），所以改成按 class 走：
+     两条规则同权重、写在后头，靠顺序胜出，不再依赖 :last-child。 */
+  .result-actions button.primary { border: 1px solid var(--brand); background: var(--brand); color: #fff; }
+  .result-actions button.ghost { border: 1px solid var(--line); background: var(--surface); color: var(--ink-2); }
+  /* 时间剩 5 分钟以内，顶部额度行的「还能玩 X 分钟」转成警示色，别再和金币一个色 */
+  .battle-cap-inline.urgent { color: var(--coral-deep); }
+  /* 家长页：今天已经玩了多久（只读展示，不给家长手改，避免和账本对不上） */
+  .pp-time-now { margin: 10px 0 0; font: 700 13px var(--font); color: var(--ink-2); }
+  @media (max-width: 540px) { .pp-time-now { font-size: 14px; } }
+  /* 时间到时背后不摆关卡界面：只留模糊底和卡片，避免孩子误以为还能继续答题 */
+  .battle-layer.rest-only .battle-shell { visibility: hidden; }
+  /* 时间到时背后不摆关卡界面：只留模糊底和卡片，避免孩子误以为还能继续答题 */
+  .battle-layer.rest-only .battle-shell { visibility: hidden; }

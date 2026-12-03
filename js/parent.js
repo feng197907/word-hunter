@@ -68,6 +68,10 @@ function loadState() {
     state.battleDailyStars = data.battleDailyStars || 0;
     state.battleDailyDate = data.battleDailyDate || "";
     state.battlePlays = data.battlePlays && typeof data.battlePlays === "object" ? data.battlePlays : {};
+    state.battleMsToday = data.battleMsToday > 0 ? data.battleMsToday : 0;
+    state.battleMsDate = data.battleMsDate || "";
+    state.battleSessionStart = data.battleSessionStart > 0 ? data.battleSessionStart : 0;
+    state.battleSessionStages = data.battleSessionStages > 0 ? data.battleSessionStages : 0;
     state.caught = data.caught || {};
     state.redeems = Array.isArray(data.redeems) ? data.redeems : [];
     state.totalEarned = data.totalEarned || 0;
@@ -147,6 +151,10 @@ function save() {
       battleDailyStars: state.battleDailyStars,
       battleDailyDate: state.battleDailyDate,
       battlePlays: state.battlePlays,
+      battleMsToday: state.battleMsToday,
+      battleMsDate: state.battleMsDate,
+      battleSessionStart: state.battleSessionStart,
+      battleSessionStages: state.battleSessionStages,
       skins: state.skins,
       skinUse: state.skinUse,
       skinSpent: state.skinSpent,
@@ -186,12 +194,23 @@ function syncDaily() {
     state.battleDailyStars = 0;
     state.battleDailyDate = t;
     state.battlePlays = {};
+    state.battleMsToday = 0;
+    state.battleMsDate = t;
+    state.battleSessionStart = 0;
+    state.battleSessionStages = 0;
     state.taskDone = [];
     state.taskQueue = [];
     state.taskSkipUsed = [];
     state.taskDate = t;
     state.taskMode = false;
     state.taskFinishedDate = "";
+  }
+  /* 与 game.js 同一条规则：战斗时长按自己的日期键单独清，避免 dailyDate 提前对齐时漏清 */
+  if (state.battleMsDate !== t) {
+    state.battleMsToday = 0;
+    state.battleMsDate = t;
+    state.battleSessionStart = 0;
+    state.battleSessionStages = 0;
   }
 }
 
@@ -552,6 +571,10 @@ function doResetProgress() {
     state.battleDailyStars = 0;
     state.battleDailyDate = todayKey();
     state.battlePlays = {};
+    state.battleMsToday = 0;
+    state.battleMsDate = todayKey();
+    state.battleSessionStart = 0;
+    state.battleSessionStages = 0;
   }
   /* 索引 8（皮肤与道具）：已花的星星不退，否则「买完重置再买」就成了套现漏洞 */
   if (picked.indexOf(8) >= 0) {
@@ -668,6 +691,53 @@ function saveDailyConfig() {
   persistScore();
   fillDailyInputs();
   toast(taskActive() ? "数量目标已保存（有任务清单时以清单为准）" : "数量目标已保存：" + dailyScopeText() + "，每天 " + SCORE.dailyGoal + " 个", "good");
+}
+
+/* ---------- 游戏时间 ----------
+ * 家长页不加载 battle.js，所以这里自己算一遍「今天玩了多久」：
+ * 已落账的 battleMsToday + 正在进行中的那一场（超过 30 分钟没动静视为已离开，不计）。 */
+function timePlayedToday() {
+  var ms = state.battleMsToday || 0;
+  var start = state.battleSessionStart || 0;
+  if (start > 0) {
+    var gap = Date.now() - start;
+    if (gap > 0 && gap <= 30 * 60 * 1000) ms += gap;
+  }
+  return Math.max(0, Math.floor(ms / 60000));
+}
+function fillTimeInputs() {
+  var sEl = document.getElementById("battleSessionMin");
+  var dEl = document.getElementById("battleDailyMin");
+  if (sEl) sEl.value = String(SCORE.battleSessionMin || 0);
+  if (dEl) dEl.value = String(SCORE.battleDailyMin || 0);
+  var now = document.getElementById("battleTimeNow");
+  if (now) {
+    var mins = timePlayedToday();
+    now.textContent = (mins > 0 ? "今天在战斗里待了 " + mins + " 分钟" : "今天还没打过战斗") +
+      " · 已解锁第 " + (state.battleUnlocked || 1) + " 关";
+  }
+}
+function saveTimeConfig() {
+  if (!parentUnlocked) {
+    toast("请先解锁家长模式", "oops");
+    return;
+  }
+  var s = parseInt(document.getElementById("battleSessionMin").value, 10);
+  var d = parseInt(document.getElementById("battleDailyMin").value, 10);
+  if (!(s >= 0)) s = 0;
+  if (!(d >= 0)) d = 0;
+  // 单次比每天还长没有意义，多半是选错了，直接拦下来而不是悄悄改数
+  if (s > 0 && d > 0 && s > d) {
+    toast("单次上限不能大于每日上限", "oops");
+    return;
+  }
+  SCORE.battleSessionMin = s;
+  SCORE.battleDailyMin = d;
+  persistScore();
+  fillTimeInputs();
+  toast(s === 0 && d === 0
+    ? "已关闭游戏时间限制"
+    : "已保存：一次最多 " + (s > 0 ? s + " 分钟" : "不限") + "，每天最多 " + (d > 0 ? d + " 分钟" : "不限"), "good");
 }
 
 /* ---------- 每日任务清单 ---------- */
@@ -1058,6 +1128,7 @@ function showParentPanel() {
   showPanelTitle();
   fillScoreInputs();
   fillDailyInputs();
+  fillTimeInputs();
   renderTaskEditor();
   fillPushInputs();
   fillRecoveryBox();
@@ -1202,6 +1273,7 @@ document.getElementById("recCardDone").addEventListener("click", function () {
 document.getElementById("saveScoreBtn").addEventListener("click", saveScoreConfig);
 document.getElementById("resetScoreBtn").addEventListener("click", resetScoreConfig);
 document.getElementById("saveDailyBtn").addEventListener("click", saveDailyConfig);
+document.getElementById("saveTimeBtn").addEventListener("click", saveTimeConfig);
 document.getElementById("saveTaskBtn").addEventListener("click", saveTaskConfig);
 document.getElementById("clearTaskBtn").addEventListener("click", clearTaskConfig);
 document.getElementById("taskAllWords").addEventListener("click", function () {

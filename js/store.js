@@ -20,7 +20,13 @@ var DEFAULT_SCORE = {
   dailyGoal: 12,
   dailyWord: true,
   dailySentence: true,
-  dailyReading: true
+  dailyReading: true,
+  /* 游戏时间：只限「战斗」，不限今日任务与阅读——后者有明确终点（12 词做完就结束），
+     连学习一起锁会让孩子把「学习」和「被剥夺」绑在一起。0 表示不限。
+     20 分钟的依据：默认目标 12 词约 3 分钟，一场推进 8 关约 15 分钟，20 分钟正好容得下一次完整推进，
+     不会把孩子卡在半路上。45 分钟是每日上限，留给他一天玩两场。 */
+  battleSessionMin: 20,
+  battleDailyMin: 45
 };
 var SCORE = Object.assign({}, DEFAULT_SCORE);
 
@@ -208,7 +214,9 @@ function loadScore() {
       dailyGoal: clampInt(data.dailyGoal, 3, 40, DEFAULT_SCORE.dailyGoal),
       dailyWord: data.dailyWord !== false,
       dailySentence: data.dailySentence !== false,
-      dailyReading: data.dailyReading !== false
+      dailyReading: data.dailyReading !== false,
+      battleSessionMin: clampInt(data.battleSessionMin, 0, 60, DEFAULT_SCORE.battleSessionMin),
+      battleDailyMin: clampInt(data.battleDailyMin, 0, 180, DEFAULT_SCORE.battleDailyMin)
     };
   } catch (e) {
     SCORE = Object.assign({}, DEFAULT_SCORE);

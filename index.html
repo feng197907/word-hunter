@@ -269,6 +269,19 @@
       <p>战斗画面需要竖屏才能完整显示，转回竖屏就会自动继续。</p>
     </div>
   </div>
+
+  <!-- 时间到：单场或每日游戏时间用完后挡住战斗。只锁战斗，不锁今日任务与阅读 -->
+  <div class="battle-result" id="battleRest" hidden>
+    <div class="result-card">
+      <div class="result-emoji" aria-hidden="true">🌙</div>
+      <h2>今天就到这儿</h2>
+      <p id="battleRestText">战斗时间用完了，明天再来。今日任务和阅读还可以继续做。</p>
+      <div class="result-stats" id="battleRestStats"></div>
+      <div class="result-actions">
+        <button class="primary" id="battleRestExit" type="button">回到单词猎手</button>
+      </div>
+    </div>
+  </div>
 </div>
 
 <!-- 换装小屋：星星的出口之一。皮肤只换外观，不加任何战斗数值 -->
