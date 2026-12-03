@@ -72,7 +72,11 @@ var state = {
   skinSpent: 0,
   items: {},
   // 错词特训：只练"还欠着错"的那几个词，不落盘（刷新就退出，避免卡在一个打不完的队列里）
+  // drillKind 区分这一轮从哪来："wrong" = 错词特训，"memory" = 到期复习。
+  // 两者共用同一套队列机制（出题、跳过、结算），只在奖励和文案上分开，
+  // 所以这个字段也不落盘 —— 刷新就退出，跟 drillMode 一个待遇
   drillMode: false,
+  drillKind: "wrong",
   drillQueue: [],
   drillDone: 0,
   drillTotal: 0
@@ -483,6 +487,7 @@ function switchBook(key) {
   state.taskSkipUsed = [];
   // 换了册，错词队列里的词已经不在词库里了，特训直接收摊
   state.drillMode = false;
+  state.drillKind = "wrong";
   state.drillQueue = [];
   state.drillDone = 0;
   state.drillTotal = 0;
@@ -612,6 +617,7 @@ function startTask() {
   // 特训和今日任务不能同时跑，两套队列会抢同一道题
   if (state.drillMode) {
     state.drillMode = false;
+    state.drillKind = "wrong";
     state.drillQueue = [];
     state.drillDone = 0;
     state.drillTotal = 0;
@@ -761,8 +767,16 @@ function renderWrongRank() {
     }
   }
   box.appendChild(foot);
+  /* 记忆曲线面板跟错词榜同步刷新：两者的调用点完全重合（答对、答错、战斗结算、切册），
+     在这里挂一次就全覆盖，不用在 battle.js 的 3 处、game.js 的 2 处各补一遍。 */
+  if (typeof renderMemory === "function") renderMemory();
 }
 function startDrill() {
+  /* 复习轮进行中不允许再起一轮特训：两套队列会抢同一道题 */
+  if (state.drillMode) {
+    toast(state.drillKind === "memory" ? "先把复习这一轮练完，再练错词特训" : "特训已经在进行中了", "oops");
+    return;
+  }
   var list = wrongRanking(WRONG_RANK_MAX);
   if (!list.length) {
     toast("现在没有欠账的词，真棒 ✨", "good");
@@ -782,6 +796,7 @@ function startDrill() {
   var keys = [];
   for (var i = 0; i < list.length; i += 1) keys.push(list[i].en);
   state.drillMode = true;
+  state.drillKind = "wrong";
   state.drillQueue = shuffle(keys);
   state.drillTotal = keys.length;
   state.drillDone = 0;
@@ -794,7 +809,9 @@ function startDrill() {
 }
 function exitDrill() {
   if (!state.drillMode) return;
+  var wasMemory = state.drillKind === "memory";
   state.drillMode = false;
+  state.drillKind = "wrong";
   state.drillQueue = [];
   state.drillDone = 0;
   state.drillTotal = 0;
@@ -802,23 +819,32 @@ function exitDrill() {
   state.combo = 0;
   save();
   newRound();
-  toast("已退出特训，没练掉的词还在榜上", "good");
+  toast(wasMemory
+    ? "已退出复习，没练的词还排在计划里"
+    : "已退出特训，没练掉的词还在榜上", "good");
 }
 var DRILL_BONUS = 3;
 function finishDrill() {
   var done = state.drillDone;
+  var wasMemory = state.drillKind === "memory";
   state.drillMode = false;
+  state.drillKind = "wrong";
   state.drillQueue = [];
   state.drillDone = 0;
   state.drillTotal = 0;
   state.round = 0;
   state.combo = 0;
-  state.stars += DRILL_BONUS;
-  state.totalEarned += DRILL_BONUS;
+  /* 到期复习给 4 星，错词特训给 3 星：隔了几天还记得，比当场改错更难，值得多给一点。
+     两个数都是小量级，不影响一天约 50 星的定价基准。 */
+  var bonus = wasMemory ? MEM_REVIEW_BONUS : DRILL_BONUS;
+  state.stars += bonus;
+  state.totalEarned += bonus;
   save();
   newRound();
   sfx("combo");
-  toast("🎉 错词特训完成：" + done + " 个词都过了一遍 +" + DRILL_BONUS + "⭐", "good");
+  toast(wasMemory
+    ? "🎉 复习完成：" + done + " 个词都温过一遍，记忆等级涨上去了 +" + bonus + "⭐"
+    : "🎉 错词特训完成：" + done + " 个词都过了一遍 +" + bonus + "⭐", "good");
 }
 
 function pickNext() {
@@ -1068,6 +1094,10 @@ function answerRecog(i) {
     rr.misses = (rr.misses || 0) + 1;
     rr.lastRound = Math.max(-20, state.round - 4);
     state.caught[task.key] = rr;
+    /* 认读没认出来 = 这个词其实不认识，记忆等级归零、明天重新排。
+       后面真拼对了，check() 里会再记一次把它升回来，最终状态和「直接拼对」一致，
+       不会重复惩罚；但孩子要是认读失败后就跳过/退出，这一次记账正好兜住。 */
+    if (typeof memNote === "function") memNote(task.key, false, false);
     save();
     renderWrongRank();
   }
@@ -1126,7 +1156,8 @@ function render() {
   if (isSentence) promptText = "补全句子，拼出空格里的词";else if (isListen) promptText = "只听读音，拼出这个单词";else if (state.round <= 3 && !state.skipWarmup) promptText = "先热个身，拼出来就行";else promptText = "拼出它的英文名字，收服这只小精灵";
   if (state.drillMode) {
     var drillPos = Math.min(state.drillDone + 1, state.drillTotal);
-    document.getElementById("prompt").textContent = "🔍 错词特训 · 第 " + drillPos + " / " + state.drillTotal + " 个";
+    var drillName = state.drillKind === "memory" ? "📅 到期复习" : "🔍 错词特训";
+    document.getElementById("prompt").textContent = drillName + " · 第 " + drillPos + " / " + state.drillTotal + " 个";
   } else if (state.taskMode) {
     var finishTotal = Math.max(taskItems().length, taskDoneCount() + state.taskQueue.length);
     var finishPos = Math.min(taskDoneCount() + 1, finishTotal);
@@ -1223,10 +1254,13 @@ function render() {
   // 跳过的词：连续跳 2 次后锁住「换一只」，必须拼完才能过
   var skipBtn = document.getElementById("skipBtn");
   if (state.drillMode) {
-    // 特训里允许跳过，但跳过的词不会从榜上消失，等于白练一轮
+    // 特训/复习里允许跳过，但跳过的词不会消失，等于白练一轮
+    var isMemSkip = state.drillKind === "memory";
     skipBtn.disabled = false;
     skipBtn.textContent = "⏭️ 跳过这个";
-    skipBtn.title = "跳过的话，这个词还留在错词榜上";
+    skipBtn.title = isMemSkip
+      ? "跳过的话，这个词明天还会到期"
+      : "跳过的话，这个词还留在错词榜上";
   } else if (state.taskMode) {
     // 任务清单必须做完：实在卡住只能「先放一放」一次，这道题会被排到队尾
     var skipKey = currentRoundKey();
@@ -1499,11 +1533,19 @@ function check() {
       lastRound: -20
     };
     var isNew = rec.times === 0;
+    state.caught[task.key] = rec;
+    /* 记忆曲线记账必须在 times 自增之前：memNote 内部会触发 memEnsure 的懒迁移，
+       而迁移是「按 times 推算初始 box」的。先自增再记账，等于告诉迁移「这词已经练过 1 次」，
+       新词会被判成 box 1，再被 memNote 加到 2 —— 一次作答记了两步。 */
+    if (typeof memNote === "function") {
+      var hintNow = state.hintCount || 0;
+      if (hintNow >= 2) memNote(task.key, false, false);   // 看了答案 = 没回忆起来
+      else memNote(task.key, true, hintNow === 0);          // 零提示才算独立回忆
+    }
     rec.times += 1;
     rec.lastRound = state.round;
     rec.misses = Math.max(0, (rec.misses || 0) - 1);
     rec.skips = 0;
-    state.caught[task.key] = rec;
     // 错词特训：拼对一个就从队列里划掉一个，划空就算这一轮过完
     var drillFinished = false;
     if (state.drillMode) {
@@ -1620,6 +1662,10 @@ function check() {
       missRec.misses = (missRec.misses || 0) + 1;
       missRec.lastRound = Math.max(-20, state.round - 4);
       state.caught[task.key] = missRec;
+      /* 答错：记忆等级归零、明天重新到期。这是间隔复习有效的前提 ——
+         错了还留在高等级，等于告诉孩子「忘了也没关系」。
+         同一题只记一次（外面已有 wrongOnce 守卫），改答案不重复惩罚。 */
+      if (typeof memNote === "function") memNote(task.key, false, false);
       if (SCORE.wrongPenalty > 0 && state.stars > 0) {
         lost = Math.min(SCORE.wrongPenalty, state.stars);
         state.stars -= lost;
@@ -1975,7 +2021,9 @@ document.getElementById("skipBtn").addEventListener("click", function () {
     }
     save();
     newRound();
-    toast("跳过了，这个词还留在错词榜上");
+    toast(state.drillKind === "memory"
+      ? "跳过了，这个词还在复习计划里"
+      : "跳过了，这个词还留在错词榜上");
     return;
   }
   // 任务模式：只能"先放一放"，把这道题排到队尾，不能跳过不做

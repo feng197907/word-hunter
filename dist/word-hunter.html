@@ -3356,6 +3356,78 @@
     .hp-track i { transition: width .3s var(--ease-out) !important; }
   }
 
+  /* ===== 第八版 · 记忆曲线（到期复习）=====
+     借鉴 liuxiaoyan-action 的 memory_center.gd，但只借「到期排期」这一件事，
+     不借它的抽卡/商业化。视觉上刻意跟上面的错词榜区分开：
+     错词榜用珊瑚色（欠账、要还），复习计划用青色（节奏、计划感），
+     孩子一眼能分清「我刚错了」和「该温一遍了」不是同一回事。
+     排期条是这一版的主角 —— 让孩子看见复习是有节奏的，不是随时会被抽考。 */
+  .mem-panel { display: flex; flex-direction: column; gap: 10px; }
+
+  /* 未来 7 天排期条：等分七格，柱子高度按当天到期词数归一化 */
+  .mem-sched {
+    display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px;
+    padding: 10px 8px 8px; border-radius: 13px;
+    background: var(--surface); border: 1px solid var(--line);
+    box-shadow: 0 1px 2px rgba(0,0,0,.04);
+  }
+  .mem-scol { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; }
+  .mem-track {
+    width: 100%; height: 52px; display: flex; flex-direction: column;
+    align-items: center; justify-content: flex-end; gap: 2px;
+  }
+  .mem-num { font-family: var(--font-num); font-size: 12px; font-weight: 800; color: var(--cyan-deep); line-height: 1; }
+  .mem-bar {
+    width: 62%; min-height: 3px; border-radius: 5px 5px 3px 3px;
+    background: var(--surface-3); transition: height .3s var(--ease-out);
+  }
+  .mem-scol.now .mem-bar { background: var(--cyan); }
+  .mem-scol.now .mem-num { color: var(--cyan-deep); }
+  .mem-scol:not(.now) .mem-bar { background: var(--cyan-soft); }
+  .mem-scol small {
+    font-size: 11px; font-weight: 700; color: var(--ink-3);
+    white-space: nowrap; overflow: hidden; text-overflow: clip;
+  }
+  .mem-scol.now small { color: var(--cyan-deep); }
+
+  .mem-list { display: flex; flex-direction: column; gap: 8px; }
+  .mem-row {
+    display: flex; align-items: center; gap: 10px; padding: 9px 12px;
+    border-radius: 13px; background: var(--surface); border: 1px solid var(--line);
+    box-shadow: 0 1px 2px rgba(0,0,0,.04);
+  }
+  /* 记忆等级点阵：亮了几个格 = 记住了几层，比一个抽象数字直观 */
+  .mem-lv { flex: 0 0 auto; display: flex; align-items: center; gap: 3px; padding: 0 2px; }
+  .mem-lv i {
+    width: 6px; height: 6px; border-radius: 2px; display: block;
+    background: var(--surface-3); border: 1px solid var(--line);
+  }
+  .mem-lv i.on { background: var(--cyan); border-color: var(--cyan); }
+  .mem-due {
+    flex: 0 0 auto; font-family: var(--font-num); font-size: 12px; font-weight: 800;
+    color: var(--cyan-deep); background: var(--cyan-soft);
+    padding: 3px 9px; border-radius: 999px; white-space: nowrap;
+  }
+  /* 逾期：换珊瑚色，和错词榜的欠账同一种「该还了」的语义，但只标不改数值 */
+  .mem-due.late { color: var(--coral-deep); background: var(--coral-soft); }
+  .mem-more { margin-top: -2px; }
+  .mem-go { border-color: var(--cyan); color: var(--cyan-deep); background: var(--cyan-soft); }
+  .mem-go:hover:not(:disabled) { border-color: var(--cyan-deep); color: #fff; background: var(--cyan); }
+  .mem-go:disabled { opacity: .5; cursor: not-allowed; }
+
+  @media (max-width: 540px) {
+    .mem-sched { gap: 2px; padding: 9px 5px 7px; }
+    .mem-track { height: 44px; }
+    .mem-bar { width: 70%; }
+    .mem-scol small { font-size: 10px; }
+    .mem-row { padding: 8px 10px; gap: 8px; }
+    .mem-go { flex: 1 1 auto; }
+  }
+  /* 护眼降级：排期条柱子不做过渡动画 */
+  @media (prefers-reduced-motion: reduce) {
+    .mem-bar { transition: none !important; }
+  }
+
 </style>
 
 </head>
@@ -3477,6 +3549,18 @@
   </button>
   <div class="fold-body" id="wrongFold" hidden>
     <div class="wrong-rank" id="wrongRank"></div>
+  </div>
+
+  <!-- 记忆曲线：到期词自动排期，孩子每天温一遍就升一级，间隔越拉越长。
+       和上面的错词排行分开摆：错词榜是「刚错的、马上要改」，这里是「隔了几天还记得吗」。
+       默认折叠，标题右侧的 small 会写「今天有 N 个词要复习」，不展开也知道有没有事。 -->
+  <button type="button" class="fold-head" id="foldMemHead" data-fold="memFold" aria-expanded="false" aria-controls="memFold">
+    <span class="fold-title">📅 复习计划</span>
+    <small id="memCount">没有到期的词</small>
+    <span class="fold-caret" aria-hidden="true"></span>
+  </button>
+  <div class="fold-body" id="memFold" hidden>
+    <div class="mem-panel" id="memPanel"></div>
   </div>
 
   <button type="button" class="fold-head" id="foldShopHead" data-fold="shopFold" aria-expanded="false" aria-controls="shopFold">
@@ -10209,6 +10293,453 @@ function itemByKey(key) {
   return null;
 }
 
+/* ---------- 记忆曲线：间隔复习与到期词 ----------
+ * 借鉴 liuxiaoyan-action 的 memory_center.gd（到期词 / 独立回忆次数 / 跨天数 / 未来排期），
+ * 但做两个针对 word-hunter 的改造：
+ *
+ * 1) 不新开存储键。所有字段寄生在图鉴记录 state.caught[key] 上（原有 times/lastRound/misses/skips）。
+ *    好处很实际：caught 已经跟着 CAUGHT_KEY 按教材分册存、已经在 game.js 和 parent.js 的
+ *    save() 白名单里、已经被账号同步打包。新开一个键就得在这 5 个地方各补一遍，
+ *    漏一处就是「家长页存一下，复习计划全没了」。
+ *
+ * 2) 只做「排期 + 复习轮」，不碰任何战斗数值。
+ *    到期词进的是一个独立的复习轮（复用错词特训的队列机制），
+ *    不改 need / questions / enemyMax / 星星结算 —— 练词量和收益完全不变。
+ *
+ * 新增字段（全部可选，老存档懒迁移，见 memEnsure）：
+ *   box      记忆等级 0-4（Leitner 盒子）。答对升一级，答错归零。
+ *   due      下次到期日 "YYYY-M-D"（与 todayKey() 同格式，不补零）
+ *   recall   独立回忆次数：不靠提示、不靠看答案，自己拼对的次数
+ *   days     跨天数：这个词从第一次遇到算起跨了几天。和 recall 分开记，
+ *            家长能看出「练了很多次但都挤在同一天」和「隔了好几天还记得」的区别，
+ *            后者才是真的记住了
+ *   lastDate 上次练这个词的日期，用来保证「同一天不重复排进队列」
+ */
+
+/* 盒子 → 间隔天数。刻意比标准 Anki 短：
+ * 小学生一周只练几天，1/2/4/7/14 天正好覆盖「明天—周末—下周末」，
+ * 拉到 30 天的词孩子早忘了，复习也没有「我居然还记得」的成就感。
+ * box 4（14 天）算毕业，之后仍会到期，只是频率很低，等于长期保温。 */
+var MEM_BOXES = [1, 2, 4, 7, 14];
+var MEM_BOX_MAX = MEM_BOXES.length - 1;
+
+/* 一轮复习最多几个词。10 个约 2-3 分钟，和「今日目标 12 词」同量级；
+ * 到期词堆到 40 个也只练 10 个，剩下的明天接着排 —— 不给孩子一座爬不完的山。 */
+var MEM_REVIEW_MAX = 10;
+
+/* 排期显示天数：今天 + 未来 6 天 */
+var MEM_SCHED_DAYS = 7;
+
+/* ---------- 日期工具 ----------
+ * 存档里的日期是 todayKey() 格式（2026-12-3，不补零），不能直接 new Date(str)：
+ * iOS Safari 对非 ISO 字符串会返回 Invalid Date。这里手工拆。 */
+function memParseKey(k) {
+  var p = String(k || "").split("-");
+  if (p.length !== 3) return null;
+  var y = parseInt(p[0], 10);
+  var m = parseInt(p[1], 10);
+  var d = parseInt(p[2], 10);
+  if (!y || !m || !d) return null;
+  return new Date(y, m - 1, d);
+}
+function memKeyOf(date) {
+  return date.getFullYear() + "-" + (date.getMonth() + 1) + "-" + date.getDate();
+}
+function memToday() {
+  return typeof todayKey === "function" ? todayKey() : memKeyOf(new Date());
+}
+function memAddDays(key, n) {
+  var d = memParseKey(key);
+  if (!d) d = new Date();
+  d.setDate(d.getDate() + n);
+  return memKeyOf(d);
+}
+/* 距今天几天：负数 = 已逾期，0 = 今天，正数 = 未来 */
+function memDaysFromToday(key) {
+  var d = memParseKey(key);
+  if (!d) return 9999;
+  var t = memParseKey(memToday());
+  if (!t) return 9999;
+  /* 用 UTC 正午对齐再取整，避开夏令时切换导致的 23/25 小时天 */
+  var a = Date.UTC(d.getFullYear(), d.getMonth(), d.getDate());
+  var b = Date.UTC(t.getFullYear(), t.getMonth(), t.getDate());
+  return Math.round((a - b) / 86400000);
+}
+/* 「已经过去多少天」：和上面方向相反，今天=0、昨天=1、未来=负数夹到 0。
+   跨天数/逾期天数都用这个，避免又一次把符号写反（memDaysFromToday 的正数是未来，
+   直接拿去当「过去几天」会得到负数，被 clamp 成 0 —— 这个 bug 在验收里出现过一次）。 */
+function memDaysSince(key) {
+  var n = -memDaysFromToday(key);
+  return n > 0 ? n : 0;
+}
+
+/* 宽松查词：图鉴 key 是小写，词库里可能有 New York 这种大写词。
+ * game.js 里有个 findWordIndexLoose 干同样的事，但它在 game.js，
+ * 家长页不加载 game.js —— 这里自带一份，两个页面都能用。 */
+function memFindWord(key) {
+  var k = String(key || "");
+  var i;
+  if (typeof WORDS !== "undefined") {
+    for (i = 0; i < WORDS.length; i += 1) {
+      if (WORDS[i] && WORDS[i].en === k) return i;
+    }
+    for (i = 0; i < WORDS.length; i += 1) {
+      if (WORDS[i] && String(WORDS[i].en).toLowerCase() === k.toLowerCase()) return i;
+    }
+  }
+  return -1;
+}
+
+/* ---------- 老存档懒迁移 ----------
+ * 已有存档的 caught 记录没有 box/due。第一次读到它时按 times 补一个合理起点：
+ * 练过 3 次以上的算「记得住」，直接进 box 3（7 天后）；
+ * 还欠着错的立刻到期（今天），让新机制第一天就有东西可复习。
+ * 只在内存里补，不主动遍历写盘 —— 下次 save() 自然落盘。 */
+function memEnsure(rec) {
+  if (!rec || typeof rec !== "object") return rec;
+  if (rec.due) return rec;
+  var today = memToday();
+  var t = rec.times || 0;
+  var misses = rec.misses || 0;
+  var box = t === 0 ? 0 : t === 1 ? 1 : t === 2 ? 2 : 3;
+  if (box > MEM_BOX_MAX) box = MEM_BOX_MAX;
+  rec.box = box;
+  rec.recall = t;
+  /* 老存档没有首次遇到日期，按上次练习日（没有就今天）起算。
+     已有 firstDate 的（家长只重置了复习计划）要把 days 重算一遍而不是清零 ——
+     跨天数是客观事实，重置排期不该把「这个词认识多久了」也抹掉。 */
+  if (!rec.firstDate) rec.firstDate = rec.lastDate || today;
+  rec.days = memDaysSince(rec.firstDate);
+  if (misses > 0) {
+    /* 欠着错的词今天就该复习，不等间隔 */
+    rec.due = memToday();
+  } else {
+    rec.due = memAddDays(rec.lastDate || memToday(), MEM_BOXES[box]);
+  }
+  return rec;
+}
+
+/* 取（必要时补齐）某个词的图鉴记录 */
+function memRec(key) {
+  if (!key) return null;
+  var rec = state.caught[key];
+  if (!rec) {
+    rec = { times: 0, lastRound: -20, misses: 0 };
+    state.caught[key] = rec;
+  }
+  return memEnsure(rec);
+}
+
+/* ---------- 记账：练完一题调一次 ----------
+ * correct      这题答对了吗
+ * independent  是「独立回忆」吗：没看提示、没被摆出答案，自己拼/选出来的
+ *
+ * 只有独立回忆才升盒。看提示答对只维持当前等级不升不降，
+ * 答错直接归零重排 —— 这是间隔复习有效的前提，否则「抄答案也能毕业」。
+ * 这条约束和第 91 项（防刷分：提示不领奖）是同一个方向。 */
+function memNote(key, correct, independent) {
+  if (!key) return null;
+  var rec = memRec(key);
+  if (!rec) return null;
+  var today = memToday();
+  /* 首次遇到日期：只记一次，之后不再改。跨天数 = 今天 - 首次日期。 */
+  if (!rec.firstDate) rec.firstDate = today;
+  rec.days = memDaysSince(rec.firstDate);
+  rec.lastDate = today;
+  if (correct) {
+    if (independent) {
+      rec.recall = (rec.recall || 0) + 1;
+      rec.box = Math.min(MEM_BOX_MAX, (rec.box || 0) + 1);
+    }
+  } else {
+    rec.box = 0;
+    /* 独立回忆次数清零重数：memory_center 也是这么做的，
+     * 「连续答对 N 次」比「历史累计 N 次」更能说明记住了。
+     * days 不清 —— 跨天数是客观事实，答错了不代表这个词昨天才遇到。 */
+    rec.recall = 0;
+  }
+  rec.due = memAddDays(today, MEM_BOXES[rec.box || 0]);
+  return rec;
+}
+
+/* 到期判定：due 在今天或更早，且今天还没练过。
+ * 「今天练过就排除」是必须的 —— memNote 已经把 due 推到未来了，
+ * 但看提示答对的那种（不升盒）due 可能还是今天，不排除就会在同一轮里死循环。 */
+function memIsDue(rec, today) {
+  if (!rec || !rec.due) return false;
+  if (rec.lastDate === today) return false;
+  return memDaysFromToday(rec.due) <= 0;
+}
+
+/* ---------- 到期词清单 ----------
+ * 排序：逾期最久的先来 → 盒子最低的先来 → 字典序兜底（保证同输入同输出，便于验收） */
+function memDueList(limit) {
+  var out = [];
+  var today = memToday();
+  for (var key in state.caught) {
+    if (!state.caught.hasOwnProperty(key)) continue;
+    var rec = memEnsure(state.caught[key]);
+    if (!rec || !memIsDue(rec, today)) continue;
+    var idx = memFindWord(key);
+    if (idx < 0) continue; // 词已被家长从词库删掉，排上来也没法练
+    out.push({
+      en: key,
+      show: WORDS[idx].en,
+      idx: idx,
+      zh: WORDS[idx].zh,
+      emoji: WORDS[idx].emoji,
+      box: rec.box || 0,
+      recall: rec.recall || 0,
+      days: rec.days || 0,
+      overdue: -memDaysFromToday(rec.due) // >0 表示逾期天数
+    });
+  }
+  out.sort(function (a, b) {
+    if (b.overdue !== a.overdue) return b.overdue - a.overdue;
+    if (a.box !== b.box) return a.box - b.box;
+    if (a.recall !== b.recall) return a.recall - b.recall;
+    return a.en < b.en ? -1 : a.en > b.en ? 1 : 0;
+  });
+  return limit ? out.slice(0, limit) : out;
+}
+
+/* ---------- 未来 N 天排期 ----------
+ * 返回 [{ key, label, n }]，index 0 是今天。逾期的词一律并进「今天」。
+ * 只统计还在词库里的词，删掉的不占格子。 */
+function memSchedule(days) {
+  var n = days || MEM_SCHED_DAYS;
+  var today = memToday();
+  var out = [];
+  var i;
+  for (i = 0; i < n; i += 1) {
+    out.push({
+      key: memAddDays(today, i),
+      offset: i,
+      label: memDayLabel(i),
+      n: 0
+    });
+  }
+  for (var key in state.caught) {
+    if (!state.caught.hasOwnProperty(key)) continue;
+    var rec = memEnsure(state.caught[key]);
+    if (!rec || !rec.due) continue;
+    if (memFindWord(key) < 0) continue;
+    if (rec.lastDate === today) continue; // 今天练过的不再排
+    var d = memDaysFromToday(rec.due);
+    if (d < 0) d = 0; // 逾期并进今天
+    if (d >= n) continue;
+    out[d].n += 1;
+  }
+  return out;
+}
+
+/* 排期格子的表头：今天 / 明天 / 周三 … */
+function memDayLabel(offset) {
+  if (offset === 0) return "今天";
+  if (offset === 1) return "明天";
+  var d = memParseKey(memAddDays(memToday(), offset));
+  if (!d) return "";
+  var wk = ["日", "一", "二", "三", "四", "五", "六"];
+  return "周" + wk[d.getDay()];
+}
+
+/* ---------- 统计（家长页要用） ---------- */
+function memDueCount() {
+  return memDueList(0).length;
+}
+/* 已毕业的词（box 到顶）占已收服词的比例，家长一眼看出「记住了多少」 */
+function memMasteredCount() {
+  var n = 0;
+  for (var key in state.caught) {
+    if (!state.caught.hasOwnProperty(key)) continue;
+    var rec = state.caught[key];
+    if (!rec || !(rec.times > 0)) continue;
+    if ((rec.box || 0) >= MEM_BOX_MAX) n += 1;
+  }
+  return n;
+}
+
+/* ---------- 复习轮 ----------
+ * 复用错词特训的队列机制（state.drillMode + drillQueue），只用 drillKind 区分来源，
+ * 这样出题、跳过、结算那一整套逻辑不用抄第二份。 */
+function startMemReview() {
+  var list = memDueList(MEM_REVIEW_MAX);
+  if (!list.length) {
+    toast("今天没有该复习的词，都记牢啦 ✨", "good");
+    return;
+  }
+  /* 复习轮和今日任务不能同时跑，两套队列会抢同一道题 */
+  if (state.taskMode) {
+    state.taskMode = false;
+    state.taskQueue = [];
+  }
+  if (state.mode === "reading") {
+    state.mode = "word";
+    try {
+      localStorage.setItem(MODE_KEY, "word");
+    } catch (e) {/* 忽略 */}
+  }
+  var keys = [];
+  for (var i = 0; i < list.length; i += 1) keys.push(list[i].en);
+  state.drillMode = true;
+  state.drillKind = "memory";
+  state.drillQueue = shuffle(keys);
+  state.drillTotal = keys.length;
+  state.drillDone = 0;
+  state.skipWarmup = true;
+  state.round = 0;
+  state.combo = 0;
+  save();
+  newRound();
+  var rest = memDueCount() - keys.length;
+  toast(rest > 0
+    ? "📅 到期复习：先练这 " + keys.length + " 个，还有 " + rest + " 个排在后面"
+    : "📅 到期复习：这 " + keys.length + " 个词该温一遍了", "good");
+}
+
+/* 复习轮完成奖励。和错词特训的 DRILL_BONUS 同量级但略高：
+ * 到期词是「隔了几天还记得」，比当场改错更难，值得多给一点。 */
+var MEM_REVIEW_BONUS = 4;
+
+/* ---------- UI ----------
+ * 判空保护：家长页也会加载这个文件，但没有这些 DOM，直接 return 不报错。 */
+function renderMemory() {
+  var box = document.getElementById("memPanel");
+  if (!box) return;
+  var due = memDueList(0);
+  var sched = memSchedule(MEM_SCHED_DAYS);
+  var sub = document.getElementById("memCount");
+  if (sub) {
+    sub.textContent = due.length
+      ? (due[0].overdue > 0 ? "有 " + due.length + " 个词到期了" : "今天有 " + due.length + " 个词要复习")
+      : "没有到期的词";
+  }
+  box.innerHTML = "";
+
+  /* 排期条：未来 7 天各有多少词到期，让孩子看见「复习是有节奏的，不是随时会被考」 */
+  var peak = 1;
+  var i;
+  for (i = 0; i < sched.length; i += 1) if (sched[i].n > peak) peak = sched[i].n;
+  var schedBox = document.createElement("div");
+  schedBox.className = "mem-sched";
+  schedBox.setAttribute("role", "list");
+  for (i = 0; i < sched.length; i += 1) {
+    var col = document.createElement("div");
+    col.className = "mem-scol" + (i === 0 ? " now" : "");
+    col.setAttribute("role", "listitem");
+    var bar = document.createElement("span");
+    bar.className = "mem-bar";
+    var h = sched[i].n ? Math.max(12, Math.round(sched[i].n / peak * 100)) : 4;
+    bar.style.height = h + "%";
+    var num = document.createElement("b");
+    num.className = "mem-num";
+    num.textContent = sched[i].n ? String(sched[i].n) : "";
+    var lab = document.createElement("small");
+    lab.textContent = sched[i].label;
+    var track = document.createElement("span");
+    track.className = "mem-track";
+    track.appendChild(num);
+    track.appendChild(bar);
+    col.appendChild(track);
+    col.appendChild(lab);
+    col.title = sched[i].label + "有 " + sched[i].n + " 个词到期";
+    schedBox.appendChild(col);
+  }
+  box.appendChild(schedBox);
+
+  /* 到期词列表 */
+  var list = due.slice(0, MEM_REVIEW_MAX);
+  if (!list.length) {
+    var empty = document.createElement("div");
+    empty.className = "wrong-empty";
+    empty.textContent = "答对的词会自动排进复习计划：明天、后天、四天后、一周后各温一遍，记住了就升一级，间隔越拉越长。";
+    box.appendChild(empty);
+  } else {
+    var ul = document.createElement("div");
+    ul.className = "mem-list";
+    list.forEach(function (item) {
+      var row = document.createElement("div");
+      row.className = "mem-row";
+      var face = document.createElement("span");
+      face.className = "wr-face";
+      face.innerHTML = spriteHtml(item.en, item.emoji);
+      var word = document.createElement("span");
+      word.className = "wr-word";
+      var en = document.createElement("b");
+      en.textContent = item.show || item.en;
+      word.appendChild(en);
+      if (item.zh) {
+        var zh = document.createElement("i");
+        zh.textContent = item.zh;
+        word.appendChild(zh);
+      }
+      /* 盒子等级：用点阵显示记忆强度，孩子看得懂「亮了几个格」 */
+      var lv = document.createElement("span");
+      lv.className = "mem-lv";
+      for (var d = 0; d < MEM_BOX_MAX; d += 1) {
+        var dot = document.createElement("i");
+        if (d < item.box) dot.className = "on";
+        lv.appendChild(dot);
+      }
+      lv.title = "记忆等级 " + item.box + " / " + MEM_BOX_MAX
+        + " · 独立回忆 " + item.recall + " 次"
+        + (item.days ? " · 认识 " + item.days + " 天了" : "");
+      var tag = document.createElement("span");
+      tag.className = "mem-due" + (item.overdue > 0 ? " late" : "");
+      tag.textContent = item.overdue > 1
+        ? "逾期 " + item.overdue + " 天"
+        : item.overdue === 1 ? "昨天到期" : "今天到期";
+      var play = document.createElement("button");
+      play.className = "wr-play";
+      play.type = "button";
+      play.textContent = "🔊";
+      play.title = "听一听 " + (item.show || item.en);
+      play.addEventListener("click", function (w) {
+        return function () { speak(w); };
+      }(item.show || item.en));
+      row.appendChild(face);
+      row.appendChild(word);
+      row.appendChild(lv);
+      row.appendChild(tag);
+      row.appendChild(play);
+      ul.appendChild(row);
+    });
+    box.appendChild(ul);
+    if (due.length > list.length) {
+      var more = document.createElement("div");
+      more.className = "wr-tip mem-more";
+      more.textContent = "另有 " + (due.length - list.length) + " 个到期词排在后面，练完这一轮明天接着来";
+      box.appendChild(more);
+    }
+  }
+
+  /* 底部按钮 */
+  var foot = document.createElement("div");
+  foot.className = "wr-foot";
+  if (state.drillMode && state.drillKind === "memory") {
+    var tip = document.createElement("span");
+    tip.className = "wr-tip";
+    tip.textContent = "复习进行中 · 还剩 " + state.drillQueue.length + " 个";
+    var quit = document.createElement("button");
+    quit.className = "tiny-btn";
+    quit.type = "button";
+    quit.textContent = "⏸️ 退出复习";
+    quit.addEventListener("click", exitDrill);
+    foot.appendChild(tip);
+    foot.appendChild(quit);
+  } else if (list.length) {
+    var go = document.createElement("button");
+    go.className = "tiny-btn mem-go";
+    go.type = "button";
+    go.disabled = !!state.drillMode;
+    go.textContent = "📅 复习这 " + list.length + " 个";
+    if (state.drillMode) go.title = "错词特训进行中，练完再复习";
+    go.addEventListener("click", startMemReview);
+    foot.appendChild(go);
+  }
+  if (foot.childNodes.length) box.appendChild(foot);
+}
+
 /* 账号与云端存档
  *
  * 一个账号一份进度：星星、图鉴、阅读、兑换、错词全在账号里，换设备登录就接上。
@@ -11993,7 +12524,11 @@ var state = {
   skinSpent: 0,
   items: {},
   // 错词特训：只练"还欠着错"的那几个词，不落盘（刷新就退出，避免卡在一个打不完的队列里）
+  // drillKind 区分这一轮从哪来："wrong" = 错词特训，"memory" = 到期复习。
+  // 两者共用同一套队列机制（出题、跳过、结算），只在奖励和文案上分开，
+  // 所以这个字段也不落盘 —— 刷新就退出，跟 drillMode 一个待遇
   drillMode: false,
+  drillKind: "wrong",
   drillQueue: [],
   drillDone: 0,
   drillTotal: 0
@@ -12404,6 +12939,7 @@ function switchBook(key) {
   state.taskSkipUsed = [];
   // 换了册，错词队列里的词已经不在词库里了，特训直接收摊
   state.drillMode = false;
+  state.drillKind = "wrong";
   state.drillQueue = [];
   state.drillDone = 0;
   state.drillTotal = 0;
@@ -12533,6 +13069,7 @@ function startTask() {
   // 特训和今日任务不能同时跑，两套队列会抢同一道题
   if (state.drillMode) {
     state.drillMode = false;
+    state.drillKind = "wrong";
     state.drillQueue = [];
     state.drillDone = 0;
     state.drillTotal = 0;
@@ -12682,8 +13219,16 @@ function renderWrongRank() {
     }
   }
   box.appendChild(foot);
+  /* 记忆曲线面板跟错词榜同步刷新：两者的调用点完全重合（答对、答错、战斗结算、切册），
+     在这里挂一次就全覆盖，不用在 battle.js 的 3 处、game.js 的 2 处各补一遍。 */
+  if (typeof renderMemory === "function") renderMemory();
 }
 function startDrill() {
+  /* 复习轮进行中不允许再起一轮特训：两套队列会抢同一道题 */
+  if (state.drillMode) {
+    toast(state.drillKind === "memory" ? "先把复习这一轮练完，再练错词特训" : "特训已经在进行中了", "oops");
+    return;
+  }
   var list = wrongRanking(WRONG_RANK_MAX);
   if (!list.length) {
     toast("现在没有欠账的词，真棒 ✨", "good");
@@ -12703,6 +13248,7 @@ function startDrill() {
   var keys = [];
   for (var i = 0; i < list.length; i += 1) keys.push(list[i].en);
   state.drillMode = true;
+  state.drillKind = "wrong";
   state.drillQueue = shuffle(keys);
   state.drillTotal = keys.length;
   state.drillDone = 0;
@@ -12715,7 +13261,9 @@ function startDrill() {
 }
 function exitDrill() {
   if (!state.drillMode) return;
+  var wasMemory = state.drillKind === "memory";
   state.drillMode = false;
+  state.drillKind = "wrong";
   state.drillQueue = [];
   state.drillDone = 0;
   state.drillTotal = 0;
@@ -12723,23 +13271,32 @@ function exitDrill() {
   state.combo = 0;
   save();
   newRound();
-  toast("已退出特训，没练掉的词还在榜上", "good");
+  toast(wasMemory
+    ? "已退出复习，没练的词还排在计划里"
+    : "已退出特训，没练掉的词还在榜上", "good");
 }
 var DRILL_BONUS = 3;
 function finishDrill() {
   var done = state.drillDone;
+  var wasMemory = state.drillKind === "memory";
   state.drillMode = false;
+  state.drillKind = "wrong";
   state.drillQueue = [];
   state.drillDone = 0;
   state.drillTotal = 0;
   state.round = 0;
   state.combo = 0;
-  state.stars += DRILL_BONUS;
-  state.totalEarned += DRILL_BONUS;
+  /* 到期复习给 4 星，错词特训给 3 星：隔了几天还记得，比当场改错更难，值得多给一点。
+     两个数都是小量级，不影响一天约 50 星的定价基准。 */
+  var bonus = wasMemory ? MEM_REVIEW_BONUS : DRILL_BONUS;
+  state.stars += bonus;
+  state.totalEarned += bonus;
   save();
   newRound();
   sfx("combo");
-  toast("🎉 错词特训完成：" + done + " 个词都过了一遍 +" + DRILL_BONUS + "⭐", "good");
+  toast(wasMemory
+    ? "🎉 复习完成：" + done + " 个词都温过一遍，记忆等级涨上去了 +" + bonus + "⭐"
+    : "🎉 错词特训完成：" + done + " 个词都过了一遍 +" + bonus + "⭐", "good");
 }
 
 function pickNext() {
@@ -12989,6 +13546,10 @@ function answerRecog(i) {
     rr.misses = (rr.misses || 0) + 1;
     rr.lastRound = Math.max(-20, state.round - 4);
     state.caught[task.key] = rr;
+    /* 认读没认出来 = 这个词其实不认识，记忆等级归零、明天重新排。
+       后面真拼对了，check() 里会再记一次把它升回来，最终状态和「直接拼对」一致，
+       不会重复惩罚；但孩子要是认读失败后就跳过/退出，这一次记账正好兜住。 */
+    if (typeof memNote === "function") memNote(task.key, false, false);
     save();
     renderWrongRank();
   }
@@ -13047,7 +13608,8 @@ function render() {
   if (isSentence) promptText = "补全句子，拼出空格里的词";else if (isListen) promptText = "只听读音，拼出这个单词";else if (state.round <= 3 && !state.skipWarmup) promptText = "先热个身，拼出来就行";else promptText = "拼出它的英文名字，收服这只小精灵";
   if (state.drillMode) {
     var drillPos = Math.min(state.drillDone + 1, state.drillTotal);
-    document.getElementById("prompt").textContent = "🔍 错词特训 · 第 " + drillPos + " / " + state.drillTotal + " 个";
+    var drillName = state.drillKind === "memory" ? "📅 到期复习" : "🔍 错词特训";
+    document.getElementById("prompt").textContent = drillName + " · 第 " + drillPos + " / " + state.drillTotal + " 个";
   } else if (state.taskMode) {
     var finishTotal = Math.max(taskItems().length, taskDoneCount() + state.taskQueue.length);
     var finishPos = Math.min(taskDoneCount() + 1, finishTotal);
@@ -13144,10 +13706,13 @@ function render() {
   // 跳过的词：连续跳 2 次后锁住「换一只」，必须拼完才能过
   var skipBtn = document.getElementById("skipBtn");
   if (state.drillMode) {
-    // 特训里允许跳过，但跳过的词不会从榜上消失，等于白练一轮
+    // 特训/复习里允许跳过，但跳过的词不会消失，等于白练一轮
+    var isMemSkip = state.drillKind === "memory";
     skipBtn.disabled = false;
     skipBtn.textContent = "⏭️ 跳过这个";
-    skipBtn.title = "跳过的话，这个词还留在错词榜上";
+    skipBtn.title = isMemSkip
+      ? "跳过的话，这个词明天还会到期"
+      : "跳过的话，这个词还留在错词榜上";
   } else if (state.taskMode) {
     // 任务清单必须做完：实在卡住只能「先放一放」一次，这道题会被排到队尾
     var skipKey = currentRoundKey();
@@ -13420,11 +13985,19 @@ function check() {
       lastRound: -20
     };
     var isNew = rec.times === 0;
+    state.caught[task.key] = rec;
+    /* 记忆曲线记账必须在 times 自增之前：memNote 内部会触发 memEnsure 的懒迁移，
+       而迁移是「按 times 推算初始 box」的。先自增再记账，等于告诉迁移「这词已经练过 1 次」，
+       新词会被判成 box 1，再被 memNote 加到 2 —— 一次作答记了两步。 */
+    if (typeof memNote === "function") {
+      var hintNow = state.hintCount || 0;
+      if (hintNow >= 2) memNote(task.key, false, false);   // 看了答案 = 没回忆起来
+      else memNote(task.key, true, hintNow === 0);          // 零提示才算独立回忆
+    }
     rec.times += 1;
     rec.lastRound = state.round;
     rec.misses = Math.max(0, (rec.misses || 0) - 1);
     rec.skips = 0;
-    state.caught[task.key] = rec;
     // 错词特训：拼对一个就从队列里划掉一个，划空就算这一轮过完
     var drillFinished = false;
     if (state.drillMode) {
@@ -13541,6 +14114,10 @@ function check() {
       missRec.misses = (missRec.misses || 0) + 1;
       missRec.lastRound = Math.max(-20, state.round - 4);
       state.caught[task.key] = missRec;
+      /* 答错：记忆等级归零、明天重新到期。这是间隔复习有效的前提 ——
+         错了还留在高等级，等于告诉孩子「忘了也没关系」。
+         同一题只记一次（外面已有 wrongOnce 守卫），改答案不重复惩罚。 */
+      if (typeof memNote === "function") memNote(task.key, false, false);
       if (SCORE.wrongPenalty > 0 && state.stars > 0) {
         lost = Math.min(SCORE.wrongPenalty, state.stars);
         state.stars -= lost;
@@ -13896,7 +14473,9 @@ document.getElementById("skipBtn").addEventListener("click", function () {
     }
     save();
     newRound();
-    toast("跳过了，这个词还留在错词榜上");
+    toast(state.drillKind === "memory"
+      ? "跳过了，这个词还在复习计划里"
+      : "跳过了，这个词还留在错词榜上");
     return;
   }
   // 任务模式：只能"先放一放"，把这道题排到队尾，不能跳过不做
@@ -14814,11 +15393,20 @@ function battleMarkCorrect() {
   var rec = state.caught[key] || { times: 0, lastRound: -20, misses: 0 };
   var isNew = !rec.times;
   var mastered = (rec.times || 0) >= BATTLE_TUNING.masteredAt;
+  state.caught[key] = rec;
+  /* 记忆曲线记账必须在 times 自增之前（原因见 game.js check() 里的同名注释）：
+     memNote 会触发按 times 推算 box 的懒迁移，先自增就等于把新词当成练过 1 次的词。
+     判定口径跟上面的星星一致，用 spellHinted：
+     - 选择/反选题：spellHinted 恒为 false，选项题本身就是这道题的检索任务，算独立回忆
+     - 拼写题用了提示（只给首字母+词长）：spellHinted=true，维持等级不升
+     - 用提示券抵掉的情况：spellHinted 保持 false，按「已付费的帮助」算独立回忆 ——
+       这是券的既有语义（不扣星、不断连击），记忆等级跟着同一口径，否则券就贬值了。
+     不碰 masteredAt 判定、不碰 battleStarGain —— 收益规则一个字没动。 */
+  if (typeof memNote === "function") memNote(key, true, !BATTLE.spellHinted);
   rec.times += 1;
   rec.lastRound = state.round;
   rec.misses = Math.max(0, (rec.misses || 0) - 1);
   rec.skips = 0;
-  state.caught[key] = rec;
   state.combo = BATTLE.combo;
   state.bestCombo = Math.max(state.bestCombo, state.combo);
   var gain = battleStarGain(isNew, mastered);
@@ -14842,6 +15430,9 @@ function battleMarkWrong() {
   rec.misses = (rec.misses || 0) + 1;
   rec.lastRound = Math.max(-20, state.round - 4);
   state.caught[key] = rec;
+  /* 答错归零重排。复仇轮里立刻再考一次是「即时复习」，
+     间隔复习管的是「明天、四天后还记不记得」，两者互补不冲突。 */
+  if (typeof memNote === "function") memNote(key, false, false);
   state.combo = 0;
   var lost = 0;
   /* 家长设的扣分从本关暂存里扣，不碰关外余额，也不会出现「越错越欠」 */

@@ -282,6 +282,7 @@
           <div class="reset-stat"><span>当前积分</span><b id="rstStatStars">0</b></div>
           <div class="reset-stat"><span>累计获得</span><b id="rstStatTotal">0</b></div>
           <div class="reset-stat"><span>收服精灵</span><b id="rstStatAlbum">0</b></div>
+          <div class="reset-stat" title="今天及以前到期、还没复习的词 / 已经练到最高记忆等级（14 天间隔）的词"><span>记忆曲线</span><b id="rstStatMemory">0 / 0</b></div>
           <div class="reset-stat"><span>今日完成</span><b id="rstStatDaily">0</b></div>
           <div class="reset-stat" title="当前连续天数 / 最长记录"><span>连续天数</span><b id="rstStatStreak">0 / 0</b></div>
           <div class="reset-stat"><span>已读篇数</span><b id="rstStatRead">0</b></div>
@@ -298,6 +299,7 @@
         <label class="check-row"><input id="rstChkWrong" type="checkbox"> 错词排行：把还欠着的错词清零（图鉴里的精灵保留）</label>
         <label class="check-row"><input id="rstChkBattle" type="checkbox"> 战斗进度：解锁关卡回到第 1 关，今日战斗星额度与各关重复次数清零</label>
         <label class="check-row"><input id="rstChkSkin" type="checkbox"> 皮肤与道具：买的皮肤和剩的提示券全部收回，主角换回狐狸（已花的星星不退）</label>
+        <label class="check-row"><input id="rstChkMemory" type="checkbox"> 复习计划：所有词的记忆等级归零、全部重新排到今天（图鉴里的精灵和熟练度保留）</label>
         <div class="gate-field">
           <label for="rstWord">确认：输入「重置」两个字</label>
           <input id="rstWord" type="text" autocomplete="off" spellcheck="false" placeholder="重置">
@@ -323,6 +325,7 @@
   <script src="js/polyfills.js"></script>
   <script src="js/data.js"></script>
   <script src="js/store.js"></script>
+  <script src="js/memory.js"></script>
   <script src="js/account.js"></script>
   <script src="js/push.js"></script>
   <script src="js/parent.js"></script>

@@ -130,6 +130,18 @@
     <div class="wrong-rank" id="wrongRank"></div>
   </div>
 
+  <!-- 记忆曲线：到期词自动排期，孩子每天温一遍就升一级，间隔越拉越长。
+       和上面的错词排行分开摆：错词榜是「刚错的、马上要改」，这里是「隔了几天还记得吗」。
+       默认折叠，标题右侧的 small 会写「今天有 N 个词要复习」，不展开也知道有没有事。 -->
+  <button type="button" class="fold-head" id="foldMemHead" data-fold="memFold" aria-expanded="false" aria-controls="memFold">
+    <span class="fold-title">📅 复习计划</span>
+    <small id="memCount">没有到期的词</small>
+    <span class="fold-caret" aria-hidden="true"></span>
+  </button>
+  <div class="fold-body" id="memFold" hidden>
+    <div class="mem-panel" id="memPanel"></div>
+  </div>
+
   <button type="button" class="fold-head" id="foldShopHead" data-fold="shopFold" aria-expanded="false" aria-controls="shopFold">
     <span class="fold-title">🎁 奖励商店</span>
     <small id="shopCount">攒够星星就能兑换</small>
@@ -484,6 +496,7 @@
   <script src="js/polyfills.js"></script>
   <script src="js/data.js"></script>
   <script src="js/store.js"></script>
+  <script src="js/memory.js"></script>
   <script src="js/account.js"></script>
   <script src="js/push.js"></script>
   <script src="js/sprites.js"></script>

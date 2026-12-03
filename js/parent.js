@@ -463,6 +463,11 @@ function fillResetStats() {
   set("rstStatStars", String(state.stars));
   set("rstStatTotal", String(state.totalEarned));
   set("rstStatAlbum", caughtCount() + " / " + WORDS.length);
+  /* 记忆曲线：家长最该看的是「有多少词拖着没复习」和「真记住了几个」。
+     左边是到期未复习（含逾期），右边是已练到最高间隔（14 天）的词数。 */
+  if (typeof memDueCount === "function") {
+    set("rstStatMemory", memDueCount() + " / " + memMasteredCount());
+  }
   if (taskActive()) {
     var total = taskItems().length;
     var done = state.taskDone.length;
@@ -519,6 +524,9 @@ function doResetProgress() {
   }, {
     id: "rstChkSkin",
     label: "皮肤与道具"
+  }, {
+    id: "rstChkMemory",
+    label: "复习计划"
   }];
   if (String(word.value || "").trim() !== "重置") {
     msg.textContent = "请在下面输入「重置」两个字再执行。";
@@ -597,6 +605,18 @@ function doResetProgress() {
     state.skinUse = "fox";
     state.skinSpent = 0;
     state.items = {};
+  }
+  /* 索引 9（复习计划）：只清记忆等级相关字段，图鉴的收集与熟练度（times）保留 ——
+     「孩子收服了多少精灵」和「哪些词需要再温一遍」不是一回事，不该一起清。
+     清掉 box/due/recall/lastDate 后，下次 memEnsure() 会按 times 重新懒迁移出合理起点。 */
+  if (picked.indexOf(9) >= 0) {
+    for (var mk in state.caught) {
+      if (!state.caught.hasOwnProperty(mk) || !state.caught[mk]) continue;
+      delete state.caught[mk].box;
+      delete state.caught[mk].due;
+      delete state.caught[mk].recall;
+      delete state.caught[mk].lastDate;
+    }
   }
   if (picked.indexOf(1) >= 0) state.caught = state.caughtByBook[state.book] || {};
   save();

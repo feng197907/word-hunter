@@ -761,11 +761,20 @@ function battleMarkCorrect() {
   var rec = state.caught[key] || { times: 0, lastRound: -20, misses: 0 };
   var isNew = !rec.times;
   var mastered = (rec.times || 0) >= BATTLE_TUNING.masteredAt;
+  state.caught[key] = rec;
+  /* 记忆曲线记账必须在 times 自增之前（原因见 game.js check() 里的同名注释）：
+     memNote 会触发按 times 推算 box 的懒迁移，先自增就等于把新词当成练过 1 次的词。
+     判定口径跟上面的星星一致，用 spellHinted：
+     - 选择/反选题：spellHinted 恒为 false，选项题本身就是这道题的检索任务，算独立回忆
+     - 拼写题用了提示（只给首字母+词长）：spellHinted=true，维持等级不升
+     - 用提示券抵掉的情况：spellHinted 保持 false，按「已付费的帮助」算独立回忆 ——
+       这是券的既有语义（不扣星、不断连击），记忆等级跟着同一口径，否则券就贬值了。
+     不碰 masteredAt 判定、不碰 battleStarGain —— 收益规则一个字没动。 */
+  if (typeof memNote === "function") memNote(key, true, !BATTLE.spellHinted);
   rec.times += 1;
   rec.lastRound = state.round;
   rec.misses = Math.max(0, (rec.misses || 0) - 1);
   rec.skips = 0;
-  state.caught[key] = rec;
   state.combo = BATTLE.combo;
   state.bestCombo = Math.max(state.bestCombo, state.combo);
   var gain = battleStarGain(isNew, mastered);
@@ -789,6 +798,9 @@ function battleMarkWrong() {
   rec.misses = (rec.misses || 0) + 1;
   rec.lastRound = Math.max(-20, state.round - 4);
   state.caught[key] = rec;
+  /* 答错归零重排。复仇轮里立刻再考一次是「即时复习」，
+     间隔复习管的是「明天、四天后还记不记得」，两者互补不冲突。 */
+  if (typeof memNote === "function") memNote(key, false, false);
   state.combo = 0;
   var lost = 0;
   /* 家长设的扣分从本关暂存里扣，不碰关外余额，也不会出现「越错越欠」 */

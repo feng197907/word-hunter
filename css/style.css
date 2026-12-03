@@ -3345,3 +3345,75 @@
     .hp-track .hp-trail { display: none !important; }
     .hp-track i { transition: width .3s var(--ease-out) !important; }
   }
+
+  /* ===== 第八版 · 记忆曲线（到期复习）=====
+     借鉴 liuxiaoyan-action 的 memory_center.gd，但只借「到期排期」这一件事，
+     不借它的抽卡/商业化。视觉上刻意跟上面的错词榜区分开：
+     错词榜用珊瑚色（欠账、要还），复习计划用青色（节奏、计划感），
+     孩子一眼能分清「我刚错了」和「该温一遍了」不是同一回事。
+     排期条是这一版的主角 —— 让孩子看见复习是有节奏的，不是随时会被抽考。 */
+  .mem-panel { display: flex; flex-direction: column; gap: 10px; }
+
+  /* 未来 7 天排期条：等分七格，柱子高度按当天到期词数归一化 */
+  .mem-sched {
+    display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px;
+    padding: 10px 8px 8px; border-radius: 13px;
+    background: var(--surface); border: 1px solid var(--line);
+    box-shadow: 0 1px 2px rgba(0,0,0,.04);
+  }
+  .mem-scol { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; }
+  .mem-track {
+    width: 100%; height: 52px; display: flex; flex-direction: column;
+    align-items: center; justify-content: flex-end; gap: 2px;
+  }
+  .mem-num { font-family: var(--font-num); font-size: 12px; font-weight: 800; color: var(--cyan-deep); line-height: 1; }
+  .mem-bar {
+    width: 62%; min-height: 3px; border-radius: 5px 5px 3px 3px;
+    background: var(--surface-3); transition: height .3s var(--ease-out);
+  }
+  .mem-scol.now .mem-bar { background: var(--cyan); }
+  .mem-scol.now .mem-num { color: var(--cyan-deep); }
+  .mem-scol:not(.now) .mem-bar { background: var(--cyan-soft); }
+  .mem-scol small {
+    font-size: 11px; font-weight: 700; color: var(--ink-3);
+    white-space: nowrap; overflow: hidden; text-overflow: clip;
+  }
+  .mem-scol.now small { color: var(--cyan-deep); }
+
+  .mem-list { display: flex; flex-direction: column; gap: 8px; }
+  .mem-row {
+    display: flex; align-items: center; gap: 10px; padding: 9px 12px;
+    border-radius: 13px; background: var(--surface); border: 1px solid var(--line);
+    box-shadow: 0 1px 2px rgba(0,0,0,.04);
+  }
+  /* 记忆等级点阵：亮了几个格 = 记住了几层，比一个抽象数字直观 */
+  .mem-lv { flex: 0 0 auto; display: flex; align-items: center; gap: 3px; padding: 0 2px; }
+  .mem-lv i {
+    width: 6px; height: 6px; border-radius: 2px; display: block;
+    background: var(--surface-3); border: 1px solid var(--line);
+  }
+  .mem-lv i.on { background: var(--cyan); border-color: var(--cyan); }
+  .mem-due {
+    flex: 0 0 auto; font-family: var(--font-num); font-size: 12px; font-weight: 800;
+    color: var(--cyan-deep); background: var(--cyan-soft);
+    padding: 3px 9px; border-radius: 999px; white-space: nowrap;
+  }
+  /* 逾期：换珊瑚色，和错词榜的欠账同一种「该还了」的语义，但只标不改数值 */
+  .mem-due.late { color: var(--coral-deep); background: var(--coral-soft); }
+  .mem-more { margin-top: -2px; }
+  .mem-go { border-color: var(--cyan); color: var(--cyan-deep); background: var(--cyan-soft); }
+  .mem-go:hover:not(:disabled) { border-color: var(--cyan-deep); color: #fff; background: var(--cyan); }
+  .mem-go:disabled { opacity: .5; cursor: not-allowed; }
+
+  @media (max-width: 540px) {
+    .mem-sched { gap: 2px; padding: 9px 5px 7px; }
+    .mem-track { height: 44px; }
+    .mem-bar { width: 70%; }
+    .mem-scol small { font-size: 10px; }
+    .mem-row { padding: 8px 10px; gap: 8px; }
+    .mem-go { flex: 1 1 auto; }
+  }
+  /* 护眼降级：排期条柱子不做过渡动画 */
+  @media (prefers-reduced-motion: reduce) {
+    .mem-bar { transition: none !important; }
+  }
