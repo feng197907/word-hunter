@@ -968,7 +968,10 @@
     --sky-top: #DFF3FF; --sky-bottom: #EFF9FF; --hill-a: #A9D98E;
     --hill-b: #8FCB78; --ground-a: #79B85E; --ground-b: #5E9B48; --field-glow: rgba(255,255,255,.8);
     position: relative; height: 300px; flex: 0 0 300px; overflow: hidden;
-    background: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-bottom) 58%, var(--hill-a) 59%, var(--ground-b) 100%);
+    /* 连续天空渐变。原来在 58% 处硬切到 --hill-a，会在画面中间留下一条
+       生硬色带，是"廉价感"的主要来源之一。远山与地面现在都由
+       .battle-scenery 的 SVG 和 .battle-ground 承担。 */
+    background: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-bottom) 100%);
     border-bottom: 1px solid var(--line);
     transition: background .35s var(--ease-out);
   }
@@ -982,31 +985,26 @@
   .battle-field.theme-revenge { --sky-top:#FFE3D6; --sky-bottom:#FFF1E8; --hill-a:#F0B79C; --hill-b:#D99779; --ground-a:#C77E5F; --ground-b:#A26048; }
   .battle-field.theme-moon .fighter-name, .battle-field.theme-boss .fighter-name { background: rgba(255,255,255,.92); }
   .battle-deco { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
-  .battle-deco i { position: absolute; font-style: normal; font-size: 26px; opacity: .72; filter: drop-shadow(0 3px 4px rgba(27,36,64,.16)); animation: battle-float-deco 4.5s ease-in-out infinite; }
+  /* 装饰 emoji 停用：背景 SVG 现在自带云、树、星、建筑，这些浮空图标
+     会正好压在月亮或城堡上（月夜关就是一棵星星贴在月盘里），
+     而且 emoji 和手绘 SVG 摆一起明显是两套画风。保留节点不删 HTML。 */
+  .battle-deco { display: none; }
   .battle-deco .deco-1 { left: 9%; top: 28%; }
   .battle-deco .deco-2 { right: 11%; top: 18%; animation-delay: -1.5s; }
   .battle-deco .deco-3 { left: 48%; top: 12%; font-size: 20px; animation-delay: -3s; }
   @keyframes battle-float-deco { 0%,100%{transform:translateY(0) rotate(0);opacity:.55} 50%{transform:translateY(-9px) rotate(8deg);opacity:.9} }
-  .battle-sky { position: absolute; inset: 0 0 41%; overflow: hidden; }
-  .battle-sky i {
-    position: absolute; width: 74px; height: 74px; border-radius: 50%;
-    background: rgba(255,255,255,.78); box-shadow: 28px 12px 0 -8px rgba(255,255,255,.62);
-  }
-  .battle-sky i:nth-child(1) { left: 8%; top: 18px; }
-  .battle-sky i:nth-child(2) { right: 12%; top: 44px; transform: scale(.72); }
-  .battle-sky i:nth-child(3) { left: 46%; top: 4px; transform: scale(.46); opacity: .7; }
-  .battle-hill {
-    position: absolute; bottom: 40px; width: 62%; height: 130px;
-    border-radius: 50% 50% 0 0; background: var(--hill-a); opacity: .76;
-  }
-  .hill-one { left: -16%; }
-  .hill-two { right: -20%; bottom: 34px; background: var(--hill-b); }
+  /* 天空云与色块山已由 .battle-scenery 的 SVG 承担（5 层合成）。
+     这里保留节点但隐藏，避免和 SVG 里的云、远山叠成双层。 */
+  .battle-sky, .battle-hill { display: none; }
   .battle-ground {
-    position: absolute; left: 0; right: 0; bottom: 0; height: 42px;
+    position: absolute; left: 0; right: 0; bottom: 0; height: 46px;
     background: linear-gradient(180deg, var(--ground-a), var(--ground-b));
-    border-top: 4px solid var(--field-glow);
+    box-shadow: inset 0 3px 0 rgba(255,255,255,.42), inset 0 -14px 20px rgba(0,0,0,.16);
   }
-  .fighter { position: absolute; bottom: 48px; width: 150px; text-align: center; z-index: 2; }
+  /* 落地位置：SVG viewBox 高 120，角色脚底画在 y≈98，底部 22/120 是留白。
+     136px 的容器里留白约 25px，加上名字牌下沿的 16px，
+     bottom = 52(地面) - 16 - 25 + 8(踩进地面一点) ≈ 19px。 */
+  .fighter { position: absolute; bottom: 19px; width: 150px; text-align: center; z-index: 2; }
   .fighter.hero { left: 7%; }
   .fighter.enemy { right: 7%; }
   .fighter-name {
@@ -1031,10 +1029,8 @@
   .fighter-name { box-shadow: 0 4px 14px rgba(27,36,64,.14), inset 0 0 0 1px rgba(255,255,255,.8); }
   .hp-track { box-shadow: inset 0 1px 3px rgba(27,36,64,.18); }
   .enemy .fighter-sprite { font-size: 70px; }
-  .fighter-shadow {
-    width: 92px; height: 18px; margin: -2px auto 0; border-radius: 50%;
-    background: rgba(27,36,64,.2); filter: blur(2px);
-  }
+  /* 落地阴影已画进 SVG（径向渐变软边，受击时跟着缩），这里不再叠一层 CSS 椭圆 */
+  .fighter-shadow { display: none; }
   .battle-versus {
     position: absolute; left: 50%; top: 48%; transform: translate(-50%,-50%);
     color: rgba(27,36,64,.28); font: 900 24px var(--font-num); letter-spacing: .08em;
@@ -1135,7 +1131,7 @@
   .result-actions button:last-child { border: 1px solid var(--line); background: var(--surface); color: var(--ink-2); }
   @media (max-width: 560px) {
     .battle-field { height: 238px; flex-basis: 238px; }
-    .fighter { width: 120px; bottom: 40px; }
+    .fighter { width: 120px; bottom: 26px; }
     .fighter.hero { left: 3%; }
     .fighter.enemy { right: 3%; }
     .fighter-sprite, .enemy .fighter-sprite { font-size: 58px; }
@@ -1206,7 +1202,7 @@
   /* 战斗场景单独用 560px 断点，保持和原战斗媒体查询一致 */
   @media (max-width: 560px) {
     .battle-field { height: 260px; flex-basis: 260px; }
-    .fighter { bottom: 46px; }
+    .fighter { bottom: 17px; }
     .fighter-sprite, .enemy .fighter-sprite { font-size: 68px; }
     .fighter-name { font-size: 13px; }
     .battle-back { font-size: 14px; }
@@ -1252,24 +1248,27 @@
   .battle-shell { min-height: auto; margin: auto; }
 
   /* ===== 战斗美术升级：SVG 角色 + 多层场景 ===== */
-  /* 场景层：SVG 剪影覆盖在渐变天空之上，云/植被/星光有独立层次 */
+  /* 场景层：SVG 剪影覆盖在渐变天空之上，云/植被/星光有独立层次。
+     z-index 提到 2（高于 .battle-ground），这样 SVG 底部的近景草丛会压在
+     地面上，把"地面色块"和背景之间的直线接缝盖住；否则地面就是一块
+     横在画面底部的「地板贴」。 */
   .battle-scenery {
-    position: absolute; inset: 0; z-index: 0; pointer-events: none;
+    position: absolute; inset: 0; z-index: 2; pointer-events: none;
     background-repeat: no-repeat; background-position: center bottom;
     background-size: 100% 100%;
     transition: background-image .35s var(--ease-out);
   }
-  .battle-deco { z-index: 1; }
+  .battle-deco { z-index: 4; }
   .battle-sky { z-index: 0; opacity: .85; }
   .battle-hill { z-index: 0; }
   .battle-ground { z-index: 1; }
   .fighter { z-index: 3; }
 
-  /* 角色 SVG 容器：替换原 emoji 的 font-size 渲染 */
+  /* 角色 SVG 容器：替换原 emoji 的 font-size 渲染。
+     不再用 drop-shadow —— 阴影与光晕都在 SVG 里，叠 CSS 投影会发脏。 */
   .fighter-sprite {
-    width: 136px; height: 136px; margin: 8px auto 0;
+    width: 136px; height: 136px; margin: 0 auto;
     font-size: 0; line-height: 0;
-    filter: drop-shadow(0 8px 6px rgba(27,36,64,.24));
   }
   .enemy .fighter-sprite { width: 128px; height: 128px; }
   .art-svg { display: block; width: 100%; height: 100%; overflow: visible; }
@@ -1635,6 +1634,18 @@
   }
   @media (min-width: 1024px) {
     .album { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+  }
+
+  /* ===== 战斗落地校准（放在最后，统一覆盖前面各断点的 bottom）=====
+     SVG 的 viewBox 高 120，角色脚底画在 y≈98，底部 22/120 是留白。
+     所以「容器底部 → 脚底」的空白 = spriteH × 0.1833，与战场高度无关，
+     只跟 sprite 尺寸有关。bottom = 地面高(46) − 该空白 − 踩进草地(5)。
+     前面 1129 / 1200 两处都写过 .fighter bottom，条件同为 max-width:560，
+     互相覆盖、谁生效看书写顺序，这里用变量一次算清，不再靠断点猜。 */
+  .fighter { --sprite-h: 136px; bottom: calc(41px - var(--sprite-h) * 0.1833); }
+  @media (max-width: 560px) { .fighter { --sprite-h: 96px; } }
+  @media (min-width: 601px) and (max-width: 1023px) and (min-height: 600px) {
+    .fighter { --sprite-h: 150px; }
   }
 
 </style>
