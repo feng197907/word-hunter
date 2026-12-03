@@ -2931,6 +2931,22 @@
     box-shadow: 0 18px 44px rgba(0,0,0,.5);
   }
 
+  /* --- 提示条 toast：变量语义反转踩的坑（上一轮引入的真 bug）---
+     原定义是 background:var(--ink) + color:#fff —— 浅色主题下 --ink 近黑，
+     白字压深底很清楚。上一轮我把 --ink 反转成冷白（暗底上的文字色），
+     toast 就变成「白字压白底」，整条看不见；.toast.good 同理，
+     background:var(--mint-deep) 现在是亮绿，白字压亮绿也糊。
+     修法：三态统一成暗色玻璃底 + 冷白/语义亮字，跟战术 HUD 一致。
+     这里在文件末尾覆盖，优先级最高，同时修好游戏页和家长页（共用此表）。 */
+  .toast {
+    background: rgba(18,24,18,.94); color: var(--ink);
+    border: 1px solid var(--frame);
+    box-shadow: 0 12px 34px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.05);
+    backdrop-filter: blur(10px) saturate(1.2); -webkit-backdrop-filter: blur(10px) saturate(1.2);
+  }
+  .toast.good { background: var(--mint-soft); color: var(--mint-deep); border-color: rgba(58,217,127,.5); }
+  .toast.oops { background: var(--coral-soft); color: var(--coral-deep); border-color: var(--coral); }
+
 </style>
 
 </head>
