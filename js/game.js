@@ -48,6 +48,7 @@ var state = {
   taskTotalCount: 0,
   taskDate: "",
   taskFinishedDate: "",
+  taskFinishedAt: 0,
   taskSkipUsed: [],
   // 阅读闯关：readDone 记已读完的篇目，readRedo 记答错过、下次该重读的篇目
   readDone: {},
@@ -117,6 +118,7 @@ function load() {
     state.taskTotalCount = data.taskTotalCount || 0;
     state.taskDate = data.taskDate || "";
     state.taskFinishedDate = data.taskFinishedDate || "";
+    state.taskFinishedAt = data.taskFinishedAt || 0;
     state.taskSkipUsed = Array.isArray(data.taskSkipUsed) ? data.taskSkipUsed : [];
     state.readDone = data.readDone && _typeof(data.readDone) === "object" ? data.readDone : {};
     state.readRedo = data.readRedo && _typeof(data.readRedo) === "object" ? data.readRedo : {};
@@ -164,6 +166,7 @@ function save() {
       taskTotalCount: state.taskTotalCount,
       taskDate: state.taskDate,
       taskFinishedDate: state.taskFinishedDate,
+      taskFinishedAt: state.taskFinishedAt,
       taskSkipUsed: state.taskSkipUsed,
       readDone: state.readDone,
       readRedo: state.readRedo,
@@ -225,6 +228,7 @@ function syncDaily() {  var t = todayKey();
     state.taskDate = t;
     state.taskMode = false;
     state.taskFinishedDate = "";
+    state.taskFinishedAt = 0;
   }
   /* 战斗时长有自己的日期键：dailyDate 可能被别的路径提前改成今天，
      那样上面整块不进来，时长就漏清了。这里单独判一次，代价只是多一次比较。 */
@@ -1198,6 +1202,8 @@ function renderRewards() {
   });
 }
 // 首页任务入口条：家长没勾任务时整条隐藏，勾了就一直是孩子看得见的"今日待办"
+var TASK_BANNER_SHOW_MS = 5 * 60 * 1000; // 完成后庆祝条只留 5 分钟
+var taskBannerTimer = null;
 function renderTaskBanner() {
   var el = document.getElementById("taskBanner");
   if (!el) return;
@@ -1205,6 +1211,31 @@ function renderTaskBanner() {
   if (!items.length) {
     el.hidden = true;
     return;
+  }
+  // 完成态：满 5 分钟就把整条收起，第二天清单重置后会重新出现
+  var doneNow = taskDoneCount();
+  var finishedNow = doneNow >= items.length;
+  if (finishedNow && !state.taskMode) {
+    if (!state.taskFinishedAt) {
+      // 老存档：以前完成过但没记时间，从这次看到开始给 5 分钟
+      state.taskFinishedAt = Date.now();
+      save();
+    }
+    var leftMs = TASK_BANNER_SHOW_MS - (Date.now() - state.taskFinishedAt);
+    if (leftMs <= 0) {
+      el.hidden = true;
+      return;
+    }
+    if (taskBannerTimer) clearTimeout(taskBannerTimer);
+    (function (wait) {
+      taskBannerTimer = setTimeout(function () {
+        taskBannerTimer = null;
+        renderTaskBanner();
+      }, wait + 50);
+    })(leftMs);
+  } else if (taskBannerTimer) {
+    clearTimeout(taskBannerTimer);
+    taskBannerTimer = null;
   }
   el.hidden = false;
   var total = items.length;
@@ -1409,6 +1440,7 @@ function check() {
       if (taskAllFinished() && !state.dailyDone) {
         state.dailyDone = true;
         state.taskFinishedDate = state.dailyDate;
+        state.taskFinishedAt = Date.now();
         state.taskMode = false;
         state.taskQueue = [];
         goalReached = true;

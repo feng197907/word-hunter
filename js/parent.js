@@ -39,6 +39,7 @@ var state = {
   taskTotalCount: 0,
   taskDate: "",
   taskFinishedDate: "",
+  taskFinishedAt: 0,
   taskSkipUsed: [],
   readDone: {},
   readRedo: {},
@@ -90,6 +91,7 @@ function loadState() {
     state.taskTotalCount = data.taskTotalCount || 0;
     state.taskDate = data.taskDate || "";
     state.taskFinishedDate = data.taskFinishedDate || "";
+    state.taskFinishedAt = data.taskFinishedAt || 0;
     state.taskSkipUsed = Array.isArray(data.taskSkipUsed) ? data.taskSkipUsed : [];
     state.readDone = data.readDone && typeof data.readDone === "object" ? data.readDone : {};
     state.readRedo = data.readRedo && typeof data.readRedo === "object" ? data.readRedo : {};
@@ -144,6 +146,7 @@ function save() {
       taskTotalCount: state.taskTotalCount,
       taskDate: state.taskDate,
       taskFinishedDate: state.taskFinishedDate,
+      taskFinishedAt: state.taskFinishedAt,
       taskSkipUsed: state.taskSkipUsed,
       readDone: state.readDone,
       readRedo: state.readRedo,
@@ -204,6 +207,7 @@ function syncDaily() {
     state.taskDate = t;
     state.taskMode = false;
     state.taskFinishedDate = "";
+    state.taskFinishedAt = 0;
   }
   /* 与 game.js 同一条规则：战斗时长按自己的日期键单独清，避免 dailyDate 提前对齐时漏清 */
   if (state.battleMsDate !== t) {
@@ -427,6 +431,7 @@ function doResetParentMode() {
   state.taskQueue = [];
   state.taskSkipUsed = [];
   state.taskFinishedDate = "";
+  state.taskFinishedAt = 0;
   save();
   parentUnlocked = false;
   taskDirty = false;
@@ -554,6 +559,7 @@ function doResetProgress() {
     state.taskQueue = [];
     state.taskSkipUsed = [];
     state.taskFinishedDate = "";
+    state.taskFinishedAt = 0;
     state.taskMode = false;
     state.combo = 0;
   }
@@ -874,7 +880,7 @@ function applyTaskChange() {
   state.taskMode = false;
   state.taskQueue = [];
   state.taskSkipUsed = [];
-  if (!taskActive()) state.taskFinishedDate = "";
+  if (!taskActive()) { state.taskFinishedDate = ""; state.taskFinishedAt = 0; }
   taskDirty = false;
   save();
   renderTaskEditor();
