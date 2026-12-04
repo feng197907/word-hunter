@@ -1416,3 +1416,43 @@ document.getElementById("rstBtn").addEventListener("click", doResetProgress);
     toast("已退出账号", "good");
   });
 })();
+
+/* ---------- 使用说明：第一次进家长模式自动展开，之后记住收起 ----------
+ * 说明的价值集中在「第一次」：默认收起等于没写。但熟手每次进来被长文挡一下也烦，
+ * 所以看过一次就写个标记，之后默认收起。
+ * 这个标记不跟孩子走（一个家长多个孩子，看过就是看过），所以不走 acctApplyChildKeys。 */
+var HELP_SEEN_KEY = "wordHunter_help_seen_v1";
+function guideSetOpen(open) {
+  var head = document.getElementById("ppGuideHead");
+  var body = document.getElementById("ppGuideBody");
+  if (!head || !body) return;
+  head.setAttribute("aria-expanded", open ? "true" : "false");
+  body.hidden = !open;
+}
+function guideRemember() {
+  try {
+    localStorage.setItem(HELP_SEEN_KEY, "1");
+  } catch (e) {/* 无痕模式写不进去，下次再展开一次也无所谓 */}
+}
+(function initGuide() {
+  var head = document.getElementById("ppGuideHead");
+  var body = document.getElementById("ppGuideBody");
+  if (!head || !body) return;
+  var seen = false;
+  try {
+    seen = localStorage.getItem(HELP_SEEN_KEY) === "1";
+  } catch (e) {/* 读不到就按没看过处理 */}
+  guideSetOpen(!seen);
+  head.addEventListener("click", function () {
+    /* 以当前 aria-expanded 为准，不另存一份 JS 状态 —— 少一个会和 DOM 不同步的变量 */
+    var open = head.getAttribute("aria-expanded") !== "true";
+    guideSetOpen(open);
+    if (!open) guideRemember();
+  });
+  var done = document.getElementById("ppGuideDone");
+  if (done) done.addEventListener("click", function () {
+    guideSetOpen(false);
+    guideRemember();
+    toast("说明收起来了，随时点「📖 使用说明」再看", "good");
+  });
+})();

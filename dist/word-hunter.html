@@ -3438,6 +3438,76 @@
     .mem-bar { transition: none !important; }
   }
 
+  /* ===== 第九版 · 家长页使用说明（2026-12-04）=====
+     为什么单独做成折叠卡而不是再写几条 modal-tip：
+     各分区原来的说明回答的是「这一项是什么」，家长缺的是「先做什么、什么时候做、出问题调哪个数」。
+     卡默认收起（第一次进来除外，由 parent.js 展开），熟手不被长文挡住。 */
+  .pp-guide {
+    border: 1px solid var(--line); border-radius: 14px;
+    margin: 0 0 14px; padding: 0;
+    background: var(--surface); overflow: hidden;
+  }
+  .pp-guide-head {
+    display: flex; align-items: center; gap: 10px; width: 100%;
+    min-height: 58px; padding: 10px 14px;
+    background: none; border: 0; cursor: pointer; text-align: left;
+    font-family: var(--font); color: var(--ink);
+  }
+  .pp-guide-head:hover { background: var(--surface-2); }
+  .pp-guide-head:active { opacity: .9; }
+  .pp-guide-ico { flex: 0 0 auto; font-size: 20px; line-height: 1; }
+  .pp-guide-txt { flex: 1; min-width: 0; display: block; }
+  .pp-guide-txt b { display: block; font-size: 15px; font-weight: 800; }
+  .pp-guide-txt small { display: block; margin-top: 2px; font-size: 12px; font-weight: 600; color: var(--ink-2); }
+  .pp-guide-caret {
+    flex: 0 0 auto; width: 10px; height: 10px;
+    border-right: 2px solid var(--ink-3); border-bottom: 2px solid var(--ink-3);
+    transform: rotate(45deg); transition: transform .18s var(--ease-out);
+  }
+  .pp-guide-head[aria-expanded="true"] .pp-guide-caret { transform: rotate(-135deg); }
+  .pp-guide-body { padding: 0 14px 14px; }
+  .pp-guide-body[hidden] { display: none; }
+  .pp-guide-body h4 {
+    margin: 16px 0 6px; font-size: 13px; font-weight: 800; color: var(--cyan-deep);
+  }
+  .pp-guide-body h4:first-child { margin-top: 4px; }
+  .guide-list { margin: 0; padding: 0; list-style: none; }
+  /* 有编号：只给「第一次用」那一段，因为那三步是有先后的；
+     其余用 dt/dd，没有顺序含义，不该编号。 */
+  ol.guide-list { counter-reset: gstep; }
+  ol.guide-list li {
+    position: relative; margin: 8px 0; padding-left: 24px;
+    font-size: 13px; line-height: 1.65; color: var(--ink-2);
+  }
+  ol.guide-list li b { color: var(--ink); }
+  ol.guide-list li::before {
+    counter-increment: gstep; content: counter(gstep);
+    position: absolute; left: 0; top: 2px;
+    width: 17px; height: 17px; border-radius: 50%;
+    background: var(--cyan-soft); color: var(--cyan-deep);
+    font-size: 11px; font-weight: 800; line-height: 17px; text-align: center;
+  }
+  dl.guide-list dt {
+    margin-top: 9px; font-size: 13px; font-weight: 800; color: var(--ink); line-height: 1.5;
+  }
+  dl.guide-list dt:first-child { margin-top: 2px; }
+  dl.guide-list dd {
+    margin: 2px 0 0; font-size: 13px; line-height: 1.6; color: var(--ink-2);
+  }
+  /* 「症状 → 动作」：箭头用军橙，和页面上所有可操作项一个颜色，扫读时能直接跳到动作 */
+  .guide-fix dd::before { content: "→"; display: inline-block; margin-right: 5px; color: var(--brand); font-weight: 800; }
+  .guide-foot {
+    margin: 16px 0 10px; padding-top: 10px; border-top: 1px dashed var(--line);
+    font-size: 12px; line-height: 1.6; color: var(--ink-3);
+  }
+  .guide-done { width: 100%; min-height: 40px; }
+
+  @media (max-width: 540px) {
+    .pp-guide-head { padding: 10px 12px; }
+    .pp-guide-body { padding: 0 12px 12px; }
+    ol.guide-list li { padding-left: 22px; }
+  }
+
 </style>
 
 </head>
