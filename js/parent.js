@@ -312,6 +312,9 @@ function refreshParentGate() {
   document.getElementById("changePwdMsg").textContent = "";
 }
 function showGate() {
+  /* 底栏只在解锁后出现：密码门上留着四格等于告诉孩子「这里有四个入口」 */
+  var bar = document.getElementById("ppTabBar");
+  if (bar) bar.hidden = true;
   parentGate.hidden = false;
   parentPanel.hidden = true;
   parentRecover.hidden = true;
@@ -320,7 +323,9 @@ function showGate() {
   ppTitle.textContent = "🔒 家长管理";
 }
 function showPanelTitle() {
-  ppTitle.textContent = "🔓 家长管理（已解锁）";
+  /* 标题别再写「（已解锁）」：顶栏只有 390 宽，返回按钮 + 标题 + 锁定按钮三家抢，
+     加了括号就变成「家长管理（已…」。解锁状态由右边那颗绿色「锁定」按钮说 */
+  ppTitle.textContent = "🔓 家长管理";
   ppLockTop.hidden = false;
 }
 
@@ -486,14 +491,19 @@ function fillResetStats() {
   if (typeof memDueCount === "function") {
     set("rstStatMemory", memDueCount() + " / " + memMasteredCount());
   }
+  /* 今日完成这条文案有两处要写：底部统计区的「今日完成」和首屏摘要的「今日任务」。
+     同一份计算跑两遍迟早会不一致，所以先算出一个字符串再分别塞进去 */
+  var dailyText;
   if (taskActive()) {
-    var total = taskItems().length;
-    var done = state.taskDone.length;
-    set("rstStatDaily", done + " / " + total + " 题");
+    dailyText = state.taskDone.length + " / " + taskItems().length + " 题";
   } else {
-    var goal = SCORE.dailyGoal > 0 ? SCORE.dailyGoal : "-";
-    set("rstStatDaily", state.dailyCount + " / " + goal);
+    dailyText = state.dailyCount + " / " + (SCORE.dailyGoal > 0 ? SCORE.dailyGoal : "-");
   }
+  set("rstStatDaily", dailyText);
+  set("ppSumDone", dailyText);
+  set("ppSumStars", String(state.stars));
+  set("ppSumStreak", (state.streak || 0) + " 天");
+  set("ppSumDue", (typeof memDueCount === "function" ? memDueCount() : 0) + " 个");
   set("rstStatStreak", (state.streak || 0) + " / " + (state.bestStreak || 0));
   set("rstStatRead", readDoneCount() + " 篇");
   set("rstStatRedeem", String(state.redeems.length));
@@ -658,6 +668,8 @@ function fillRecoveryBox() {
     var d = at ? new Date(at) : new Date();
     stateEl.textContent = "已设置（" + (d.getMonth() + 1) + "月" + d.getDate() + "日生成）";
     stateEl.className = "rec-box-state ok";
+    var pwdHint = document.getElementById("accPwdHint");
+    if (pwdHint) pwdHint.textContent = "已生成 · " + (d.getMonth() + 1) + "月" + d.getDate() + "日";
     genBtn.textContent = "重新生成";
   } else {
     stateEl.textContent = "还没设置，忘密码就只能重置";
@@ -1024,6 +1036,11 @@ function resetRewards() {
 
 /* ---------- 微信推送 ---------- */
 function fillPushInputs() {
+  var pushHint = document.getElementById("accPushHint");
+  if (pushHint) {
+    pushHint.textContent = !PUSH.enabled ? "未开启 · 每天的成绩不会自动发给你"
+      : "已开启 · " + (PUSH.channel === "pushplus" ? "PushPlus" : "Server酱");
+  }
   document.getElementById("pushEnabled").checked = !!PUSH.enabled;
   document.getElementById("pushChannel").value = PUSH.channel === "pushplus" ? "pushplus" : "serverchan";
   document.getElementById("pushKey").value = PUSH.key || "";
@@ -1187,6 +1204,9 @@ function ppLock() {
 
 /* ---------- 家长面板：一次把所有分区填好 ---------- */
 function showParentPanel() {
+  var bar = document.getElementById("ppTabBar");
+  if (bar) bar.hidden = false;
+  ppShowTab("today");
   parentGate.hidden = true;
   parentRecover.hidden = true;
   recCard.hidden = true;
@@ -1213,6 +1233,9 @@ function ppAcctPaint() {
   if (loginBox) loginBox.hidden = logged;
   if (inBox) inBox.hidden = !logged;
   if (typeof acctPaint === "function") acctPaint();
+  var acctHint = document.getElementById("accAcctHint");
+  if (acctHint) acctHint.textContent = (ACCT.token && ACCT.user ? "已登录：" + ACCT.user : "未登录") +
+    (typeof acctChildMem === "function" && acctChildMem() && acctChildMem().name ? " · " + acctChildMem().name : "");
 }
 function ppAcctSetMode(mode) {
   ppAcctMode = mode === "register" ? "register" : "login";
@@ -1294,8 +1317,6 @@ refreshParentGate();
 
 /* ---------- 事件绑定 ---------- */
 document.getElementById("ppLockTop").addEventListener("click", ppLock);
-document.getElementById("lockParentBtn").addEventListener("click", ppLock);
-document.getElementById("closeParentBottom").addEventListener("click", ppLock);
 document.getElementById("unlockParentBtn").addEventListener("click", unlockParent);
 /* 找回密码入口与流程 */
 forgotBtn.addEventListener("click", showRecoverView);
@@ -1460,4 +1481,69 @@ function guideRemember() {
     guideRemember();
     toast("说明收起来了，随时点「📖 使用说明」再看", "good");
   });
+})();
+
+/* ---------- 四格骨架：今天 / 规则 / 奖励 / 设置 ----------
+   和游戏页同一套：固定顶栏、唯一滚动主区、固定底栏。
+   家长页原来是 9 个分区平铺的 5462px 长卷，每天要用的「今日任务」和
+   一学期点一次的「重置数据」长得一模一样，找东西只能从头往下翻。
+   现在按「多久用一次」分堆：今天（每天）、规则（配一次）、奖励（每周）、
+   设置（极少）。四个面板都在 DOM 里，切换只改 hidden，不建路由。 */
+var ppTabBar = document.getElementById("ppTabBar");
+
+function ppShowTab(name) {
+  var panels = document.querySelectorAll(".pp-panel");
+  var i;
+  for (i = 0; i < panels.length; i += 1) {
+    panels[i].hidden = panels[i].getAttribute("data-pp-panel") !== name;
+  }
+  if (!ppTabBar) return;
+  var btns = ppTabBar.querySelectorAll("button");
+  for (i = 0; i < btns.length; i += 1) {
+    var on = btns[i].getAttribute("data-pp-tab") === name;
+    btns[i].classList.toggle("active", on);
+    if (on) btns[i].setAttribute("aria-current", "page");
+    else btns[i].removeAttribute("aria-current");
+  }
+  var main = document.getElementById("ppMain");
+  if (main) main.scrollTop = 0;
+}
+
+if (ppTabBar) {
+  ppTabBar.addEventListener("click", function (e) {
+    var btn = e.target;
+    while (btn && btn !== ppTabBar && !btn.getAttribute("data-pp-tab")) btn = btn.parentNode;
+    if (!btn || btn === ppTabBar) return;
+    var name = btn.getAttribute("data-pp-tab");
+    /* 再点当前格回到顶部：和游戏页一致，长列表里这个手势比滚回顶端好用 */
+    if (btn.classList.contains("active")) {
+      var main = document.getElementById("ppMain");
+      if (main) main.scrollTop = 0;
+      return;
+    }
+    ppShowTab(name);
+  });
+}
+
+/* ---------- 设置页的四个折叠行 ----------
+   一次只开一个：四块同时展开又回到 2775px 的长卷，等于没整理。
+   点击已展开的那行会收起，所以没有「全部关上」这个额外状态要维护。 */
+(function initAccordion() {
+  var acc = document.getElementById("ppAcc");
+  if (!acc) return;
+  var heads = acc.querySelectorAll(".pp-acc-head");
+
+  function paint(head, open) {
+    head.setAttribute("aria-expanded", open ? "true" : "false");
+    var body = document.getElementById(head.getAttribute("aria-controls"));
+    if (body) body.hidden = !open;
+  }
+
+  for (var i = 0; i < heads.length; i += 1) {
+    heads[i].addEventListener("click", function () {
+      var willOpen = this.getAttribute("aria-expanded") !== "true";
+      for (var k = 0; k < heads.length; k += 1) paint(heads[k], false);
+      if (willOpen) paint(this, true);
+    });
+  }
 })();

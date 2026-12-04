@@ -350,24 +350,10 @@
   .rec-box-state { font-size: 13px; font-weight: 800; color: var(--ink-2); }
   .rec-box-state.ok { color: var(--mint-deep); }
   .rec-box-state.warn { color: var(--coral-deep); }
-  .parent-lockbar {
-    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
-    background: var(--mint-soft); border: 1px solid var(--mint); border-radius: 12px;
-    padding: 8px 10px; margin-bottom: 14px; font-size: 13px; font-weight: 800; color: var(--mint-deep);
-  }
-  .parent-section { border-top: 1px dashed var(--line); padding-top: 14px; margin-top: 16px; }
-  .parent-section h3 { margin: 0 0 6px; font-size: 15px; font-weight: 800; color: var(--ink); }
-  /* 面板很长，滚到底部就地关掉，省得再滚回右上角找 ✕ */
-  .parent-foot { border-top: 1px dashed var(--line); padding-top: 16px; margin-top: 18px; }
-  .parent-close {
-    width: 100%; min-height: 46px; padding: 12px 16px;
-    border: 1px solid var(--line); border-radius: 13px;
-    background: var(--surface-2); color: var(--ink-2);
-    font-family: var(--font); font-size: 14px; font-weight: 800; cursor: pointer;
-    transition: border-color .18s var(--ease-out), color .18s var(--ease-out), background .18s var(--ease-out);
-  }
-  .parent-close:hover { border-color: rgba(88,86,214,.4); color: var(--brand-deep); background: var(--brand-soft); }
-  .parent-close:active { transform: translateY(1px); }
+  /* 第十一版把「一条 5462px 长表单」拆成四页卡片后，这一组选择器全部失效：
+     .parent-lockbar（顶栏已有锁定键）、.parent-section（虚线分隔）、
+     .parent-foot / .parent-close（底栏四格代替了滚到底再关一次）。
+     留着只会让后来的人以为还有第五种分区写法，直接删掉。 */
   .score-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .score-grid label { display: flex; flex-direction: column; gap: 5px; font-size: 13px; font-weight: 700; color: var(--ink-2); }
   .score-grid label:only-child { grid-column: 1 / -1; }
@@ -695,7 +681,6 @@
     .daily-stats { padding: 10px 12px; }
     .stat-row { font-size: 13px; }
     .daily-share button { min-height: 44px; font-size: 13px; }
-    .parent-lockbar { font-size: 13px; }
     .task-banner { flex-direction: column; align-items: stretch; gap: 10px; padding: 12px; }
     .tb-go { width: 100%; }
     .task-chips, .task-sents { max-height: 160px; }
@@ -3776,6 +3761,266 @@
     .gh-body .tab-bar button { width: 128px; }
   }
 
+  /* ===== 第十一版 · 家长页三段骨架（2026-12-04）=====
+     改造前：9 个分区平铺，整页 5462px（≈6.5 屏），27 个按钮、30 个输入框、
+     9 个都叫「保存」的按钮，1030 字说明混在控件之间。每天要用的「今日任务」
+     和一学期点一次的「重置数据」长得完全一样，找东西只能从头往下翻。
+     改造后：固定顶栏 / 唯一滚动主区 / 固定四格底栏，和游戏页同一套骨架。
+     内容按「多久用一次」分堆：今天（每天）、规则（配一次）、奖励（每周）、
+     设置（极少，四行折叠一次只开一个）。
+     数值全部走令牌，lint 守住不回落。 */
+
+  :root {
+    --pp-tab-h: 52px;
+  }
+
+  body.pp-body {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;              /* 滚动交给 .pp-main，底栏才能真的钉住 */
+  }
+  .pp-body .pp-top { position: static; flex: 0 0 auto; }
+  .pp-body .pp-main {
+    flex: 1 1 auto;
+    min-height: 0;
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-y: contain;
+    /* 底部留出底栏高度，否则最后一个保存按钮永远压在四格下面 */
+    padding: var(--sp-3) var(--sp-4) calc(var(--pp-tab-h) + var(--sp-6) + env(safe-area-inset-bottom));
+    padding-left: max(var(--sp-4), env(safe-area-inset-left, 0px));
+    padding-right: max(var(--sp-4), env(safe-area-inset-right, 0px));
+  }
+  .pp-inner {
+    display: flex;
+    flex-direction: column;
+    gap: var(--sp-3);
+    max-width: 660px;
+    margin: 0 auto;
+  }
+
+  /* 每块配置自己一张卡：原来全塞进一张大卡里、用虚线分隔，
+     视觉上是一条 5000px 的长表单，家长读不出「这是另一件事」 */
+  .pp-card {
+    padding: var(--sp-4);
+    border: 1px solid var(--line);
+    border-radius: var(--r-lg);
+    background: var(--surface);
+    box-shadow: var(--sh-1);
+  }
+  .pp-card-title {
+    margin: 0 0 var(--sp-2);
+    font: 800 var(--fs-17) var(--font);
+    color: var(--ink);
+  }
+  .pp-lead {
+    margin: 0 0 var(--sp-3);
+    font: 500 var(--fs-13) var(--font);
+    color: var(--ink-2);
+    line-height: 1.7;
+  }
+  .pp-lead code {
+    padding: 2px var(--sp-1);
+    border-radius: var(--r-sm);
+    background: var(--brand-soft);
+    color: var(--brand-deep);
+    font: 600 var(--fs-13) var(--font);
+  }
+  .pp-note {
+    margin: var(--sp-3) 0 0;
+    font: 600 var(--fs-13) var(--font);
+    color: var(--ink-3);
+    line-height: 1.65;
+  }
+  .pp-check-group { display: flex; flex-direction: column; gap: var(--sp-1); }
+
+  .pp-panel { display: flex; flex-direction: column; gap: var(--sp-3); }
+  .pp-panel[hidden] { display: none; }
+
+  /* 四格摘要：家长进来第一眼要的就是这四个数 */
+  .pp-sum {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--sp-2);
+  }
+  .pp-sum-cell {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 2px;
+    min-width: 0;
+    padding: var(--sp-3) var(--sp-1);
+    border: 1px solid var(--line);
+    border-radius: var(--r-lg);
+    background: var(--surface);
+    box-shadow: var(--sh-1);
+  }
+  .pp-sum-cell span {
+    font: 600 var(--fs-13) var(--font);
+    color: var(--ink-3);
+    white-space: nowrap;
+  }
+  .pp-sum-cell b {
+    max-width: 100%;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    font: 800 var(--fs-15) var(--font);
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* 两个并排的输入框：手机上 4 个数字框竖排要吃掉 400px，
+     原来 ≤560 被强制成单列，宽屏才是 2×2 —— 断点推的，不是内容推的 */
+  .pp-body .score-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+  /* 任务工具条：5 个元素原来挤成 2 行（「清空句子」被挤到第二行孤零零一个）。
+     改成一行四格 + 计数单独占一整行 */
+  .pp-body .task-toolbar {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--sp-2);
+    margin: 0 0 var(--sp-3);
+  }
+  .pp-body .task-toolbar .task-count { grid-column: 1 / -1; }
+  .pp-body .task-toolbar .tiny-btn { padding: 0 var(--sp-1); white-space: nowrap; }
+
+  /* 长解释收进 details：这些内容「要用的时候才读」，一直摊开就是把控件往下推 */
+  .pp-more {
+    margin-top: var(--sp-3);
+    padding-top: var(--sp-2);
+    border-top: 1px dashed var(--line);
+  }
+  .pp-more summary {
+    list-style: none;
+    cursor: pointer;
+    font: 700 var(--fs-13) var(--font);
+    color: var(--ink-3);
+  }
+  .pp-more summary::-webkit-details-marker { display: none; }
+  .pp-more summary::before { content: "▸ "; }
+  .pp-more[open] summary::before { content: "▾ "; }
+  .pp-more p {
+    margin: var(--sp-2) 0 0;
+    font: 500 var(--fs-13) var(--font);
+    color: var(--ink-2);
+    line-height: 1.7;
+  }
+  .pp-more code {
+    padding: 1px var(--sp-1);
+    border-radius: var(--r-sm);
+    background: var(--brand-soft);
+    color: var(--brand-deep);
+  }
+
+  /* 设置页的折叠行 */
+  .pp-acc { display: flex; flex-direction: column; gap: var(--sp-2); }
+  .pp-acc-head {
+    display: flex; align-items: center; gap: var(--sp-3);
+    width: 100%;
+    min-height: 60px;
+    padding: var(--sp-3) var(--sp-4);
+    border: 1px solid var(--line);
+    border-radius: var(--r-lg);
+    background: var(--surface);
+    color: var(--ink);
+    font-family: var(--font);
+    text-align: left;
+    cursor: pointer;
+    box-shadow: var(--sh-1);
+    transition: border-color .18s var(--ease-out), background .18s var(--ease-out);
+  }
+  .pp-acc-head:hover { background: var(--surface-2); }
+  .pp-acc-head[aria-expanded="true"] { border-color: var(--brand); }
+  /* 功能图标一律 SVG（DESIGN §3）：emoji 在不同设备上长什么样、多大、什么颜色都不由你定 */
+  .pp-acc-ico { flex: 0 0 auto; display: flex; width: 20px; height: 20px; color: var(--ink-2); }
+  .pp-acc-ico svg { width: 20px; height: 20px; }
+
+  /* 摘要下面那句提醒：居中排三行最难读，改成左对齐的辅助文字 */
+  .pp-panel .pp-hint {
+    margin: 0;
+    padding: 0 var(--sp-1);
+    text-align: left;
+    font: 600 var(--fs-13) var(--font);
+    color: var(--ink-3);
+  }
+  .pp-acc-txt { flex: 1; min-width: 0; display: block; }
+  .pp-acc-txt b { display: block; font: 800 var(--fs-15) var(--font); color: var(--ink); }
+  .pp-acc-txt small {
+    display: block; margin-top: 2px;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    font: 600 var(--fs-13) var(--font); color: var(--ink-2);
+  }
+  .pp-acc-caret {
+    flex: 0 0 auto; width: 8px; height: 8px;
+    border-right: 2px solid var(--ink-3);
+    border-bottom: 2px solid var(--ink-3);
+    transform: rotate(45deg);
+    transition: transform .18s var(--ease-out);
+  }
+  .pp-acc-head[aria-expanded="true"] .pp-acc-caret { transform: rotate(-135deg); }
+  .pp-acc-body {
+    padding: var(--sp-4);
+    border: 1px solid var(--line);
+    border-radius: var(--r-lg);
+    background: var(--surface);
+    box-shadow: var(--sh-1);
+  }
+  .pp-acc-body[hidden] { display: none; }
+
+  /* 底栏 */
+  .pp-tabbar {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 10;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--sp-1);
+    width: 100%;
+    max-width: 660px;
+    margin: 0 auto;
+    padding: var(--sp-2) var(--sp-2) calc(var(--sp-2) + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--line);
+    background: var(--surface);
+  }
+  .pp-tabbar[hidden] { display: none; }
+  .pp-tabbar button {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 2px;
+    min-height: var(--pp-tab-h);
+    padding: var(--sp-1) 0;
+    border: 0; border-radius: var(--r-sm);
+    background: none;
+    color: var(--ink-3);
+    font: 600 var(--fs-13) var(--font);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .pp-tabbar button .ic { width: 22px; height: 22px; fill: none; stroke: currentColor; }
+  /* 选中格用浅橙底而不是橙色实底：一屏只允许一处橙色实底，那处留给主按钮 */
+  .pp-tabbar button.active {
+    color: var(--brand-deep);
+    background: var(--brand-soft);
+    font-weight: 700;
+  }
+  .pp-tabbar button:active { transform: scale(.96); }
+
+  /* toast 抬到四格之上，否则「已保存」会被压在底栏下面 */
+  .pp-body .toast { bottom: calc(var(--pp-tab-h) + var(--sp-4) + env(safe-area-inset-bottom)); }
+
+  /* 宽屏：四格不再均分 660（每格 165，两个字撑得发虚），改固定宽度居中 */
+  @media (min-width: 768px) {
+    .pp-tabbar { display: flex; justify-content: center; gap: var(--sp-3); }
+    .pp-tabbar button { width: 132px; }
+    /* 宽屏下内容列是居中的 660，顶栏却仍贴着窗口左边，
+       于是「返回游戏」和下面的卡片差出 300px。让顶栏内边距跟着内容列走 */
+    .pp-body .pp-top {
+      padding-left: max(var(--sp-4), calc((100% - 660px) / 2));
+      padding-right: max(var(--sp-4), calc((100% - 660px) / 2));
+    }
+  }
+
 </style>
 </head>
 <body class="pp-body">
@@ -3786,10 +4031,10 @@
   <button class="pp-lock" id="ppLockTop" hidden>🔒 锁定</button>
 </header>
 
-<main class="pp-main">
-  <div class="pp-box">
+<main class="pp-main" id="ppMain">
+  <div class="pp-inner">
 
-    <div id="parentGate">
+    <div id="parentGate" class="pp-card">
       <p class="modal-tip" id="gateTip">首次使用请先设置家长密码，之后只有输入密码才能改积分和奖品。</p>
       <div class="gate-field">
         <label for="parentPwd" id="parentPwdLabel">设置家长密码</label>
@@ -3804,7 +4049,7 @@
       <p class="modal-note">密码只保存在这台设备的浏览器里，不会上传。离开页面或刷新后会自动上锁。</p>
     </div>
 
-    <div id="parentRecover" hidden>
+    <div id="parentRecover" class="pp-card" hidden>
       <p class="modal-tip">找回码是设置密码时生成的那串 8 位码，只在这台设备的浏览器里有效。</p>
       <div id="recStep1">
         <div class="gate-field">
@@ -3843,7 +4088,7 @@
       </div>
     </div>
 
-    <div id="recCard" hidden>
+    <div id="recCard" class="pp-card" hidden>
       <p class="modal-tip" id="recCardTip">这串码只显示这一次，请抄在纸上或截图保存。忘记密码时只能靠它。</p>
       <div class="rec-code-big" id="recCardCode">--------</div>
       <div class="modal-actions">
@@ -3853,128 +4098,176 @@
     </div>
 
     <div id="parentPanel" hidden>
-      <div class="parent-lockbar">
-        <span>🔓 已进入家长模式</span>
-        <button class="tiny-btn" id="lockParentBtn">🔒 锁定并退出</button>
-      </div>
 
-      <!-- 使用说明：只在第一次进来时默认展开，之后收起。
-           内容刻意不重复各分区已有的说明，只回答三件事：
-           第一次按什么顺序配、平时什么时候要做什么、孩子表现不对时该调哪个数。 -->
-      <div class="parent-section pp-guide" id="ppGuide">
-        <button class="pp-guide-head" id="ppGuideHead" type="button" aria-expanded="false" aria-controls="ppGuideBody">
-          <span class="pp-guide-ico" aria-hidden="true">📖</span>
-          <span class="pp-guide-txt">
-            <b>使用说明</b>
-            <small>第一次用先看这里，约 2 分钟</small>
-          </span>
-          <span class="pp-guide-caret" aria-hidden="true"></span>
-        </button>
-        <div class="pp-guide-body" id="ppGuideBody" hidden>
+      <!-- ① 今天：每天进来要看、要改的两件事。
+           「今天怎么样」和「今天练什么」放在同一页，因为做完决定就能直接改勾选，
+           不用在两页之间来回跳。 -->
+      <section class="pp-panel" data-pp-panel="today">
 
-          <h4>① 第一次用：三步跑起来</h4>
-          <ol class="guide-list">
-            <li><b>设一个家长密码</b>，把生成的 8 位找回码抄在纸上。密码只存在这台设备的浏览器里，不会上传，刷新就会重新上锁。</li>
-            <li>回到孩子那边的游戏页，<b>在顶部选好教材分册</b>；再回这里勾「每日任务」。一个都不勾也能用，会按「每天完成多少个」自由出题。</li>
-            <li>积分、游戏时间、奖品<b>都可以先用默认值</b>。孩子练满一周、你看过实际手感，再按下面第 ③ 条调，比一开始就改准得多。</li>
-          </ol>
-
-          <h4>② 之后什么时候要做什么</h4>
-          <dl class="guide-list">
-            <dt>每天 · 约 10 秒</dt>
-            <dd>看微信推送的成绩单；没配推送就看孩子完成时的那张弹窗。</dd>
-            <dt>每天 · 约 1 分钟</dt>
-            <dd>孩子卡在哪几个词，就把那几个从今日任务里去掉，过两天再放回来。</dd>
-            <dt>每周 · 1 次</dt>
-            <dd>孩子攒够星星提出兑换时，给完奖励记得点「已给奖励」。</dd>
-            <dt>换学期</dt>
-            <dd>换教材分册，再到「数据与重置」清掉旧进度。</dd>
-          </dl>
-
-          <h4>③ 孩子表现不对时，只调这几个数</h4>
-          <dl class="guide-list guide-fix">
-            <dt>12 个词要磨 20 分钟以上，开始躲</dt>
-            <dd>每日任务：先减到 8 个词，句子题先不勾。</dd>
-            <dt>5 分钟就做完，还问「还有吗」</dt>
-            <dd>每日任务：加到 15–20 个词，或加几句句子填空。</dd>
-            <dt>一天攒 100 多星，一周就把奖品买空</dt>
-            <dd>奖品配置：小奖励 60 → 120 星，大奖励 900 → 1500 星。</dd>
-            <dt>两周换不到一个，开始不想练</dt>
-            <dd>奖品配置：先降中档（180 → 120 星），别动大档 —— 大档是长期目标，降了就没有盼头。</dd>
-            <dt>一路点「提示」过关，星星照拿</dt>
-            <dd>积分配置：把「用提示后本题少得」从 1 改成 2。只影响星星，不影响记忆等级。</dd>
-            <dt>总说战斗打不完、太难</dt>
-            <dd>游戏时间：先把单次放宽到 30 分钟。还打不完，说明那一册的生词太多，把生词先勾进今日任务认一遍再打。</dd>
-          </dl>
-
-          <h4>④ 常见问题</h4>
-          <dl class="guide-list">
-            <dt>改完怎么没生效</dt>
-            <dd>回孩子页刷新一次就会读到新配置。两边同时开着时，以孩子页保存的那份为准。</dd>
-            <dt>密码忘了</dt>
-            <dd>用找回码重设。连码也丢了，走「重置家长模式」——只清家长配置，孩子的星星和精灵不受影响。</dd>
-            <dt>微信推送收不到</dt>
-            <dd>先点「发送测试消息」看通道通不通。Server酱 和 PushPlus 的密钥不能混用，通道要和密钥对得上。</dd>
-            <dt>想完全从头再来</dt>
-            <dd>到「数据与重置」勾选要清的项目，再输入「重置」两个字确认。哪一项清、哪一项留，那里写得很细。</dd>
-            <dt>孩子会不会自己进来看</dt>
-            <dd>刷新或离开这个页面就会自动上锁。用完顺手点「锁定并退出」，别让页面开着就还给孩子。</dd>
-          </dl>
-
-          <p class="guide-foot">密码和推送密钥都只存在这台设备的浏览器里，不会上传到任何服务器。</p>
-          <button class="tiny-btn guide-done" id="ppGuideDone" type="button">知道了，开始配置</button>
+        <!-- 四格摘要：家长进来第一眼要回答的就是这四个数，不用滚到底部统计区去翻 -->
+        <div class="pp-sum" id="ppSum">
+          <div class="pp-sum-cell"><span>今日任务</span><b id="ppSumDone">0 / 0</b></div>
+          <div class="pp-sum-cell"><span>积分</span><b id="ppSumStars">0</b></div>
+          <div class="pp-sum-cell"><span>连续天数</span><b id="ppSumStreak">0</b></div>
+          <div class="pp-sum-cell"><span>待复习</span><b id="ppSumDue">0</b></div>
         </div>
-      </div>
 
-      <div class="parent-section">
-        <h3>⭐ 积分配置</h3>
-        <p class="modal-tip">设置孩子答对、答错和用提示时怎么加减星星。保存后立即生效。</p>
-        <div class="score-grid">
-          <label>答对一题基础星星<input id="scoreBase" type="number" min="1" max="10" step="1"></label>
-          <label>收服新精灵额外奖励<input id="scoreNew" type="number" min="0" max="5" step="1"></label>
-          <label>用提示后本题少得<input id="scoreHint" type="number" min="0" max="5" step="1"></label>
-          <label>答错一题扣星<input id="scoreWrong" type="number" min="0" max="5" step="1"></label>
-        </div>
-        <label class="check-row">
-          <input id="scoreCombo" type="checkbox"> 开启连击加成（3 / 5 / 8 连击分别 ×1.5 / ×2 / ×3）
-        </label>
-        <div class="modal-actions">
-          <button class="primary" id="saveScoreBtn">保存积分配置</button>
-          <button id="resetScoreBtn">恢复默认积分</button>
-        </div>
-      </div>
+        <p class="pp-hint">改完记得回孩子那边的游戏页刷新一次，新配置就会生效。<br>如果孩子的游戏页正开着，以孩子页面保存过的为准。</p>
 
-      <div class="parent-section">
-        <h3>🎯 每日任务</h3>
-        <p class="modal-tip">在下面的词库和句库里勾选今天要练的内容。孩子在首页点「▶️ 完成当日任务」，就只练你勾的这几题，全部做完自动把成绩发到你微信。</p>
-        <div class="task-legend">
-          <span><i class="lg-on"></i>军橙框＝你勾选布置</span>
-          <span><i class="lg-done"></i>绿色✓＝孩子今天已完成</span>
-        </div>
-        <div class="task-toolbar">
-          <span class="task-count" id="taskCount">已选 0 题</span>
-          <button class="tiny-btn" id="taskAllWords">全选单词</button>
-          <button class="tiny-btn" id="taskNoWords">清空单词</button>
-          <button class="tiny-btn" id="taskAllSents">全选句子</button>
-          <button class="tiny-btn" id="taskNoSents">清空句子</button>
-        </div>
-        <div class="task-group">
-          <div class="task-group-head">单词 <small id="taskWordHint"></small></div>
-          <div class="task-chips" id="taskWordList"></div>
-        </div>
-        <div class="task-group">
-          <div class="task-group-head">句子 <small id="taskSentHint"></small></div>
-          <div class="task-sents" id="taskSentenceList"></div>
-        </div>
-        <div class="modal-actions">
-          <button class="primary" id="saveTaskBtn">✅ 保存今日任务</button>
-          <button id="clearTaskBtn">清空今日任务</button>
-        </div>
-        <p class="modal-note">任务清单按册保存，换教材不会串。今天做完后，明天同一份清单自动重置、再做一遍；想换内容随时回来改。</p>
+        <!-- 使用说明：只在第一次进来时默认展开，之后收起。
+             内容刻意不重复各分区已有的说明，只回答三件事：
+             第一次按什么顺序配、平时什么时候要做什么、孩子表现不对时该调哪个数。 -->
+        <div class="pp-guide" id="ppGuide">
+          <button class="pp-guide-head" id="ppGuideHead" type="button" aria-expanded="false" aria-controls="ppGuideBody">
+            <span class="pp-guide-ico" aria-hidden="true">📖</span>
+            <span class="pp-guide-txt">
+              <b>使用说明</b>
+              <small>第一次用先看这里，约 2 分钟</small>
+            </span>
+            <span class="pp-guide-caret" aria-hidden="true"></span>
+          </button>
+          <div class="pp-guide-body" id="ppGuideBody" hidden>
 
-        <div class="task-fallback">
-          <div class="task-fallback-head">一个都没勾时：按数量达标</div>
-          <p class="modal-tip">上面没勾任何内容时，孩子端退回"练够多少个算完成"的老规则，自由出题。</p>
+            <h4>① 第一次用：三步跑起来</h4>
+            <ol class="guide-list">
+              <li><b>设一个家长密码</b>，把生成的 8 位找回码抄在纸上。密码只存在这台设备的浏览器里，不会上传，刷新就会重新上锁。</li>
+              <li>回到孩子那边的游戏页，<b>在顶部选好教材分册</b>；再回这里勾「每日任务」。一个都不勾也能用，会按「每天完成多少个」自由出题。</li>
+              <li>积分、游戏时间、奖品<b>都可以先用默认值</b>。孩子练满一周、你看过实际手感，再按下面第 ③ 条调，比一开始就改准得多。</li>
+            </ol>
+
+            <h4>② 之后什么时候要做什么</h4>
+            <dl class="guide-list">
+              <dt>每天 · 约 10 秒</dt>
+              <dd>看微信推送的成绩单；没配推送就看孩子完成时的那张弹窗。</dd>
+              <dt>每天 · 约 1 分钟</dt>
+              <dd>孩子卡在哪几个词，就把那几个从今日任务里去掉，过两天再放回来。</dd>
+              <dt>每周 · 1 次</dt>
+              <dd>孩子攒够星星提出兑换时，给完奖励记得点「已给奖励」。</dd>
+              <dt>换学期</dt>
+              <dd>换教材分册，再到「数据与重置」清掉旧进度。</dd>
+            </dl>
+
+            <h4>③ 孩子表现不对时，只调这几个数</h4>
+            <dl class="guide-list guide-fix">
+              <dt>12 个词要磨 20 分钟以上，开始躲</dt>
+              <dd>每日任务：先减到 8 个词，句子题先不勾。</dd>
+              <dt>5 分钟就做完，还问「还有吗」</dt>
+              <dd>每日任务：加到 15–20 个词，或加几句句子填空。</dd>
+              <dt>一天攒 100 多星，一周就把奖品买空</dt>
+              <dd>奖品配置：小奖励 60 → 120 星，大奖励 900 → 1500 星。</dd>
+              <dt>两周换不到一个，开始不想练</dt>
+              <dd>奖品配置：先降中档（180 → 120 星），别动大档 —— 大档是长期目标，降了就没有盼头。</dd>
+              <dt>一路点「提示」过关，星星照拿</dt>
+              <dd>积分配置：把「用提示后本题少得」从 1 改成 2。只影响星星，不影响记忆等级。</dd>
+              <dt>总说战斗打不完、太难</dt>
+              <dd>游戏时间：先把单次放宽到 30 分钟。还打不完，说明那一册的生词太多，把生词先勾进今日任务认一遍再打。</dd>
+            </dl>
+
+            <h4>④ 常见问题</h4>
+            <dl class="guide-list">
+              <dt>改完怎么没生效</dt>
+              <dd>回孩子页刷新一次就会读到新配置。两边同时开着时，以孩子页保存的那份为准。</dd>
+              <dt>密码忘了</dt>
+              <dd>用找回码重设。连码也丢了，走「重置家长模式」——只清家长配置，孩子的星星和精灵不受影响。</dd>
+              <dt>微信推送收不到</dt>
+              <dd>先点「发送测试消息」看通道通不通。Server酱 和 PushPlus 的密钥不能混用，通道要和密钥对得上。</dd>
+              <dt>想完全从头再来</dt>
+              <dd>到「数据与重置」勾选要清的项目，再输入「重置」两个字确认。哪一项清、哪一项留，那里写得很细。</dd>
+              <dt>孩子会不会自己进来看</dt>
+              <dd>刷新或离开这个页面就会自动上锁。用完顺手点右上角「锁定」，别让页面开着就还给孩子。</dd>
+            </dl>
+
+            <p class="guide-foot">密码和推送密钥都只存在这台设备的浏览器里，不会上传到任何服务器。</p>
+            <button class="tiny-btn guide-done" id="ppGuideDone" type="button">知道了，开始配置</button>
+          </div>
+        </div>
+
+        <div class="pp-card">
+          <h3 class="pp-card-title">今日任务</h3>
+          <p class="pp-lead">在下面的词库和句库里勾选今天要练的内容，孩子首页点「完成当日任务」就只练这几题，全部做完自动把成绩发到你微信。</p>
+          <div class="task-legend">
+            <span><i class="lg-on"></i>军橙框＝你勾选布置</span>
+            <span><i class="lg-done"></i>绿色✓＝孩子今天已完成</span>
+          </div>
+          <div class="task-toolbar">
+            <span class="task-count" id="taskCount">已选 0 题</span>
+            <button class="tiny-btn" id="taskAllWords">全选单词</button>
+            <button class="tiny-btn" id="taskNoWords">清空单词</button>
+            <button class="tiny-btn" id="taskAllSents">全选句子</button>
+            <button class="tiny-btn" id="taskNoSents">清空句子</button>
+          </div>
+          <div class="task-group">
+            <div class="task-group-head">单词 <small id="taskWordHint"></small></div>
+            <div class="task-chips" id="taskWordList"></div>
+          </div>
+          <div class="task-group">
+            <div class="task-group-head">句子 <small id="taskSentHint"></small></div>
+            <div class="task-sents" id="taskSentenceList"></div>
+          </div>
+          <div class="modal-actions">
+            <button class="primary" id="saveTaskBtn">保存今日任务</button>
+            <button id="clearTaskBtn">清空今日任务</button>
+          </div>
+          <p class="pp-note">任务清单按册保存，换教材不会串。今天做完后，明天同一份清单自动重置、再做一遍；想换内容随时回来改。</p>
+        </div>
+      </section>
+
+      <!-- ② 规则：配一次就很少动的东西 -->
+      <section class="pp-panel" data-pp-panel="rule" hidden>
+
+        <div class="pp-card">
+          <h3 class="pp-card-title">积分配置</h3>
+          <p class="pp-lead">孩子答对、答错和用提示时怎么加减星星，保存后立即生效。</p>
+          <div class="score-grid">
+            <label>答对一题基础星星<input id="scoreBase" type="number" min="1" max="10" step="1"></label>
+            <label>收服新精灵额外奖励<input id="scoreNew" type="number" min="0" max="5" step="1"></label>
+            <label>用提示后本题少得<input id="scoreHint" type="number" min="0" max="5" step="1"></label>
+            <label>答错一题扣星<input id="scoreWrong" type="number" min="0" max="5" step="1"></label>
+          </div>
+          <label class="check-row">
+            <input id="scoreCombo" type="checkbox"> 开启连击加成（3 / 5 / 8 连击分别 ×1.5 / ×2 / ×3）
+          </label>
+          <div class="modal-actions">
+            <button class="primary" id="saveScoreBtn">保存积分配置</button>
+            <button id="resetScoreBtn">恢复默认积分</button>
+          </div>
+        </div>
+
+        <div class="pp-card">
+          <h3 class="pp-card-title">游戏时间</h3>
+          <p class="pp-lead">只限制「战斗」。今日任务和阅读闯关有明确终点，做完就结束，不需要限时。</p>
+          <div class="score-grid">
+            <label>单次最多玩
+              <select id="battleSessionMin">
+                <option value="0">不限</option>
+                <option value="15">15 分钟</option>
+                <option value="20">20 分钟</option>
+                <option value="30">30 分钟</option>
+              </select>
+            </label>
+            <label>每天最多玩
+              <select id="battleDailyMin">
+                <option value="0">不限</option>
+                <option value="30">30 分钟</option>
+                <option value="45">45 分钟</option>
+                <option value="60">60 分钟</option>
+              </select>
+            </label>
+          </div>
+          <p class="pp-time-now" id="battleTimeNow">今天还没打过</p>
+          <div class="modal-actions">
+            <button class="primary" id="saveTimeBtn">保存游戏时间</button>
+          </div>
+          <details class="pp-more">
+            <summary>为什么这么设</summary>
+            <p>到点后战斗入口变成「今天就到这儿」，本局打完才锁，不会打到一半被掐断。计时算真实经过时间，刷新或关掉重开都会继续累加；单次与每日两条线取先到的那个。</p>
+            <p>默认 20 分钟 / 45 分钟：默认目标 12 词约 3 分钟，一次推进 8 关约 15 分钟，20 分钟刚好容得下一次完整推进。连学习一起锁会让孩子把学习和「被剥夺」绑在一起，所以任务和阅读不限时。</p>
+          </details>
+        </div>
+
+        <div class="pp-card">
+          <h3 class="pp-card-title">没勾任务时，按数量达标</h3>
+          <p class="pp-lead">上面一个都没勾时，孩子端退回「练够多少个算完成」的老规则，自由出题。</p>
           <div class="score-grid">
             <label>每天完成多少个<input id="scoreDaily" type="number" min="3" max="40" step="1"></label>
           </div>
@@ -3988,176 +4281,196 @@
             <input id="dailyUseReading" type="checkbox"> 阅读闯关计入（一篇按 7 题算：答对 5 题 + 通关 2 题）
           </label>
           <div class="modal-actions">
-            <button id="saveDailyBtn">保存数量目标</button>
+            <button class="primary" id="saveDailyBtn">保存数量目标</button>
           </div>
         </div>
-      </div>
+      </section>
 
-      <div class="parent-section">
-        <h3>⏱️ 游戏时间</h3>
-        <p class="modal-tip">只限制「战斗」。今日任务和阅读闯关不受影响——那两者有明确终点，做完就结束，不需要限时；连学习一起锁，孩子会把学习和「被剥夺」绑在一起。</p>
-        <div class="score-grid">
-          <label>单次最多玩
-            <select id="battleSessionMin">
-              <option value="0">不限</option>
-              <option value="15">15 分钟</option>
-              <option value="20">20 分钟</option>
-              <option value="30">30 分钟</option>
-            </select>
-          </label>
-          <label>每天最多玩
-            <select id="battleDailyMin">
-              <option value="0">不限</option>
-              <option value="30">30 分钟</option>
-              <option value="45">45 分钟</option>
-              <option value="60">60 分钟</option>
-            </select>
-          </label>
-        </div>
-        <p class="pp-time-now" id="battleTimeNow">今天还没打过</p>
-        <div class="modal-actions">
-          <button class="primary" id="saveTimeBtn">✅ 保存游戏时间</button>
-        </div>
-        <p class="modal-note">到点后战斗入口变成「今天就到这儿」，本局打完才锁，不会打到一半被掐断。计时算真实经过时间，刷新页面或关掉重开都会继续累加；单次与每日两条线取先到的那个。默认 20 分钟 / 45 分钟：默认目标 12 词约 3 分钟，一次推进 8 关约 15 分钟，20 分钟刚好容得下一次完整推进。</p>
-      </div>
-
-      <div class="parent-section">
-        <h3>🎁 奖品配置</h3>
-        <p class="modal-tip">每行一个奖励：图标、名称、需要多少星。兑换后会出现"待兑现"，家长给完奖励再点"已给奖励"。<br>
-          定价建议按"天"算：小奖励约 1 天（60 星上下），中奖励 3–4 天（180 星），大奖励一两周（400–900 星）。孩子按默认设置每天大约能赚 60–120 星（练习、战斗各 60 星/天上限）。</p>
-        <div id="rewardRows"></div>
-        <div class="modal-actions">
-          <button id="addRewardRow">＋ 加一个奖励</button>
-          <button class="primary" id="saveRewards">✅ 保存奖品</button>
-          <button id="resetRewards">恢复默认</button>
-        </div>
-      </div>
-
-      <div class="parent-section">
-        <h3>📤 微信推送</h3>
-        <p class="modal-tip">开启后，孩子每天完成目标时，成绩会自动发到你的微信（服务通知里），不用你守着问。<br>
-          密钥在这两个服务各用微信扫码登录即可领取：<code>sct.ftqq.com</code>（Server酱）或 <code>pushplus.plus</code>（PushPlus），复制 SendKey / token 填到下面。</p>
-        <label class="check-row">
-          <input id="pushEnabled" type="checkbox"> 完成每日目标后自动推送到微信
-        </label>
-        <div class="score-grid">
-          <label>推送通道
-            <select id="pushChannel">
-              <option value="serverchan">Server酱（推荐）</option>
-              <option value="pushplus">PushPlus</option>
-            </select>
-          </label>
-          <label>密钥（SendKey / token）
-            <input id="pushKey" type="text" autocomplete="off" spellcheck="false" placeholder="SCT… 或 pushplus token">
-          </label>
-        </div>
-        <div class="modal-actions">
-          <button class="primary" id="savePushBtn">保存推送设置</button>
-          <button id="testPushBtn">发送测试消息</button>
-        </div>
-        <p class="modal-note">密钥只存在这台设备的浏览器里。没配置也能用孩子端完成弹窗里的「复制成绩」手动发给家长。</p>
-      </div>
-
-      <div class="parent-section">
-        <h3>🔑 密码与找回码</h3>
-        <div class="rec-box" id="recBox">
-          <div class="rec-box-line">
-            <span class="rec-box-label">找回码</span>
-            <span class="rec-box-state" id="recBoxState">还没设置</span>
-          </div>
-          <button class="tiny-btn" id="recGenBtn">生成新的找回码</button>
-        </div>
-        <p class="modal-tip">忘记密码时用它重置。为了安全，码只在生成时显示一次，这里存的是摘要、看不到原文；重新生成后旧码立即失效。</p>
-        <div class="gate-field">
-          <label for="oldParentPwd">当前密码</label>
-          <input id="oldParentPwd" type="password" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="输入当前密码">
-          <label for="newParentPwd1">新密码</label>
-          <input id="newParentPwd1" type="password" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="4-8 位数字">
-          <label for="newParentPwd2">再输入一次新密码</label>
-          <input id="newParentPwd2" type="password" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="确认新密码">
-        </div>
-        <div class="gate-msg" id="changePwdMsg"></div>
-        <div class="modal-actions">
-          <button id="changePwdBtn">修改密码</button>
-        </div>
-      </div>
-
-      <div class="parent-section">
-        <h3>👤 账号</h3>
-        <p class="modal-tip">星星、精灵图鉴、阅读记录和错词都记在<b>这个孩子</b>的存档里。一个家长账号可以加多个孩子，各自独立、互不覆盖。</p>
-        <div class="acct-badge">家长账号：<b id="acctName">未登录</b></div>
-        <div class="acct-badge" id="acctStatus">检测中…</div>
-        <div class="pp-childbar">
-          <span id="ppChildName">当前孩子：未选择</span>
-          <button class="tiny-btn" id="ppChildSwitch" type="button">切换孩子</button>
-        </div>
-
-        <div class="pp-acct-login" id="ppAcctLogin" hidden>
-          <div class="gate-field">
-            <label for="acctUser">账号</label>
-            <input id="acctUser" type="text" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="20" placeholder="3-20 位字母、数字或下划线">
-            <label for="acctPwd">密码</label>
-            <input id="acctPwd" type="password" autocomplete="current-password" maxlength="64" placeholder="至少 6 位">
-          </div>
-          <div class="gate-msg" id="acctMsg"></div>
+      <!-- ③ 奖励 -->
+      <section class="pp-panel" data-pp-panel="reward" hidden>
+        <div class="pp-card">
+          <h3 class="pp-card-title">奖品配置</h3>
+          <p class="pp-lead">每行一个奖励：图标、名称、需要多少星。兑换后会出现「待兑现」，家长给完奖励再点「已给奖励」。</p>
+          <div id="rewardRows"></div>
           <div class="modal-actions">
-            <button class="primary" id="acctSubmit">登录</button>
+            <button id="addRewardRow">＋ 加一个奖励</button>
+            <button class="primary" id="saveRewards">保存奖品</button>
+            <button id="resetRewards">恢复默认</button>
           </div>
-          <p class="modal-note">在这里登录的是孩子的游戏账号；孩子那边的游戏页也要登录一次才会自动同步。</p>
+          <details class="pp-more">
+            <summary>定价参考</summary>
+            <p>按「天」算：小奖励约 1 天（60 星上下），中奖励 3–4 天（180 星），大奖励一两周（400–900 星）。</p>
+            <p>孩子按默认设置每天大约能赚 60–120 星（练习、战斗各 60 星/天上限）。定价太高孩子会觉得「反正换不到」，太低一周就买空了。</p>
+          </details>
         </div>
+      </section>
 
-        <div class="modal-actions" id="ppAcctIn" hidden>
-          <button class="primary" id="acctSyncNow">↻ 立即同步</button>
-          <button id="acctLogout">退出登录</button>
-        </div>
-        <p class="modal-note">每次打开游戏页都要登录一次；同一浏览器里刷新不用重新登录。密码在本地先算成摘要再发送，服务器不保存原始密码。</p>
-      </div>
+      <!-- ④ 设置：低频操作，四行折叠，一次只开一个。
+           原来这四块平铺时占了 2775px —— 为了点一次「生成找回码」要滚过整个页面。 -->
+      <section class="pp-panel" data-pp-panel="setting" hidden>
 
-      <div class="parent-section" id="resetSection">
-        <h3>🧹 数据与重置</h3>
-        <p class="modal-tip">这里是孩子这台设备上的全部学习数据。想重新开始（比如换学期、或者奖励已经兑现完）时，勾选要清的项目，再输入「重置」两个字确认。</p>
-        <div class="reset-stats">
-          <div class="reset-stat"><span>当前积分</span><b id="rstStatStars">0</b></div>
-          <div class="reset-stat"><span>累计获得</span><b id="rstStatTotal">0</b></div>
-          <div class="reset-stat"><span>收服精灵</span><b id="rstStatAlbum">0</b></div>
-          <div class="reset-stat" title="今天及以前到期、还没复习的词 / 已经练到最高记忆等级（14 天间隔）的词"><span>记忆曲线</span><b id="rstStatMemory">0 / 0</b></div>
-          <div class="reset-stat"><span>今日完成</span><b id="rstStatDaily">0</b></div>
-          <div class="reset-stat" title="当前连续天数 / 最长记录"><span>连续天数</span><b id="rstStatStreak">0 / 0</b></div>
-          <div class="reset-stat"><span>已读篇数</span><b id="rstStatRead">0</b></div>
-          <div class="reset-stat"><span>兑换记录</span><b id="rstStatRedeem">0</b></div>
-          <div class="reset-stat" title="已解锁关卡 / 今日已发战斗星（上限 60）"><span>战斗进度</span><b id="rstStatBattle">第 1 关 / 0⭐</b></div>
-          <div class="reset-stat" title="今天练习模式已发的星星 / 上限 60。练满后仍算练习与记忆等级，只是不再发星"><span>练习额度</span><b id="rstStatPractice">0 / 60</b></div>
-          <div class="reset-stat" title="已买皮肤套数 / 累计花在皮肤上的星；剩余提示券数量见鼠标悬停说明"><span>皮肤道具</span><b id="rstStatSkin">0 套 / 0⭐</b></div>
-        </div>
-        <label class="check-row"><input id="rstChkStars" type="checkbox"> 积分：当前积分 + 累计获得一起清零</label>
-        <label class="check-row"><input id="rstChkAlbum" type="checkbox"> 精灵图鉴：收集记录与熟练度（本册）</label>
-        <label class="check-row"><input id="rstChkDaily" type="checkbox"> 今日进度：今日完成数、连击、每日任务的打勾（清单本身保留）</label>
-        <label class="check-row"><input id="rstChkStreak" type="checkbox"> 连续天数：顶部 📆 打卡清零（最长记录也一起清）</label>
-        <label class="check-row"><input id="rstChkRead" type="checkbox"> 阅读记录：已读完的篇目（可以重新从第 1 篇读）</label>
-        <label class="check-row"><input id="rstChkRedeem" type="checkbox"> 兑换记录：待兑现 / 已兑现的奖品</label>
-        <label class="check-row"><input id="rstChkWrong" type="checkbox"> 错词排行：把还欠着的错词清零（图鉴里的精灵保留）</label>
-        <label class="check-row"><input id="rstChkBattle" type="checkbox"> 战斗进度：解锁关卡回到第 1 关，今日战斗星额度与各关重复次数清零</label>
-        <label class="check-row"><input id="rstChkSkin" type="checkbox"> 皮肤与道具：买的皮肤和剩的提示券全部收回，主角换回狐狸（已花的星星不退）</label>
-        <label class="check-row"><input id="rstChkMemory" type="checkbox"> 复习计划：所有词的记忆等级归零、全部重新排到今天（图鉴里的精灵和熟练度保留）</label>
-        <div class="gate-field">
-          <label for="rstWord">确认：输入「重置」两个字</label>
-          <input id="rstWord" type="text" autocomplete="off" spellcheck="false" placeholder="重置">
-        </div>
-        <div class="gate-msg" id="rstMsg"></div>
-        <div class="modal-actions">
-          <button class="danger" id="rstBtn">执行重置</button>
-        </div>
-        <p class="modal-note">重置不影响家长密码、找回码、积分配置、奖品配置和今日任务清单。孩子那边的游戏页刷新后按新数据显示。</p>
-      </div>
+        <div class="pp-acc" id="ppAcc">
+          <button class="pp-acc-head" type="button" data-acc="push" aria-expanded="false" aria-controls="accPush">
+            <span class="pp-acc-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M21 3 10.5 13.5M21 3l-6.5 18-4-8-8-4z"/></svg></span>
+            <span class="pp-acc-txt"><b>微信推送</b><small id="accPushHint">每天自动把成绩发到你微信</small></span>
+            <span class="pp-acc-caret" aria-hidden="true"></span>
+          </button>
+          <div class="pp-acc-body" id="accPush" hidden>
+            <p class="pp-lead">开启后，孩子每天完成目标时，成绩会自动发到你的微信（服务通知里），不用你守着问。</p>
+            <label class="check-row">
+              <input id="pushEnabled" type="checkbox"> 完成每日目标后自动推送到微信
+            </label>
+            <div class="score-grid">
+              <label>推送通道
+                <select id="pushChannel">
+                  <option value="serverchan">Server酱（推荐）</option>
+                  <option value="pushplus">PushPlus</option>
+                </select>
+              </label>
+              <label>密钥（SendKey / token）
+                <input id="pushKey" type="text" autocomplete="off" spellcheck="false" placeholder="SCT… 或 pushplus token">
+              </label>
+            </div>
+            <details class="pp-more">
+              <summary>密钥在哪领</summary>
+              <p>在这两个服务各用微信扫码登录即可领取：<code>sct.ftqq.com</code>（Server酱）或 <code>pushplus.plus</code>（PushPlus），把 SendKey / token 复制到上面。</p>
+              <p>密钥只存在这台设备的浏览器里。没配置也能用孩子端完成弹窗里的「复制成绩」手动发给家长。</p>
+            </details>
+            <div class="modal-actions">
+              <button class="primary" id="savePushBtn">保存推送设置</button>
+              <button id="testPushBtn">发送测试消息</button>
+            </div>
+          </div>
 
-      <div class="parent-foot">
-        <button class="parent-close" id="closeParentBottom" type="button">🔒 锁定并退出家长模式</button>
-      </div>
+          <button class="pp-acc-head" type="button" data-acc="pwd" aria-expanded="false" aria-controls="accPwd">
+            <span class="pp-acc-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="8.5" cy="15.5" r="3.6"/><path d="M11.2 12.8 20 4M17 7l2.6 2.6M14.4 9.6 17 12.2"/></svg></span>
+            <span class="pp-acc-txt"><b>密码与找回码</b><small id="accPwdHint">改密码、重新生成找回码</small></span>
+            <span class="pp-acc-caret" aria-hidden="true"></span>
+          </button>
+          <div class="pp-acc-body" id="accPwd" hidden>
+            <div class="rec-box" id="recBox">
+              <div class="rec-box-line">
+                <span class="rec-box-label">找回码</span>
+                <span class="rec-box-state" id="recBoxState">还没设置</span>
+              </div>
+              <button class="tiny-btn" id="recGenBtn">生成新的找回码</button>
+            </div>
+            <p class="pp-lead">忘记密码时用它重置。为了安全，码只在生成时显示一次，这里存的是摘要、看不到原文；重新生成后旧码立即失效。</p>
+            <div class="gate-field">
+              <label for="oldParentPwd">当前密码</label>
+              <input id="oldParentPwd" type="password" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="输入当前密码">
+              <label for="newParentPwd1">新密码</label>
+              <input id="newParentPwd1" type="password" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="4-8 位数字">
+              <label for="newParentPwd2">再输入一次新密码</label>
+              <input id="newParentPwd2" type="password" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="确认新密码">
+            </div>
+            <div class="gate-msg" id="changePwdMsg"></div>
+            <div class="modal-actions">
+              <button class="primary" id="changePwdBtn">修改密码</button>
+            </div>
+          </div>
+
+          <button class="pp-acc-head" type="button" data-acc="acct" aria-expanded="false" aria-controls="accAcct">
+            <span class="pp-acc-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.6"/><path d="M4.8 20c0-3.7 3.2-5.6 7.2-5.6s7.2 1.9 7.2 5.6"/></svg></span>
+            <span class="pp-acc-txt"><b>账号与孩子</b><small id="accAcctHint">未登录 · 孩子：未选择</small></span>
+            <span class="pp-acc-caret" aria-hidden="true"></span>
+          </button>
+          <div class="pp-acc-body" id="accAcct" hidden>
+            <p class="pp-lead">星星、精灵图鉴、阅读记录和错词都记在<b>这个孩子</b>的存档里。一个家长账号可以加多个孩子，各自独立、互不覆盖。</p>
+            <div class="acct-badge">家长账号：<b id="acctName">未登录</b></div>
+            <div class="acct-badge" id="acctStatus">检测中…</div>
+            <div class="pp-childbar">
+              <span id="ppChildName">当前孩子：未选择</span>
+              <button class="tiny-btn" id="ppChildSwitch" type="button">切换孩子</button>
+            </div>
+            <div class="pp-acct-login" id="ppAcctLogin" hidden>
+              <div class="gate-field">
+                <label for="acctUser">账号</label>
+                <input id="acctUser" type="text" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="20" placeholder="3-20 位字母、数字或下划线">
+                <label for="acctPwd">密码</label>
+                <input id="acctPwd" type="password" autocomplete="current-password" maxlength="64" placeholder="至少 6 位">
+              </div>
+              <div class="gate-msg" id="acctMsg"></div>
+              <div class="modal-actions">
+                <button class="primary" id="acctSubmit">登录</button>
+              </div>
+              <p class="pp-note">在这里登录的是孩子的游戏账号；孩子那边的游戏页也要登录一次才会自动同步。</p>
+            </div>
+            <div class="modal-actions" id="ppAcctIn" hidden>
+              <button class="primary" id="acctSyncNow">↻ 立即同步</button>
+              <button id="acctLogout">退出登录</button>
+            </div>
+            <p class="pp-note">每次打开游戏页都要登录一次；同一浏览器里刷新不用重新登录。密码在本地先算成摘要再发送，服务器不保存原始密码。</p>
+          </div>
+
+          <button class="pp-acc-head" type="button" data-acc="reset" aria-expanded="false" aria-controls="accReset">
+            <span class="pp-acc-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7.5h16M9.5 7.5V4.6h5v2.9M6.6 7.5 7.6 20h8.8l1-12.5M10.5 11v5.5M13.5 11v5.5"/></svg></span>
+            <span class="pp-acc-txt"><b>数据与重置</b><small id="accResetHint">清进度、换学期时用，平时别动</small></span>
+            <span class="pp-acc-caret" aria-hidden="true"></span>
+          </button>
+          <div class="pp-acc-body" id="accReset" hidden>
+            <p class="pp-lead">这里是孩子这台设备上的全部学习数据。想重新开始（比如换学期、或者奖励已经兑现完）时，勾选要清的项目，再输入「重置」两个字确认。</p>
+            <div class="reset-stats">
+              <div class="reset-stat"><span>当前积分</span><b id="rstStatStars">0</b></div>
+              <div class="reset-stat"><span>累计获得</span><b id="rstStatTotal">0</b></div>
+              <div class="reset-stat"><span>收服精灵</span><b id="rstStatAlbum">0</b></div>
+              <div class="reset-stat" title="今天及以前到期、还没复习的词 / 已经练到最高记忆等级（14 天间隔）的词"><span>记忆曲线</span><b id="rstStatMemory">0 / 0</b></div>
+              <div class="reset-stat"><span>今日完成</span><b id="rstStatDaily">0</b></div>
+              <div class="reset-stat" title="当前连续天数 / 最长记录"><span>连续天数</span><b id="rstStatStreak">0 / 0</b></div>
+              <div class="reset-stat"><span>已读篇数</span><b id="rstStatRead">0</b></div>
+              <div class="reset-stat"><span>兑换记录</span><b id="rstStatRedeem">0</b></div>
+              <div class="reset-stat" title="已解锁关卡 / 今日已发战斗星（上限 60）"><span>战斗进度</span><b id="rstStatBattle">第 1 关 / 0⭐</b></div>
+              <div class="reset-stat" title="今天练习模式已发的星星 / 上限 60。练满后仍算练习与记忆等级，只是不再发星"><span>练习额度</span><b id="rstStatPractice">0 / 60</b></div>
+              <div class="reset-stat" title="已买皮肤套数 / 累计花在皮肤上的星；剩余提示券数量见鼠标悬停说明"><span>皮肤道具</span><b id="rstStatSkin">0 套 / 0⭐</b></div>
+            </div>
+            <div class="pp-check-group">
+              <label class="check-row"><input id="rstChkStars" type="checkbox"> 积分：当前积分 + 累计获得一起清零</label>
+              <label class="check-row"><input id="rstChkAlbum" type="checkbox"> 精灵图鉴：收集记录与熟练度（本册）</label>
+              <label class="check-row"><input id="rstChkDaily" type="checkbox"> 今日进度：今日完成数、连击、每日任务的打勾（清单本身保留）</label>
+              <label class="check-row"><input id="rstChkStreak" type="checkbox"> 连续天数：顶部打卡清零（最长记录也一起清）</label>
+              <label class="check-row"><input id="rstChkRead" type="checkbox"> 阅读记录：已读完的篇目（可以重新从第 1 篇读）</label>
+              <label class="check-row"><input id="rstChkRedeem" type="checkbox"> 兑换记录：待兑现 / 已兑现的奖品</label>
+              <label class="check-row"><input id="rstChkWrong" type="checkbox"> 错词排行：把还欠着的错词清零（图鉴里的精灵保留）</label>
+              <label class="check-row"><input id="rstChkBattle" type="checkbox"> 战斗进度：解锁关卡回到第 1 关，今日战斗星额度与各关重复次数清零</label>
+              <label class="check-row"><input id="rstChkSkin" type="checkbox"> 皮肤与道具：买的皮肤和剩的提示券全部收回，主角换回狐狸（已花的星星不退）</label>
+              <label class="check-row"><input id="rstChkMemory" type="checkbox"> 复习计划：所有词的记忆等级归零、全部重新排到今天（图鉴里的精灵和熟练度保留）</label>
+            </div>
+            <div class="gate-field">
+              <label for="rstWord">确认：输入「重置」两个字</label>
+              <input id="rstWord" type="text" autocomplete="off" spellcheck="false" placeholder="重置">
+            </div>
+            <div class="gate-msg" id="rstMsg"></div>
+            <div class="modal-actions">
+              <button class="danger" id="rstBtn">执行重置</button>
+            </div>
+            <p class="pp-note">重置不影响家长密码、找回码、积分配置、奖品配置和今日任务清单。孩子那边的游戏页刷新后按新数据显示。</p>
+          </div>
+        </div>
+      </section>
+
     </div>
-
   </div>
-  <p class="pp-hint">改完记得回孩子那边的游戏页刷新一次，新配置就会生效。<br>这个页面直接改这台设备上的存档；如果孩子的游戏页正开着，以孩子页面保存过的为准。</p>
 </main>
+
+<!-- 底部四格：和游戏页同一套骨架。家长不用记「第几屏」，四件事各归一格。 -->
+<nav class="pp-tabbar" id="ppTabBar" aria-label="家长页导航" hidden>
+  <button type="button" data-pp-tab="today" class="active" aria-current="page">
+    <svg class="ic" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4.5" width="16" height="16" rx="2.6"/><path d="M8.5 3.5h7M8.5 12.5l2.5 2.5 4.5-5"/></svg>
+    <span>今天</span>
+  </button>
+  <button type="button" data-pp-tab="rule">
+    <svg class="ic" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h9M18.5 8H20M4 16h4M12.5 16H20"/><circle cx="15.5" cy="8" r="2.2"/><circle cx="10.5" cy="16" r="2.2"/></svg>
+    <span>规则</span>
+  </button>
+  <button type="button" data-pp-tab="reward">
+    <svg class="ic" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="9" width="17" height="11.5" rx="2"/><path d="M2.5 9h19M12 9v11.5"/><path d="M12 9S9.2 9 8.3 7.7 9.2 5 12 9zM12 9s2.8 0 3.7-1.3S14.8 5 12 9z"/></svg>
+    <span>奖励</span>
+  </button>
+  <button type="button" data-pp-tab="setting">
+    <svg class="ic" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.1 14.6a1.5 1.5 0 0 0 .3 1.7l.1.1a1.8 1.8 0 1 1-2.6 2.6l-.1-.1a1.5 1.5 0 0 0-1.7-.3 1.5 1.5 0 0 0-.9 1.4v.2a1.8 1.8 0 1 1-3.6 0v-.1a1.5 1.5 0 0 0-1-1.4 1.5 1.5 0 0 0-1.7.3l-.1.1a1.8 1.8 0 1 1-2.6-2.6l.1-.1a1.5 1.5 0 0 0 .3-1.7 1.5 1.5 0 0 0-1.4-.9H3.8a1.8 1.8 0 1 1 0-3.6h.1a1.5 1.5 0 0 0 1.4-1 1.5 1.5 0 0 0-.3-1.7l-.1-.1a1.8 1.8 0 1 1 2.6-2.6l.1.1a1.5 1.5 0 0 0 1.7.3h.1a1.5 1.5 0 0 0 .9-1.4V3.8a1.8 1.8 0 1 1 3.6 0v.1a1.5 1.5 0 0 0 .9 1.4 1.5 1.5 0 0 0 1.7-.3l.1-.1a1.8 1.8 0 1 1 2.6 2.6l-.1.1a1.5 1.5 0 0 0-.3 1.7v.1a1.5 1.5 0 0 0 1.4.9h.2a1.8 1.8 0 1 1 0 3.6h-.1a1.5 1.5 0 0 0-1.4.9z"/></svg>
+    <span>设置</span>
+  </button>
+</nav>
 
 <div class="toast" id="toast"></div>
 
@@ -12837,6 +13150,9 @@ function refreshParentGate() {
   document.getElementById("changePwdMsg").textContent = "";
 }
 function showGate() {
+  /* 底栏只在解锁后出现：密码门上留着四格等于告诉孩子「这里有四个入口」 */
+  var bar = document.getElementById("ppTabBar");
+  if (bar) bar.hidden = true;
   parentGate.hidden = false;
   parentPanel.hidden = true;
   parentRecover.hidden = true;
@@ -12845,7 +13161,9 @@ function showGate() {
   ppTitle.textContent = "🔒 家长管理";
 }
 function showPanelTitle() {
-  ppTitle.textContent = "🔓 家长管理（已解锁）";
+  /* 标题别再写「（已解锁）」：顶栏只有 390 宽，返回按钮 + 标题 + 锁定按钮三家抢，
+     加了括号就变成「家长管理（已…」。解锁状态由右边那颗绿色「锁定」按钮说 */
+  ppTitle.textContent = "🔓 家长管理";
   ppLockTop.hidden = false;
 }
 
@@ -13011,14 +13329,19 @@ function fillResetStats() {
   if (typeof memDueCount === "function") {
     set("rstStatMemory", memDueCount() + " / " + memMasteredCount());
   }
+  /* 今日完成这条文案有两处要写：底部统计区的「今日完成」和首屏摘要的「今日任务」。
+     同一份计算跑两遍迟早会不一致，所以先算出一个字符串再分别塞进去 */
+  var dailyText;
   if (taskActive()) {
-    var total = taskItems().length;
-    var done = state.taskDone.length;
-    set("rstStatDaily", done + " / " + total + " 题");
+    dailyText = state.taskDone.length + " / " + taskItems().length + " 题";
   } else {
-    var goal = SCORE.dailyGoal > 0 ? SCORE.dailyGoal : "-";
-    set("rstStatDaily", state.dailyCount + " / " + goal);
+    dailyText = state.dailyCount + " / " + (SCORE.dailyGoal > 0 ? SCORE.dailyGoal : "-");
   }
+  set("rstStatDaily", dailyText);
+  set("ppSumDone", dailyText);
+  set("ppSumStars", String(state.stars));
+  set("ppSumStreak", (state.streak || 0) + " 天");
+  set("ppSumDue", (typeof memDueCount === "function" ? memDueCount() : 0) + " 个");
   set("rstStatStreak", (state.streak || 0) + " / " + (state.bestStreak || 0));
   set("rstStatRead", readDoneCount() + " 篇");
   set("rstStatRedeem", String(state.redeems.length));
@@ -13183,6 +13506,8 @@ function fillRecoveryBox() {
     var d = at ? new Date(at) : new Date();
     stateEl.textContent = "已设置（" + (d.getMonth() + 1) + "月" + d.getDate() + "日生成）";
     stateEl.className = "rec-box-state ok";
+    var pwdHint = document.getElementById("accPwdHint");
+    if (pwdHint) pwdHint.textContent = "已生成 · " + (d.getMonth() + 1) + "月" + d.getDate() + "日";
     genBtn.textContent = "重新生成";
   } else {
     stateEl.textContent = "还没设置，忘密码就只能重置";
@@ -13549,6 +13874,11 @@ function resetRewards() {
 
 /* ---------- 微信推送 ---------- */
 function fillPushInputs() {
+  var pushHint = document.getElementById("accPushHint");
+  if (pushHint) {
+    pushHint.textContent = !PUSH.enabled ? "未开启 · 每天的成绩不会自动发给你"
+      : "已开启 · " + (PUSH.channel === "pushplus" ? "PushPlus" : "Server酱");
+  }
   document.getElementById("pushEnabled").checked = !!PUSH.enabled;
   document.getElementById("pushChannel").value = PUSH.channel === "pushplus" ? "pushplus" : "serverchan";
   document.getElementById("pushKey").value = PUSH.key || "";
@@ -13712,6 +14042,9 @@ function ppLock() {
 
 /* ---------- 家长面板：一次把所有分区填好 ---------- */
 function showParentPanel() {
+  var bar = document.getElementById("ppTabBar");
+  if (bar) bar.hidden = false;
+  ppShowTab("today");
   parentGate.hidden = true;
   parentRecover.hidden = true;
   recCard.hidden = true;
@@ -13738,6 +14071,9 @@ function ppAcctPaint() {
   if (loginBox) loginBox.hidden = logged;
   if (inBox) inBox.hidden = !logged;
   if (typeof acctPaint === "function") acctPaint();
+  var acctHint = document.getElementById("accAcctHint");
+  if (acctHint) acctHint.textContent = (ACCT.token && ACCT.user ? "已登录：" + ACCT.user : "未登录") +
+    (typeof acctChildMem === "function" && acctChildMem() && acctChildMem().name ? " · " + acctChildMem().name : "");
 }
 function ppAcctSetMode(mode) {
   ppAcctMode = mode === "register" ? "register" : "login";
@@ -13819,8 +14155,6 @@ refreshParentGate();
 
 /* ---------- 事件绑定 ---------- */
 document.getElementById("ppLockTop").addEventListener("click", ppLock);
-document.getElementById("lockParentBtn").addEventListener("click", ppLock);
-document.getElementById("closeParentBottom").addEventListener("click", ppLock);
 document.getElementById("unlockParentBtn").addEventListener("click", unlockParent);
 /* 找回密码入口与流程 */
 forgotBtn.addEventListener("click", showRecoverView);
@@ -13985,6 +14319,71 @@ function guideRemember() {
     guideRemember();
     toast("说明收起来了，随时点「📖 使用说明」再看", "good");
   });
+})();
+
+/* ---------- 四格骨架：今天 / 规则 / 奖励 / 设置 ----------
+   和游戏页同一套：固定顶栏、唯一滚动主区、固定底栏。
+   家长页原来是 9 个分区平铺的 5462px 长卷，每天要用的「今日任务」和
+   一学期点一次的「重置数据」长得一模一样，找东西只能从头往下翻。
+   现在按「多久用一次」分堆：今天（每天）、规则（配一次）、奖励（每周）、
+   设置（极少）。四个面板都在 DOM 里，切换只改 hidden，不建路由。 */
+var ppTabBar = document.getElementById("ppTabBar");
+
+function ppShowTab(name) {
+  var panels = document.querySelectorAll(".pp-panel");
+  var i;
+  for (i = 0; i < panels.length; i += 1) {
+    panels[i].hidden = panels[i].getAttribute("data-pp-panel") !== name;
+  }
+  if (!ppTabBar) return;
+  var btns = ppTabBar.querySelectorAll("button");
+  for (i = 0; i < btns.length; i += 1) {
+    var on = btns[i].getAttribute("data-pp-tab") === name;
+    btns[i].classList.toggle("active", on);
+    if (on) btns[i].setAttribute("aria-current", "page");
+    else btns[i].removeAttribute("aria-current");
+  }
+  var main = document.getElementById("ppMain");
+  if (main) main.scrollTop = 0;
+}
+
+if (ppTabBar) {
+  ppTabBar.addEventListener("click", function (e) {
+    var btn = e.target;
+    while (btn && btn !== ppTabBar && !btn.getAttribute("data-pp-tab")) btn = btn.parentNode;
+    if (!btn || btn === ppTabBar) return;
+    var name = btn.getAttribute("data-pp-tab");
+    /* 再点当前格回到顶部：和游戏页一致，长列表里这个手势比滚回顶端好用 */
+    if (btn.classList.contains("active")) {
+      var main = document.getElementById("ppMain");
+      if (main) main.scrollTop = 0;
+      return;
+    }
+    ppShowTab(name);
+  });
+}
+
+/* ---------- 设置页的四个折叠行 ----------
+   一次只开一个：四块同时展开又回到 2775px 的长卷，等于没整理。
+   点击已展开的那行会收起，所以没有「全部关上」这个额外状态要维护。 */
+(function initAccordion() {
+  var acc = document.getElementById("ppAcc");
+  if (!acc) return;
+  var heads = acc.querySelectorAll(".pp-acc-head");
+
+  function paint(head, open) {
+    head.setAttribute("aria-expanded", open ? "true" : "false");
+    var body = document.getElementById(head.getAttribute("aria-controls"));
+    if (body) body.hidden = !open;
+  }
+
+  for (var i = 0; i < heads.length; i += 1) {
+    heads[i].addEventListener("click", function () {
+      var willOpen = this.getAttribute("aria-expanded") !== "true";
+      for (var k = 0; k < heads.length; k += 1) paint(heads[k], false);
+      if (willOpen) paint(this, true);
+    });
+  }
 })();
 
 </script>
