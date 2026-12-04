@@ -488,6 +488,16 @@
   }
   .tb-go:hover { filter: brightness(1.05); }
   .tb-go:active { transform: translateY(1px); box-shadow: 0 2px 0 var(--brand-deep); }
+  /* 次要入口：主按钮被到期复习占用时，今日任务走这里。刻意做成文字按钮，
+     不跟主按钮抢视线 —— 它存在只是为了保证「任务点不到」这个死角不存在。 */
+  .tb-alt {
+    flex: 0 0 auto; min-height: 32px; padding: 0 10px; border-radius: 10px;
+    border: 1px dashed var(--line); background: transparent; color: var(--ink-2);
+    font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap;
+    font-family: var(--font);
+  }
+  .tb-alt[hidden] { display: none; }
+  .tb-alt:hover { border-color: var(--brand); color: var(--brand-deep); }
 
   /* 家长面板：每日任务勾选 */
   .task-toolbar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 4px 0 10px; }

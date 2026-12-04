@@ -498,6 +498,16 @@
   }
   .tb-go:hover { filter: brightness(1.05); }
   .tb-go:active { transform: translateY(1px); box-shadow: 0 2px 0 var(--brand-deep); }
+  /* 次要入口：主按钮被到期复习占用时，今日任务走这里。刻意做成文字按钮，
+     不跟主按钮抢视线 —— 它存在只是为了保证「任务点不到」这个死角不存在。 */
+  .tb-alt {
+    flex: 0 0 auto; min-height: 32px; padding: 0 10px; border-radius: 10px;
+    border: 1px dashed var(--line); background: transparent; color: var(--ink-2);
+    font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap;
+    font-family: var(--font);
+  }
+  .tb-alt[hidden] { display: none; }
+  .tb-alt:hover { border-color: var(--brand); color: var(--brand-deep); }
 
   /* 家长面板：每日任务勾选 */
   .task-toolbar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 4px 0 10px; }
@@ -3463,6 +3473,9 @@
       <div class="tb-sub" id="taskBannerSub">共 0 题</div>
       <div class="tb-bar"><i id="taskBarFill"></i></div>
     </div>
+    <!-- 次要入口：到期复习和今日任务同时在时，主按钮让给复习，
+         任务不能因此变得点不到，否则孩子「复习没练完就退出」会把任务堵死 -->
+    <button class="tb-alt" id="taskAltBtn" type="button" hidden>或先做今日任务</button>
     <button class="tb-go" id="taskGoBtn">▶️ 完成当日任务</button>
   </div>
 
@@ -10760,6 +10773,11 @@ function renderMemory() {
     foot.appendChild(go);
   }
   if (foot.childNodes.length) box.appendChild(foot);
+
+  /* 到期数变了，顶部 banner 的按钮文案也得跟着变（「先复习 8 个」→「先复习 5 个」）。
+     挂在 renderMemory 里，等于跟着错词榜一起在每次作答后刷新，不用再改 5 处调用点。
+     家长页没有这个函数，靠 typeof 挡掉。 */
+  if (typeof renderTaskBanner === "function") renderTaskBanner();
 }
 
 /* 账号与云端存档
@@ -13645,6 +13663,10 @@ function render() {
   // Logo 跟着装备的皮肤走；放在最前面，阅读/认读模式提前 return 时也能同步
   if (typeof shopSyncAvatar === "function") shopSyncAvatar();
   renderWrongRank();
+  /* banner 必须在这里刷，不能放在函数末尾：下面「阅读」和「认读」两个分支会提前 return，
+     而任务里的新词现在默认先出认读（M6），点「完成当日任务」后正好落进那个分支 ——
+     结果状态已经进了任务、按钮还写着「先复习」。 */
+  renderTaskBanner();
   // 阅读模式界面是短文 + 选项，和拼写区完全两套，提前分流
   if (state.mode === "reading") {
     renderReading();
@@ -13797,7 +13819,6 @@ function render() {
   }
   renderAlbum();
   renderRewards();
-  renderTaskBanner();
 }
 /* 统一形象入口：有参数化精灵就用精灵，没有就退回 emoji。
  * 同一个词在图鉴、答题区、错词榜里必须是同一只，孩子才能靠形象记词。 */
@@ -13893,14 +13914,24 @@ function renderTaskBanner() {
   var el = document.getElementById("taskBanner");
   if (!el) return;
   var items = taskItems();
-  if (!items.length) {
+  /* 到期复习也走这条 banner：原来它只认家长任务，没布置任务时整条隐藏，
+     而「复习计划」在错词榜下面的折叠区里 —— 最该做的事在最不显眼的地方。
+     现在把到期词提到 banner 上，和任务共用同一个主按钮。 */
+  var due = typeof memDueCount === "function" ? memDueCount() : 0;
+  var inMem = !!(state.drillMode && state.drillKind === "memory");
+  if (!items.length && due <= 0 && !inMem) {
+    if (taskBannerTimer) {
+      clearTimeout(taskBannerTimer);
+      taskBannerTimer = null;
+    }
     el.hidden = true;
     return;
   }
-  // 完成态：满 5 分钟就把整条收起，第二天清单重置后会重新出现
+  // 完成态：满 5 分钟就把整条收起，第二天清单重置后会重新出现。
+  // 有到期词或正在复习时不能收 —— 否则复习做到一半按钮就没了，退不出去。
   var doneNow = taskDoneCount();
-  var finishedNow = doneNow >= items.length;
-  if (finishedNow && !state.taskMode) {
+  var finishedNow = items.length > 0 && doneNow >= items.length;
+  if (finishedNow && !state.taskMode && !inMem && due <= 0) {
     if (!state.taskFinishedAt) {
       // 老存档：以前完成过但没记时间，从这次看到开始给 5 分钟
       state.taskFinishedAt = Date.now();
@@ -13930,15 +13961,31 @@ function renderTaskBanner() {
   for (var i = 0; i < items.length; i += 1) {
     if (items[i].kind === "sentence") sCount += 1;else wCount += 1;
   }
-  var finished = done >= total;
+  var finished = total > 0 && done >= total;
   var pct = total ? Math.round(done * 100 / total) : 0;
+  var pending = Math.max(0, total - done);
+  /* 一轮复习最多练几个（memReviewMax 会按 dailyGoal 浮动），
+     按钮上写这一轮的数，不写积压总数 —— 否则写着「复习 30 个」，实际只出 20 道，等于骗人 */
+  var reviewN = due;
+  if (reviewN > 0 && typeof memReviewMax === "function") reviewN = Math.min(reviewN, memReviewMax());
   var titleEl = document.getElementById("taskBannerTitle");
   var subEl = document.getElementById("taskBannerSub");
   var barEl = document.getElementById("taskBarFill");
+  var barWrap = barEl ? barEl.parentNode : null;
+  if (barWrap) barWrap.hidden = total === 0;
   var goBtn = document.getElementById("taskGoBtn");
-  if (state.taskMode) {
+  if (inMem) {
+    titleEl.textContent = "📅 到期复习进行中";
+    subEl.textContent = "还剩 " + state.drillQueue.length + " 个 · 练完就回今天的正题";
+  } else if (state.taskMode) {
     titleEl.textContent = "📋 今日任务进行中";
     subEl.textContent = "已完成 " + done + " / " + total + " 题 · 坚持一下就到啦";
+  } else if (due > 0) {
+    /* 优先级：到期复习 > 家长任务。复习只有 2-3 分钟，而且拖一天就要多背一遍；
+       任务做完还有 banner 上的「已完成」可以看，顺序反过来则复习永远排在最后。 */
+    titleEl.textContent = total > 0 ? "📅 先复习，再做任务" : "📅 复习时间";
+    subEl.textContent = "有 " + reviewN + " 个词到期了（约 2-3 分钟）" +
+      (pending > 0 ? "，练完还剩 " + pending + " 道今日任务" : "，温一遍才记得牢");
   } else if (finished) {
     titleEl.textContent = "🎉 今日任务已完成";
     subEl.textContent = "共 " + total + " 题（" + wCount + " 词 · " + sCount + " 句）· 明天再来";
@@ -13947,9 +13994,22 @@ function renderTaskBanner() {
     subEl.textContent = "共 " + total + " 题（" + wCount + " 词 · " + sCount + " 句），做完自动发成绩";
   }
   if (barEl) barEl.style.width = pct + "%";
-  el.classList.toggle("on", !!state.taskMode);
-  el.classList.toggle("finished", finished);
-  if (state.taskMode) goBtn.textContent = "⏸ 先退出";else if (finished) goBtn.textContent = "✨ 已做完";else if (done > 0) goBtn.textContent = "▶️ 继续做 · 还剩 " + (total - done);else goBtn.textContent = "▶️ 完成当日任务";
+  el.classList.toggle("on", !!(state.taskMode || inMem));
+  el.classList.toggle("finished", finished && !inMem && due <= 0);
+  if (inMem) goBtn.textContent = "⏸ 退出复习";
+  else if (state.taskMode) goBtn.textContent = "⏸ 先退出";
+  else if (due > 0) goBtn.textContent = "📅 先复习 " + reviewN + " 个词";
+  else if (finished) goBtn.textContent = "✨ 已做完";
+  else if (done > 0) goBtn.textContent = "▶️ 继续做 · 还剩 " + pending;
+  else goBtn.textContent = "▶️ 完成当日任务";
+  /* 主按钮被复习占用时，任务必须还有一条路可走：孩子可能今天就想先做家长布置的，
+     或者复习练一半退出来 —— 不能让任务点不到。 */
+  var altBtn = document.getElementById("taskAltBtn");
+  if (altBtn) {
+    var showAlt = due > 0 && pending > 0 && !state.taskMode && !inMem;
+    altBtn.hidden = !showAlt;
+    if (showAlt) altBtn.textContent = "或先做今日任务（还剩 " + pending + "）";
+  }
 }
 
 function esc(s) {
@@ -14695,14 +14755,30 @@ document.getElementById("dailyContinue").addEventListener("click", function () {
   dailyDoneEl.hidden = true;
 });
 document.getElementById("taskGoBtn").addEventListener("click", function () {
+  /* 主按钮的语义完全由 renderTaskBanner 的优先级决定，这里必须按同一顺序判断，
+     否则「文字写复习、点了却起任务」这种错位最难查。 */
+  if (state.drillMode && state.drillKind === "memory") {
+    exitDrill();
+    return;
+  }
   if (state.taskMode) {
     exitTask();
+    return;
+  }
+  var dueNow = typeof memDueCount === "function" ? memDueCount() : 0;
+  if (dueNow > 0 && typeof startMemReview === "function") {
+    startMemReview();
     return;
   }
   if (taskAllFinished()) {
     toast("今天的任务已经做完啦，明天再来 ✨", "good");
     return;
   }
+  startTask();
+});
+var taskAltBtn = document.getElementById("taskAltBtn");
+if (taskAltBtn) taskAltBtn.addEventListener("click", function () {
+  // startTask 自己会收掉 drillMode，这里不用重复处理
   startTask();
 });
 document.getElementById("dailyRest").addEventListener("click", function () {
@@ -14817,14 +14893,14 @@ var BATTLE = {
  * 之前用「questions - 2」当血量，导致完美通关少打两题：第 3 关只练 4 个词，比第 2 关还少，递进是断的。
  * 现在题量显式递进 5→18，血量严格由 need 推出，破甲关 = ceil(need / hitCost)。 */
 var BATTLE_STAGES = [
-  { name: "森林入口", enemy: "苔藓史莱姆", sprite: "🟢", need: 5, questions: 8, hitCost: 1, options: 3, invert: false, spell: "none", theme: "forest", deco: ["🌿", "🍃", "✨"], skill: "普通", tip: "答对一次，攻击一次" },
-  { name: "露珠草坡", enemy: "露珠蜗牛", sprite: "🐌", need: 6, questions: 9, hitCost: 2, options: 3, invert: false, spell: "last", theme: "dew", deco: ["💧", "🌱", "✨"], skill: "硬壳", tip: "答对 2 次才能打掉 1 格血；最后是拼写题" },
-  { name: "迷雾花田", enemy: "迷雾蘑菇", sprite: "🍄", need: 8, questions: 11, hitCost: 1, options: 4, invert: false, spell: "mix", theme: "mist", deco: ["🌫️", "🌸", "✨"], skill: "迷雾", tip: "四个选项里找答案，隔题要拼写" },
-  { name: "旧书城堡", enemy: "墨水瓶幽灵", sprite: "👻", need: 10, questions: 13, hitCost: 1, options: 3, invert: true, spell: "mix", theme: "book", deco: ["📖", "🕯️", "✒️"], skill: "反选", tip: "看中文选英文，隔题要拼写" },
-  { name: "风车草原", enemy: "旋风稻草人", sprite: "🌾", need: 12, questions: 15, hitCost: 2, options: 4, invert: false, spell: "half", theme: "wind", deco: ["🌬️", "🌾", "🍃"], skill: "旋风护甲", tip: "两次答对破一次甲，一半题目要拼写" },
-  { name: "糖果沼泽", enemy: "果冻双胞胎", sprite: "🍬", need: 14, questions: 17, hitCost: 1, options: 4, invert: true, spell: "half", theme: "candy", deco: ["🍬", "✨", "🍭"], skill: "糖衣迷阵", tip: "看中文选英文，一半题目要拼写" },
-  { name: "月光峡谷", enemy: "夜行猫头鹰", sprite: "🦉", need: 16, questions: 19, hitCost: 2, options: 3, invert: true, spell: "heavy", theme: "moon", deco: ["🌙", "⭐", "🦉"], skill: "夜影", tip: "反选 + 破甲，多数题目要拼写" },
-  { name: "星光塔顶", enemy: "单词巨龙", sprite: "🐲", need: 18, questions: 21, hitCost: 2, options: 4, invert: false, spell: "boss", theme: "boss", deco: ["⭐", "🔥", "🐉"], skill: "龙鳞 Boss", tip: "终极关：四选项、后半段拼写" }
+  { name: "森林入口", enemy: "苔藓史莱姆", sprite: "🟢", need: 5, reviewRatio: 0.70, questions: 8, hitCost: 1, options: 3, invert: false, spell: "none", theme: "forest", deco: ["🌿", "🍃", "✨"], skill: "普通", tip: "答对一次，攻击一次" },
+  { name: "露珠草坡", enemy: "露珠蜗牛", sprite: "🐌", need: 6, reviewRatio: 0.66, questions: 9, hitCost: 2, options: 3, invert: false, spell: "last", theme: "dew", deco: ["💧", "🌱", "✨"], skill: "硬壳", tip: "答对 2 次才能打掉 1 格血；最后是拼写题" },
+  { name: "迷雾花田", enemy: "迷雾蘑菇", sprite: "🍄", need: 8, reviewRatio: 0.61, questions: 11, hitCost: 1, options: 4, invert: false, spell: "mix", theme: "mist", deco: ["🌫️", "🌸", "✨"], skill: "迷雾", tip: "四个选项里找答案，隔题要拼写" },
+  { name: "旧书城堡", enemy: "墨水瓶幽灵", sprite: "👻", need: 10, reviewRatio: 0.57, questions: 13, hitCost: 1, options: 3, invert: true, spell: "mix", theme: "book", deco: ["📖", "🕯️", "✒️"], skill: "反选", tip: "看中文选英文，隔题要拼写" },
+  { name: "风车草原", enemy: "旋风稻草人", sprite: "🌾", need: 12, reviewRatio: 0.52, questions: 15, hitCost: 2, options: 4, invert: false, spell: "half", theme: "wind", deco: ["🌬️", "🌾", "🍃"], skill: "旋风护甲", tip: "两次答对破一次甲，一半题目要拼写" },
+  { name: "糖果沼泽", enemy: "果冻双胞胎", sprite: "🍬", need: 14, reviewRatio: 0.48, questions: 17, hitCost: 1, options: 4, invert: true, spell: "half", theme: "candy", deco: ["🍬", "✨", "🍭"], skill: "糖衣迷阵", tip: "看中文选英文，一半题目要拼写" },
+  { name: "月光峡谷", enemy: "夜行猫头鹰", sprite: "🦉", need: 16, reviewRatio: 0.44, questions: 19, hitCost: 2, options: 3, invert: true, spell: "heavy", theme: "moon", deco: ["🌙", "⭐", "🦉"], skill: "夜影", tip: "反选 + 破甲，多数题目要拼写" },
+  { name: "星光塔顶", enemy: "单词巨龙", sprite: "🐲", need: 18, reviewRatio: 0.40, questions: 21, hitCost: 2, options: 4, invert: false, spell: "boss", theme: "boss", deco: ["⭐", "🔥", "🐉"], skill: "龙鳞 Boss", tip: "终极关：四选项、后半段拼写" }
 ];
 
 function battleEl(id) {
@@ -14841,26 +14917,73 @@ function battlePool() {
 /* 一次会话内跨关不重复用词：一天连打 8 关要约 104 个词次，而一本教材只有 127-169 个词，
  * 不排重就会在一天里反复撞同一批词——「每关单词太少」的体感有一半来自这里。
  * 只记在内存里，刷新即清；剩余新鲜词不够时退回全池，保证题量不会因为排重缩水。 */
+
+/* 把候选词按「本场是否已经出过」分成两段：没用过的排前面，各自内部打乱。
+ * 排序而不是过滤 —— 过滤会让池子不够时题量缩水，排序永远不会。 */
+function battlePreferUnused(list) {
+  var used = BATTLE.sessionUsed || {};
+  var rest = [], free = [], i;
+  for (i = 0; i < list.length; i += 1) {
+    if (used[list[i].en.toLowerCase()]) rest.push(list[i]); else free.push(list[i]);
+  }
+  return shuffle(free).concat(shuffle(rest));
+}
+
+/* 抽词：按关卡的 reviewRatio 把「练过的词」和「没练过的词」配比着出。
+ *
+ * 为什么不能继续均匀随机：均匀随机的毛病不是难，是**方差**。第 8 关 21 题、破甲 2、
+ * 多数拼写，如果正好抽到 21 个从没见过的词，需要 42 次答对才打得完，这一场注定崩；
+ * 换一天又可能全是熟词，闭眼过。同一关的体验能差三倍，孩子建立不了「我变强了」的预期。
+ *
+ * 分层之后，难度由关卡参数（need/questions/spell）决定，而不是由抽词运气决定。
+ * 已练过的词里，「今天到期」的排最前 —— 战斗顺手把复习做掉，不用孩子自己去找入口。
+ * 关卡参数一个没动，只改「抽哪些词」。 */
 function battlePickWords(count) {
   var pool = battlePool();
   if (pool.length < 3) return [];
-  var fresh = [];
-  var used = BATTLE.sessionUsed || {};
-  for (var j = 0; j < pool.length; j += 1) {
-    var key0 = pool[j].en.toLowerCase();
-    if (!used[key0]) fresh.push(pool[j]);
+  var idx = Math.max(0, Math.min(BATTLE_STAGES.length - 1, (BATTLE.stage || 1) - 1));
+  var conf = BATTLE_STAGES[idx];
+  var ratio = conf && typeof conf.reviewRatio === "number" ? conf.reviewRatio : 1;
+  var today = typeof memToday === "function" ? memToday() : "";
+  var dueSeen = [], otherSeen = [], never = [], i;
+
+  for (i = 0; i < pool.length; i += 1) {
+    var w = pool[i];
+    var rec = state.caught[w.en.toLowerCase()];
+    if (!rec || !rec.times) {
+      never.push(w);
+    } else if (typeof memIsDue === "function" && memIsDue(rec, today)) {
+      dueSeen.push(w);
+    } else {
+      otherSeen.push(w);
+    }
   }
-  var src = fresh.length >= count ? fresh : pool;
-  var picked = shuffle(src).slice(0, Math.min(count, src.length));
+
+  var seenTotal = dueSeen.length + otherSeen.length;
+  var wantSeen = Math.round(count * ratio);
+  /* 两侧互相借：新手没有已练词就全出新的，词全练过就全出旧的，
+     绝不因为配比让这一场少一题 —— 少一题会让「打不完」的判定变得无法解释。 */
+  if (wantSeen > seenTotal) wantSeen = seenTotal;
+  if (count - wantSeen > never.length) wantSeen = Math.max(0, count - never.length);
+
+  var seenOrder = battlePreferUnused(dueSeen).concat(battlePreferUnused(otherSeen));
+  var neverOrder = battlePreferUnused(never);
+  var picked = seenOrder.slice(0, wantSeen).concat(neverOrder.slice(0, count - wantSeen));
+
+  // 池子实在太小（比如 6下 只有 70 词、还连着打第 8 关）才退回全池
+  if (picked.length < count) picked = shuffle(pool).slice(0, Math.min(count, pool.length));
+
   var seen = {};
   var out = [];
-  for (var i = 0; i < picked.length; i += 1) {
+  for (i = 0; i < picked.length; i += 1) {
     var key = picked[i].en.toLowerCase();
     if (seen[key]) continue;
     seen[key] = true;
     out.push(picked[i]);
   }
-  return out;
+  /* 最后整体打乱：否则题目顺序会是「先一批熟词、再一批生词」，
+     孩子一眼就能看出规律，也会在熟词阶段放松、生词阶段崩掉。 */
+  return shuffle(out);
 }
 function battleSetModeActive(on) {
   var buttons = document.querySelectorAll("#modeBar button");

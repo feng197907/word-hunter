@@ -42,6 +42,9 @@
       <div class="tb-sub" id="taskBannerSub">共 0 题</div>
       <div class="tb-bar"><i id="taskBarFill"></i></div>
     </div>
+    <!-- 次要入口：到期复习和今日任务同时在时，主按钮让给复习，
+         任务不能因此变得点不到，否则孩子「复习没练完就退出」会把任务堵死 -->
+    <button class="tb-alt" id="taskAltBtn" type="button" hidden>或先做今日任务</button>
     <button class="tb-go" id="taskGoBtn">▶️ 完成当日任务</button>
   </div>
 

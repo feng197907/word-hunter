@@ -460,4 +460,9 @@ function renderMemory() {
     foot.appendChild(go);
   }
   if (foot.childNodes.length) box.appendChild(foot);
+
+  /* 到期数变了，顶部 banner 的按钮文案也得跟着变（「先复习 8 个」→「先复习 5 个」）。
+     挂在 renderMemory 里，等于跟着错词榜一起在每次作答后刷新，不用再改 5 处调用点。
+     家长页没有这个函数，靠 typeof 挡掉。 */
+  if (typeof renderTaskBanner === "function") renderTaskBanner();
 }

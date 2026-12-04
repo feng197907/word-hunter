@@ -93,14 +93,14 @@ var BATTLE = {
  * 之前用「questions - 2」当血量，导致完美通关少打两题：第 3 关只练 4 个词，比第 2 关还少，递进是断的。
  * 现在题量显式递进 5→18，血量严格由 need 推出，破甲关 = ceil(need / hitCost)。 */
 var BATTLE_STAGES = [
-  { name: "森林入口", enemy: "苔藓史莱姆", sprite: "🟢", need: 5, questions: 8, hitCost: 1, options: 3, invert: false, spell: "none", theme: "forest", deco: ["🌿", "🍃", "✨"], skill: "普通", tip: "答对一次，攻击一次" },
-  { name: "露珠草坡", enemy: "露珠蜗牛", sprite: "🐌", need: 6, questions: 9, hitCost: 2, options: 3, invert: false, spell: "last", theme: "dew", deco: ["💧", "🌱", "✨"], skill: "硬壳", tip: "答对 2 次才能打掉 1 格血；最后是拼写题" },
-  { name: "迷雾花田", enemy: "迷雾蘑菇", sprite: "🍄", need: 8, questions: 11, hitCost: 1, options: 4, invert: false, spell: "mix", theme: "mist", deco: ["🌫️", "🌸", "✨"], skill: "迷雾", tip: "四个选项里找答案，隔题要拼写" },
-  { name: "旧书城堡", enemy: "墨水瓶幽灵", sprite: "👻", need: 10, questions: 13, hitCost: 1, options: 3, invert: true, spell: "mix", theme: "book", deco: ["📖", "🕯️", "✒️"], skill: "反选", tip: "看中文选英文，隔题要拼写" },
-  { name: "风车草原", enemy: "旋风稻草人", sprite: "🌾", need: 12, questions: 15, hitCost: 2, options: 4, invert: false, spell: "half", theme: "wind", deco: ["🌬️", "🌾", "🍃"], skill: "旋风护甲", tip: "两次答对破一次甲，一半题目要拼写" },
-  { name: "糖果沼泽", enemy: "果冻双胞胎", sprite: "🍬", need: 14, questions: 17, hitCost: 1, options: 4, invert: true, spell: "half", theme: "candy", deco: ["🍬", "✨", "🍭"], skill: "糖衣迷阵", tip: "看中文选英文，一半题目要拼写" },
-  { name: "月光峡谷", enemy: "夜行猫头鹰", sprite: "🦉", need: 16, questions: 19, hitCost: 2, options: 3, invert: true, spell: "heavy", theme: "moon", deco: ["🌙", "⭐", "🦉"], skill: "夜影", tip: "反选 + 破甲，多数题目要拼写" },
-  { name: "星光塔顶", enemy: "单词巨龙", sprite: "🐲", need: 18, questions: 21, hitCost: 2, options: 4, invert: false, spell: "boss", theme: "boss", deco: ["⭐", "🔥", "🐉"], skill: "龙鳞 Boss", tip: "终极关：四选项、后半段拼写" }
+  { name: "森林入口", enemy: "苔藓史莱姆", sprite: "🟢", need: 5, reviewRatio: 0.70, questions: 8, hitCost: 1, options: 3, invert: false, spell: "none", theme: "forest", deco: ["🌿", "🍃", "✨"], skill: "普通", tip: "答对一次，攻击一次" },
+  { name: "露珠草坡", enemy: "露珠蜗牛", sprite: "🐌", need: 6, reviewRatio: 0.66, questions: 9, hitCost: 2, options: 3, invert: false, spell: "last", theme: "dew", deco: ["💧", "🌱", "✨"], skill: "硬壳", tip: "答对 2 次才能打掉 1 格血；最后是拼写题" },
+  { name: "迷雾花田", enemy: "迷雾蘑菇", sprite: "🍄", need: 8, reviewRatio: 0.61, questions: 11, hitCost: 1, options: 4, invert: false, spell: "mix", theme: "mist", deco: ["🌫️", "🌸", "✨"], skill: "迷雾", tip: "四个选项里找答案，隔题要拼写" },
+  { name: "旧书城堡", enemy: "墨水瓶幽灵", sprite: "👻", need: 10, reviewRatio: 0.57, questions: 13, hitCost: 1, options: 3, invert: true, spell: "mix", theme: "book", deco: ["📖", "🕯️", "✒️"], skill: "反选", tip: "看中文选英文，隔题要拼写" },
+  { name: "风车草原", enemy: "旋风稻草人", sprite: "🌾", need: 12, reviewRatio: 0.52, questions: 15, hitCost: 2, options: 4, invert: false, spell: "half", theme: "wind", deco: ["🌬️", "🌾", "🍃"], skill: "旋风护甲", tip: "两次答对破一次甲，一半题目要拼写" },
+  { name: "糖果沼泽", enemy: "果冻双胞胎", sprite: "🍬", need: 14, reviewRatio: 0.48, questions: 17, hitCost: 1, options: 4, invert: true, spell: "half", theme: "candy", deco: ["🍬", "✨", "🍭"], skill: "糖衣迷阵", tip: "看中文选英文，一半题目要拼写" },
+  { name: "月光峡谷", enemy: "夜行猫头鹰", sprite: "🦉", need: 16, reviewRatio: 0.44, questions: 19, hitCost: 2, options: 3, invert: true, spell: "heavy", theme: "moon", deco: ["🌙", "⭐", "🦉"], skill: "夜影", tip: "反选 + 破甲，多数题目要拼写" },
+  { name: "星光塔顶", enemy: "单词巨龙", sprite: "🐲", need: 18, reviewRatio: 0.40, questions: 21, hitCost: 2, options: 4, invert: false, spell: "boss", theme: "boss", deco: ["⭐", "🔥", "🐉"], skill: "龙鳞 Boss", tip: "终极关：四选项、后半段拼写" }
 ];
 
 function battleEl(id) {
@@ -117,26 +117,73 @@ function battlePool() {
 /* 一次会话内跨关不重复用词：一天连打 8 关要约 104 个词次，而一本教材只有 127-169 个词，
  * 不排重就会在一天里反复撞同一批词——「每关单词太少」的体感有一半来自这里。
  * 只记在内存里，刷新即清；剩余新鲜词不够时退回全池，保证题量不会因为排重缩水。 */
+
+/* 把候选词按「本场是否已经出过」分成两段：没用过的排前面，各自内部打乱。
+ * 排序而不是过滤 —— 过滤会让池子不够时题量缩水，排序永远不会。 */
+function battlePreferUnused(list) {
+  var used = BATTLE.sessionUsed || {};
+  var rest = [], free = [], i;
+  for (i = 0; i < list.length; i += 1) {
+    if (used[list[i].en.toLowerCase()]) rest.push(list[i]); else free.push(list[i]);
+  }
+  return shuffle(free).concat(shuffle(rest));
+}
+
+/* 抽词：按关卡的 reviewRatio 把「练过的词」和「没练过的词」配比着出。
+ *
+ * 为什么不能继续均匀随机：均匀随机的毛病不是难，是**方差**。第 8 关 21 题、破甲 2、
+ * 多数拼写，如果正好抽到 21 个从没见过的词，需要 42 次答对才打得完，这一场注定崩；
+ * 换一天又可能全是熟词，闭眼过。同一关的体验能差三倍，孩子建立不了「我变强了」的预期。
+ *
+ * 分层之后，难度由关卡参数（need/questions/spell）决定，而不是由抽词运气决定。
+ * 已练过的词里，「今天到期」的排最前 —— 战斗顺手把复习做掉，不用孩子自己去找入口。
+ * 关卡参数一个没动，只改「抽哪些词」。 */
 function battlePickWords(count) {
   var pool = battlePool();
   if (pool.length < 3) return [];
-  var fresh = [];
-  var used = BATTLE.sessionUsed || {};
-  for (var j = 0; j < pool.length; j += 1) {
-    var key0 = pool[j].en.toLowerCase();
-    if (!used[key0]) fresh.push(pool[j]);
+  var idx = Math.max(0, Math.min(BATTLE_STAGES.length - 1, (BATTLE.stage || 1) - 1));
+  var conf = BATTLE_STAGES[idx];
+  var ratio = conf && typeof conf.reviewRatio === "number" ? conf.reviewRatio : 1;
+  var today = typeof memToday === "function" ? memToday() : "";
+  var dueSeen = [], otherSeen = [], never = [], i;
+
+  for (i = 0; i < pool.length; i += 1) {
+    var w = pool[i];
+    var rec = state.caught[w.en.toLowerCase()];
+    if (!rec || !rec.times) {
+      never.push(w);
+    } else if (typeof memIsDue === "function" && memIsDue(rec, today)) {
+      dueSeen.push(w);
+    } else {
+      otherSeen.push(w);
+    }
   }
-  var src = fresh.length >= count ? fresh : pool;
-  var picked = shuffle(src).slice(0, Math.min(count, src.length));
+
+  var seenTotal = dueSeen.length + otherSeen.length;
+  var wantSeen = Math.round(count * ratio);
+  /* 两侧互相借：新手没有已练词就全出新的，词全练过就全出旧的，
+     绝不因为配比让这一场少一题 —— 少一题会让「打不完」的判定变得无法解释。 */
+  if (wantSeen > seenTotal) wantSeen = seenTotal;
+  if (count - wantSeen > never.length) wantSeen = Math.max(0, count - never.length);
+
+  var seenOrder = battlePreferUnused(dueSeen).concat(battlePreferUnused(otherSeen));
+  var neverOrder = battlePreferUnused(never);
+  var picked = seenOrder.slice(0, wantSeen).concat(neverOrder.slice(0, count - wantSeen));
+
+  // 池子实在太小（比如 6下 只有 70 词、还连着打第 8 关）才退回全池
+  if (picked.length < count) picked = shuffle(pool).slice(0, Math.min(count, pool.length));
+
   var seen = {};
   var out = [];
-  for (var i = 0; i < picked.length; i += 1) {
+  for (i = 0; i < picked.length; i += 1) {
     var key = picked[i].en.toLowerCase();
     if (seen[key]) continue;
     seen[key] = true;
     out.push(picked[i]);
   }
-  return out;
+  /* 最后整体打乱：否则题目顺序会是「先一批熟词、再一批生词」，
+     孩子一眼就能看出规律，也会在熟词阶段放松、生词阶段崩掉。 */
+  return shuffle(out);
 }
 function battleSetModeActive(on) {
   var buttons = document.querySelectorAll("#modeBar button");

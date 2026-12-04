@@ -497,6 +497,16 @@
   }
   .tb-go:hover { filter: brightness(1.05); }
   .tb-go:active { transform: translateY(1px); box-shadow: 0 2px 0 var(--brand-deep); }
+  /* 次要入口：主按钮被到期复习占用时，今日任务走这里。刻意做成文字按钮，
+     不跟主按钮抢视线 —— 它存在只是为了保证「任务点不到」这个死角不存在。 */
+  .tb-alt {
+    flex: 0 0 auto; min-height: 32px; padding: 0 10px; border-radius: 10px;
+    border: 1px dashed var(--line); background: transparent; color: var(--ink-2);
+    font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap;
+    font-family: var(--font);
+  }
+  .tb-alt[hidden] { display: none; }
+  .tb-alt:hover { border-color: var(--brand); color: var(--brand-deep); }
 
   /* 家长面板：每日任务勾选 */
   .task-toolbar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 4px 0 10px; }
@@ -10590,6 +10600,11 @@ function renderMemory() {
     foot.appendChild(go);
   }
   if (foot.childNodes.length) box.appendChild(foot);
+
+  /* 到期数变了，顶部 banner 的按钮文案也得跟着变（「先复习 8 个」→「先复习 5 个」）。
+     挂在 renderMemory 里，等于跟着错词榜一起在每次作答后刷新，不用再改 5 处调用点。
+     家长页没有这个函数，靠 typeof 挡掉。 */
+  if (typeof renderTaskBanner === "function") renderTaskBanner();
 }
 
 /* 账号与云端存档

@@ -1171,6 +1171,10 @@ function render() {
   // Logo 跟着装备的皮肤走；放在最前面，阅读/认读模式提前 return 时也能同步
   if (typeof shopSyncAvatar === "function") shopSyncAvatar();
   renderWrongRank();
+  /* banner 必须在这里刷，不能放在函数末尾：下面「阅读」和「认读」两个分支会提前 return，
+     而任务里的新词现在默认先出认读（M6），点「完成当日任务」后正好落进那个分支 ——
+     结果状态已经进了任务、按钮还写着「先复习」。 */
+  renderTaskBanner();
   // 阅读模式界面是短文 + 选项，和拼写区完全两套，提前分流
   if (state.mode === "reading") {
     renderReading();
@@ -1323,7 +1327,6 @@ function render() {
   }
   renderAlbum();
   renderRewards();
-  renderTaskBanner();
 }
 /* 统一形象入口：有参数化精灵就用精灵，没有就退回 emoji。
  * 同一个词在图鉴、答题区、错词榜里必须是同一只，孩子才能靠形象记词。 */
@@ -1419,14 +1422,24 @@ function renderTaskBanner() {
   var el = document.getElementById("taskBanner");
   if (!el) return;
   var items = taskItems();
-  if (!items.length) {
+  /* 到期复习也走这条 banner：原来它只认家长任务，没布置任务时整条隐藏，
+     而「复习计划」在错词榜下面的折叠区里 —— 最该做的事在最不显眼的地方。
+     现在把到期词提到 banner 上，和任务共用同一个主按钮。 */
+  var due = typeof memDueCount === "function" ? memDueCount() : 0;
+  var inMem = !!(state.drillMode && state.drillKind === "memory");
+  if (!items.length && due <= 0 && !inMem) {
+    if (taskBannerTimer) {
+      clearTimeout(taskBannerTimer);
+      taskBannerTimer = null;
+    }
     el.hidden = true;
     return;
   }
-  // 完成态：满 5 分钟就把整条收起，第二天清单重置后会重新出现
+  // 完成态：满 5 分钟就把整条收起，第二天清单重置后会重新出现。
+  // 有到期词或正在复习时不能收 —— 否则复习做到一半按钮就没了，退不出去。
   var doneNow = taskDoneCount();
-  var finishedNow = doneNow >= items.length;
-  if (finishedNow && !state.taskMode) {
+  var finishedNow = items.length > 0 && doneNow >= items.length;
+  if (finishedNow && !state.taskMode && !inMem && due <= 0) {
     if (!state.taskFinishedAt) {
       // 老存档：以前完成过但没记时间，从这次看到开始给 5 分钟
       state.taskFinishedAt = Date.now();
@@ -1456,15 +1469,31 @@ function renderTaskBanner() {
   for (var i = 0; i < items.length; i += 1) {
     if (items[i].kind === "sentence") sCount += 1;else wCount += 1;
   }
-  var finished = done >= total;
+  var finished = total > 0 && done >= total;
   var pct = total ? Math.round(done * 100 / total) : 0;
+  var pending = Math.max(0, total - done);
+  /* 一轮复习最多练几个（memReviewMax 会按 dailyGoal 浮动），
+     按钮上写这一轮的数，不写积压总数 —— 否则写着「复习 30 个」，实际只出 20 道，等于骗人 */
+  var reviewN = due;
+  if (reviewN > 0 && typeof memReviewMax === "function") reviewN = Math.min(reviewN, memReviewMax());
   var titleEl = document.getElementById("taskBannerTitle");
   var subEl = document.getElementById("taskBannerSub");
   var barEl = document.getElementById("taskBarFill");
+  var barWrap = barEl ? barEl.parentNode : null;
+  if (barWrap) barWrap.hidden = total === 0;
   var goBtn = document.getElementById("taskGoBtn");
-  if (state.taskMode) {
+  if (inMem) {
+    titleEl.textContent = "📅 到期复习进行中";
+    subEl.textContent = "还剩 " + state.drillQueue.length + " 个 · 练完就回今天的正题";
+  } else if (state.taskMode) {
     titleEl.textContent = "📋 今日任务进行中";
     subEl.textContent = "已完成 " + done + " / " + total + " 题 · 坚持一下就到啦";
+  } else if (due > 0) {
+    /* 优先级：到期复习 > 家长任务。复习只有 2-3 分钟，而且拖一天就要多背一遍；
+       任务做完还有 banner 上的「已完成」可以看，顺序反过来则复习永远排在最后。 */
+    titleEl.textContent = total > 0 ? "📅 先复习，再做任务" : "📅 复习时间";
+    subEl.textContent = "有 " + reviewN + " 个词到期了（约 2-3 分钟）" +
+      (pending > 0 ? "，练完还剩 " + pending + " 道今日任务" : "，温一遍才记得牢");
   } else if (finished) {
     titleEl.textContent = "🎉 今日任务已完成";
     subEl.textContent = "共 " + total + " 题（" + wCount + " 词 · " + sCount + " 句）· 明天再来";
@@ -1473,9 +1502,22 @@ function renderTaskBanner() {
     subEl.textContent = "共 " + total + " 题（" + wCount + " 词 · " + sCount + " 句），做完自动发成绩";
   }
   if (barEl) barEl.style.width = pct + "%";
-  el.classList.toggle("on", !!state.taskMode);
-  el.classList.toggle("finished", finished);
-  if (state.taskMode) goBtn.textContent = "⏸ 先退出";else if (finished) goBtn.textContent = "✨ 已做完";else if (done > 0) goBtn.textContent = "▶️ 继续做 · 还剩 " + (total - done);else goBtn.textContent = "▶️ 完成当日任务";
+  el.classList.toggle("on", !!(state.taskMode || inMem));
+  el.classList.toggle("finished", finished && !inMem && due <= 0);
+  if (inMem) goBtn.textContent = "⏸ 退出复习";
+  else if (state.taskMode) goBtn.textContent = "⏸ 先退出";
+  else if (due > 0) goBtn.textContent = "📅 先复习 " + reviewN + " 个词";
+  else if (finished) goBtn.textContent = "✨ 已做完";
+  else if (done > 0) goBtn.textContent = "▶️ 继续做 · 还剩 " + pending;
+  else goBtn.textContent = "▶️ 完成当日任务";
+  /* 主按钮被复习占用时，任务必须还有一条路可走：孩子可能今天就想先做家长布置的，
+     或者复习练一半退出来 —— 不能让任务点不到。 */
+  var altBtn = document.getElementById("taskAltBtn");
+  if (altBtn) {
+    var showAlt = due > 0 && pending > 0 && !state.taskMode && !inMem;
+    altBtn.hidden = !showAlt;
+    if (showAlt) altBtn.textContent = "或先做今日任务（还剩 " + pending + "）";
+  }
 }
 
 function esc(s) {
@@ -2221,14 +2263,30 @@ document.getElementById("dailyContinue").addEventListener("click", function () {
   dailyDoneEl.hidden = true;
 });
 document.getElementById("taskGoBtn").addEventListener("click", function () {
+  /* 主按钮的语义完全由 renderTaskBanner 的优先级决定，这里必须按同一顺序判断，
+     否则「文字写复习、点了却起任务」这种错位最难查。 */
+  if (state.drillMode && state.drillKind === "memory") {
+    exitDrill();
+    return;
+  }
   if (state.taskMode) {
     exitTask();
+    return;
+  }
+  var dueNow = typeof memDueCount === "function" ? memDueCount() : 0;
+  if (dueNow > 0 && typeof startMemReview === "function") {
+    startMemReview();
     return;
   }
   if (taskAllFinished()) {
     toast("今天的任务已经做完啦，明天再来 ✨", "good");
     return;
   }
+  startTask();
+});
+var taskAltBtn = document.getElementById("taskAltBtn");
+if (taskAltBtn) taskAltBtn.addEventListener("click", function () {
+  // startTask 自己会收掉 drillMode，这里不用重复处理
   startTask();
 });
 document.getElementById("dailyRest").addEventListener("click", function () {
