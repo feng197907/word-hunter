@@ -6,6 +6,8 @@
   "scripts": {
     "dev": "node scripts/serve.js",
     "accounts": "node scripts/accounts.js",
-    "build": "node scripts/build.js"
+    "build": "node scripts/build.js && node scripts/lint-design.js",
+    "lint:design": "node scripts/lint-design.js",
+    "lint:design:fix": "node scripts/lint-design.js --fix"
   }
 }
