@@ -1,3 +1,23 @@
+/* ---------- 视口高度兜底（iOS）----------
+ * 新浏览器有 100dvh，它自己会跟着地址栏收起/展开变，直接交给它。
+ * 老内核没有 dvh 只能退回 100vh —— 而 iOS 的 100vh 是「工具栏收起时」的大视口，
+ * 比看得见的高度多一条地址栏，底部四格就会被工具栏压住。这时用 innerHeight 顶上。
+ * 只在缺 dvh 时才设 --app-h：一设就变成固定像素，反而丢掉 dvh 的动态跟随。 */
+(function () {
+  var hasDvh = window.CSS && window.CSS.supports && window.CSS.supports("height", "100dvh");
+  if (hasDvh) return;
+  function fitViewport() {
+    var h = window.innerHeight;
+    if (h > 0) document.documentElement.style.setProperty("--app-h", h + "px");
+  }
+  fitViewport();
+  window.addEventListener("resize", fitViewport);
+  window.addEventListener("orientationchange", function () {
+    /* 转屏后 Safari 要等工具栏归位才给新高度，立刻读会拿到旧值 */
+    setTimeout(fitViewport, 300);
+  });
+})();
+
 /* 启动入口：加载存档并开第一局 */
 load();
 // 启动时恢复上次选择的教材（词库要用对应册的内置数据）

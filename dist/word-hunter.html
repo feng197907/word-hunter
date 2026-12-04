@@ -3482,10 +3482,18 @@
   }
 
   .gh-body {
+    /* body 全局有 min-height: 100vh，而 iOS 的 100vh 是「工具栏收起时」的大视口，
+       比真正看得见的高度多出一条地址栏：body 被撑高 → 整页多出一条竖向滚动条，
+       底部四格正好落进浏览器工具栏底下。家长页早写了 min-height: 0，这里漏了。 */
+    min-height: 0;
     height: 100vh;
     height: 100dvh;
+    /* --app-h 由 app.js 按 innerHeight 写入：innerHeight 永远等于当前可见高度，
+       工具栏收起/展开、转屏都会跟着变。不支持 dvh 的浏览器也能落到底。 */
+    height: var(--app-h, 100dvh);
     padding: 0;
     overflow: hidden;              /* 滚动交给 .tab-panels，body 不再滚 */
+    overscroll-behavior: none;     /* iOS 橡皮筋不带着整页上下弹 */
   }
   .gh-body .app {
     display: flex;
@@ -3755,8 +3763,10 @@
     flex-direction: column;
     height: 100vh;
     height: 100dvh;
+    height: var(--app-h, 100dvh);
     min-height: 0;
     overflow: hidden;              /* 滚动交给 .pp-main，底栏才能真的钉住 */
+    overscroll-behavior: none;
   }
   .pp-body .pp-top { position: static; flex: 0 0 auto; }
   .pp-body .pp-main {
@@ -22631,6 +22641,26 @@ document.addEventListener("keydown", function (e) {
        二是切完册孩子常常还要接着换单词，留在面板里才顺 */
     if (row.className && String(row.className).indexOf("more-row-static") >= 0) return;
     setTimeout(close, 180);
+  });
+})();
+
+/* ---------- 视口高度兜底（iOS）----------
+ * 新浏览器有 100dvh，它自己会跟着地址栏收起/展开变，直接交给它。
+ * 老内核没有 dvh 只能退回 100vh —— 而 iOS 的 100vh 是「工具栏收起时」的大视口，
+ * 比看得见的高度多一条地址栏，底部四格就会被工具栏压住。这时用 innerHeight 顶上。
+ * 只在缺 dvh 时才设 --app-h：一设就变成固定像素，反而丢掉 dvh 的动态跟随。 */
+(function () {
+  var hasDvh = window.CSS && window.CSS.supports && window.CSS.supports("height", "100dvh");
+  if (hasDvh) return;
+  function fitViewport() {
+    var h = window.innerHeight;
+    if (h > 0) document.documentElement.style.setProperty("--app-h", h + "px");
+  }
+  fitViewport();
+  window.addEventListener("resize", fitViewport);
+  window.addEventListener("orientationchange", function () {
+    /* 转屏后 Safari 要等工具栏归位才给新高度，立刻读会拿到旧值 */
+    setTimeout(fitViewport, 300);
   });
 })();
 

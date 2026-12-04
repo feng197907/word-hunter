@@ -3472,10 +3472,18 @@
   }
 
   .gh-body {
+    /* body 全局有 min-height: 100vh，而 iOS 的 100vh 是「工具栏收起时」的大视口，
+       比真正看得见的高度多出一条地址栏：body 被撑高 → 整页多出一条竖向滚动条，
+       底部四格正好落进浏览器工具栏底下。家长页早写了 min-height: 0，这里漏了。 */
+    min-height: 0;
     height: 100vh;
     height: 100dvh;
+    /* --app-h 由 app.js 按 innerHeight 写入：innerHeight 永远等于当前可见高度，
+       工具栏收起/展开、转屏都会跟着变。不支持 dvh 的浏览器也能落到底。 */
+    height: var(--app-h, 100dvh);
     padding: 0;
     overflow: hidden;              /* 滚动交给 .tab-panels，body 不再滚 */
+    overscroll-behavior: none;     /* iOS 橡皮筋不带着整页上下弹 */
   }
   .gh-body .app {
     display: flex;
@@ -3745,8 +3753,10 @@
     flex-direction: column;
     height: 100vh;
     height: 100dvh;
+    height: var(--app-h, 100dvh);
     min-height: 0;
     overflow: hidden;              /* 滚动交给 .pp-main，底栏才能真的钉住 */
+    overscroll-behavior: none;
   }
   .pp-body .pp-top { position: static; flex: 0 0 auto; }
   .pp-body .pp-main {
