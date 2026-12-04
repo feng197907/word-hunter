@@ -9775,6 +9775,11 @@ var DEFAULT_SCORE = {
 };
 var SCORE = Object.assign({}, DEFAULT_SCORE);
 
+/* 练习模式的每日发星上限。放在 store.js 是为了孩子页和家长页共用一份：
+ * 家长页要显示「已发 / 上限」，写死 60 迟早会和 game.js 里的值对不上。
+ * 60 与战斗的 dailyStarCap 对齐：两种模式一天合计约 120 星。 */
+var PRACTICE_DAILY_CAP = 60;
+
 // 微信推送：无后端，走推送服务的 GET 接口（Server酱 / PushPlus），家长填密钥即可
 var PUSH_KEY = "wordHunter_push_v1";
 var PUSH_CHANNELS = {
@@ -10323,9 +10328,19 @@ function itemByKey(key) {
 var MEM_BOXES = [1, 2, 4, 7, 14];
 var MEM_BOX_MAX = MEM_BOXES.length - 1;
 
-/* 一轮复习最多几个词。10 个约 2-3 分钟，和「今日目标 12 词」同量级；
- * 到期词堆到 40 个也只练 10 个，剩下的明天接着排 —— 不给孩子一座爬不完的山。 */
-var MEM_REVIEW_MAX = 10;
+/* 一轮复习最多几个词。
+ * 原固定 10，低于默认每日目标 12：每天学 12 个新词、只复习 10 个，净积压 2 个/天，
+ * 十天就是 20 个 —— 越积越不想点，复习计划会比孩子的耐心先崩。
+ * 现在跟随家长设的每日目标（dailyGoal），下限 10（不低于原体验）、上限 20（不给孩子爬不完的山）。 */
+var MEM_REVIEW_MIN = 10;
+var MEM_REVIEW_CAP = 20;
+function memReviewMax() {
+  var goal = (typeof SCORE === "object" && SCORE && SCORE.dailyGoal) ? SCORE.dailyGoal : 12;
+  var n = Math.round(goal);
+  if (n < MEM_REVIEW_MIN) n = MEM_REVIEW_MIN;
+  if (n > MEM_REVIEW_CAP) n = MEM_REVIEW_CAP;
+  return n;
+}
 
 /* 排期显示天数：今天 + 未来 6 天 */
 var MEM_SCHED_DAYS = 7;
@@ -10563,7 +10578,7 @@ function memMasteredCount() {
  * 复用错词特训的队列机制（state.drillMode + drillQueue），只用 drillKind 区分来源，
  * 这样出题、跳过、结算那一整套逻辑不用抄第二份。 */
 function startMemReview() {
-  var list = memDueList(MEM_REVIEW_MAX);
+  var list = memDueList(memReviewMax());
   if (!list.length) {
     toast("今天没有该复习的词，都记牢啦 ✨", "good");
     return;
@@ -10610,9 +10625,16 @@ function renderMemory() {
   var sched = memSchedule(MEM_SCHED_DAYS);
   var sub = document.getElementById("memCount");
   if (sub) {
-    sub.textContent = due.length
-      ? (due[0].overdue > 0 ? "有 " + due.length + " 个词到期了" : "今天有 " + due.length + " 个词要复习")
-      : "没有到期的词";
+    var cap = memReviewMax();
+    if (!due.length) {
+      sub.textContent = "没有到期的词";
+    } else if (due.length > cap) {
+      /* 到期量超过一轮能吃下的量：把「总共欠多少 / 今天先练多少」都说清楚，
+       * 孩子看到的是「今天有事做且有终点」，不是「永远还不完的债」。 */
+      sub.textContent = "有 " + due.length + " 个词到期 · 今天先练 " + cap + " 个";
+    } else {
+      sub.textContent = due[0].overdue > 0 ? "有 " + due.length + " 个词到期了" : "今天有 " + due.length + " 个词要复习";
+    }
   }
   box.innerHTML = "";
 
@@ -10648,7 +10670,7 @@ function renderMemory() {
   box.appendChild(schedBox);
 
   /* 到期词列表 */
-  var list = due.slice(0, MEM_REVIEW_MAX);
+  var list = due.slice(0, memReviewMax());
   if (!list.length) {
     var empty = document.createElement("div");
     empty.className = "wrong-empty";
@@ -12483,6 +12505,11 @@ var state = {
   dailyStars: 0,
   dailyNew: 0,
   dailyBest: 0,
+  // 练习模式的今日发星额度：战斗有 60 星/天上限，练习原来没有，6 星/题可以无限刷，
+  // 结果是「刷练习」比「打关卡」快 6 倍，关卡和换装的价格体系都被绕过。
+  // 单独一个字段，不和战斗额度共用：两者顺序不同，共用会让谁先玩谁占满。
+  practiceStars: 0,
+  practiceDate: "",
   dailyPushed: "",
   locked: false,
   redeems: [],
@@ -12505,6 +12532,9 @@ var state = {
   // 阅读闯关：readDone 记已读完的篇目，readRedo 记答错过、下次该重读的篇目
   readDone: {},
   readRedo: {},
+  /* 这篇的星星已经发过了。和 readDone 分开：readDone 记「读完」，readPaid 记「给过星」。
+     只用 readDone 判重读会被「答一题就退出」绕过 —— 星星已发，但篇目还没算读完。 */
+  readPaid: {},
   savedAt: 0,
   // 战斗：解锁到第几关 / 今日已发星额度 / 额度所属日期 / 今日各关打过几次（防重开刷分）
   battleUnlocked: 1,
@@ -12568,6 +12598,8 @@ function load() {
     state.dailyStars = data.dailyStars || 0;
     state.dailyNew = data.dailyNew || 0;
     state.dailyBest = data.dailyBest || 0;
+    state.practiceStars = data.practiceStars > 0 ? data.practiceStars : 0;
+    state.practiceDate = data.practiceDate || "";
     state.dailyPushed = data.dailyPushed || "";
     state.taskDone = Array.isArray(data.taskDone) ? data.taskDone : [];
     state.taskQueue = Array.isArray(data.taskQueue) ? data.taskQueue : [];
@@ -12578,6 +12610,7 @@ function load() {
     state.taskSkipUsed = Array.isArray(data.taskSkipUsed) ? data.taskSkipUsed : [];
     state.readDone = data.readDone && _typeof(data.readDone) === "object" ? data.readDone : {};
     state.readRedo = data.readRedo && _typeof(data.readRedo) === "object" ? data.readRedo : {};
+    state.readPaid = data.readPaid && _typeof(data.readPaid) === "object" ? data.readPaid : {};
     state.taskMode = false; // 刷新后回到自由练习，孩子点任务按钮再继续
     state.mode = data.mode || "word";
     state.skipWarmup = !!data.skipWarmup || state.mode !== "word";
@@ -12616,6 +12649,8 @@ function save() {
       dailyStars: state.dailyStars,
       dailyNew: state.dailyNew,
       dailyBest: state.dailyBest,
+      practiceStars: state.practiceStars,
+      practiceDate: state.practiceDate,
       dailyPushed: state.dailyPushed,
       taskDone: state.taskDone,
       taskQueue: state.taskQueue,
@@ -12626,6 +12661,7 @@ function save() {
       taskSkipUsed: state.taskSkipUsed,
       readDone: state.readDone,
       readRedo: state.readRedo,
+      readPaid: state.readPaid,
       battleUnlocked: state.battleUnlocked,
       battleDailyStars: state.battleDailyStars,
       battleDailyDate: state.battleDailyDate,
@@ -12677,6 +12713,8 @@ function syncDaily() {  var t = todayKey();
     state.battleMsDate = t;
     state.battleSessionStart = 0;
     state.battleSessionStages = 0;
+    state.practiceStars = 0;
+    state.practiceDate = t;
     // 任务清单本身保留（家长不用每天重设），但今天的完成记录清零，明天重新做一遍
     state.taskDone = [];
     state.taskQueue = [];
@@ -12693,6 +12731,11 @@ function syncDaily() {  var t = todayKey();
     state.battleMsDate = t;
     state.battleSessionStart = 0;
     state.battleSessionStages = 0;
+  }
+  /* 练习额度同理：dailyDate 被别的路径提前改成今天时上面整块不进来，这里兜一次 */
+  if (state.practiceDate !== t) {
+    state.practiceStars = 0;
+    state.practiceDate = t;
   }
 }
 // 推进今日目标的统一入口：拼写和阅读都从这里计数，
@@ -12975,18 +13018,39 @@ function repeatCount(en) {
   return state.caught[en] ? state.caught[en].times : 0;
 }
 
-// 按「熟练度低 + 隔一段时间没见到」加权抽一个索引
+/* 记忆盒 → 出题权重。box 0（还没独立回忆过）最该练，box 4（14 天保温档）最不该占题位。
+ * 这套权重取代原来按 times 分档：times 只增不减，一个答对 5 次但每次靠提示的词会被永久排到最后，
+ * 而它的 box 可能还是 0 —— 那才是真正没记住的词。box 是「记没记住」的度量，times 只是「碰过几次」。 */
+var MEM_WEIGHT_BY_BOX = [12, 8, 5, 3, 2];
+
+/* 读一个词的记忆盒。没有 box 字段（老存档还没被 memEnsure 迁移过）就按 times 推算，
+ * 公式必须和 memEnsure 一致，否则迁移前后同一个词的权重会跳一下。 */
+function wordBoxOf(rec) {
+  if (!rec) return 0;
+  if (typeof rec.box === "number") {
+    var b = Math.round(rec.box);
+    if (b < 0) return 0;
+    return b > MEM_WEIGHT_BY_BOX.length - 1 ? MEM_WEIGHT_BY_BOX.length - 1 : b;
+  }
+  var t = rec.times || 0;
+  return t <= 0 ? 0 : t === 1 ? 1 : t === 2 ? 2 : 3;
+}
+
+// 按「记忆盒低 + 隔一段时间没见到 + 还欠着错」加权抽一个索引
 function weightedIndex(pool) {
+  var today = typeof memToday === "function" ? memToday() : "";
   var weighted = pool.map(function (w, i) {
     var key = (w.en || "").toLowerCase();
     var rec = state.caught[key];
-    var times = rec ? rec.times : 0;
     var misses = rec ? (rec.misses || 0) : 0;
     var lastSeen = rec ? rec.lastRound : -20;
     var gap = state.round - lastSeen;
-    var weight = times === 0 ? 12 : times === 1 ? 8 : times === 2 ? 5 : 2;
+    var weight = MEM_WEIGHT_BY_BOX[wordBoxOf(rec)];
     weight += Math.min(gap, 12) * 0.8;
     weight += misses * 3; // 错词更快回来
+    /* 到期词必须自己回到题面上。不接这一条，复习计划就只是「孩子主动点才生效」的清单，
+     * 记忆曲线永远不自转 —— 这是它和错词特训最大的区别：错词靠欠账，复习靠日期。 */
+    if (rec && typeof memIsDue === "function" && memIsDue(rec, today)) weight += 8;
     return {
       i: i,
       weight: weight
@@ -13447,7 +13511,10 @@ function newRound() {
   // 一上来就默写陌生词，等于让孩子用拼写去猜一个从没见过的词，挫败感最高
   var recNow = state.caught[currentTask().key];
   // 听写模式不插认读：把单词亮出来就把听力题毁了，那个模式本来就是"只听不看"
-  var firstMeet = !state.taskMode && state.mode !== "listen" && state.round > 3 && state.kind === "word" && (!recNow || !recNow.times);
+  // 自由练习前 3 题是热身（skipWarmup 例外），但今日任务没有热身期：
+  // 家长布置的生词如果跳过认读，就直接变成"默写没见过的词"，恰恰是最该铺垫的场景。
+  var firstMeet = state.mode !== "listen" && state.kind === "word" && (!recNow || !recNow.times) &&
+    (state.taskMode || state.round > 3);
   state.stage = firstMeet ? "recognize" : "spell";
   state.recogOpts = firstMeet ? makeRecogOptions(currentTask()) : [];
   state.recogTries = 0;
@@ -13950,6 +14017,16 @@ function undoLast() {
 }
 // 同一题错满 3 次直接给答案：既不让"答错就有答案"变成习惯，也不让孩子卡死
 var ANSWER_AFTER_WRONG = 3;
+
+/* ---------- 练习模式的星星地板与天花板 ----------
+ * 背景：战斗有 60 星/天上限、熟词半价、重开衰减三重限制，练习模式一个都没有。
+ * 单题 6 星（base 2 × 连击 3 倍）可以无限刷，约 2 小时就能把 1980 星的换装目录买空，
+ * 而皮肤定价的假设是「一天约 50 星、精品 480 ≈ 8 天」。两个入口必须用同一把尺。
+ *
+ * 上限 60 与战斗对齐：两种模式一天合计约 120 星，最便宜的 120 星皮肤 = 1 天、480 = 4 天。
+ * 常量 PRACTICE_DAILY_CAP 定义在 store.js（家长页也要显示同一个上限）。
+ * 熟词半价沿用战斗的 masteredAt=3 口径（也就是「，已掌握！」那句提示的阈值）。 */
+var PRACTICE_MASTERED_AT = 3;
 function revealSpelling(task) {
   var ans = answerLetters(task.en);
   // 已经放对的字母保留，剩下的一次补齐，让孩子看到完整的词
@@ -13985,6 +14062,9 @@ function check() {
       lastRound: -20
     };
     var isNew = rec.times === 0;
+    /* 熟词判定要在 times 自增之前取，和 battleMarkCorrect() 的口径一致：
+       第 3 次答对这句给「已掌握」，这一次仍按全价，从下一次起半价。 */
+    var masteredNow = rec.times >= PRACTICE_MASTERED_AT;
     state.caught[task.key] = rec;
     /* 记忆曲线记账必须在 times 自增之前：memNote 内部会触发 memEnsure 的懒迁移，
        而迁移是「按 times 推算初始 box」的。先自增再记账，等于告诉迁移「这词已经练过 1 次」，
@@ -14020,6 +14100,16 @@ function check() {
     var mult = SCORE.comboBonus ? state.combo >= 8 ? 3 : state.combo >= 5 ? 2 : state.combo >= 3 ? 1.5 : 1 : 1;
     var gain = Math.max(0, Math.round(SCORE.base * mult) + (isNew ? SCORE.newBonus : 0) - hints * SCORE.hintPenalty);
     if (answerShown) gain = 0;
+    /* 熟词半价：times 只增不减，一个词练到第 4 次还按全价发星，等于鼓励刷最熟的那几个词 */
+    if (masteredNow && gain > 0) gain = Math.round(gain / 2);
+    /* 今日练习额度：练满 60 星后照样算练习、算目标、算记忆曲线，只是不再发星 */
+    var practiceRoom = Math.max(0, PRACTICE_DAILY_CAP - (state.practiceStars || 0));
+    var capHit = false;
+    if (gain > practiceRoom) {
+      gain = practiceRoom;
+      capHit = true;
+    }
+    state.practiceStars = (state.practiceStars || 0) + gain;
     state.stars += gain;
     state.totalEarned += gain;
     state.badPos = -1;
@@ -14087,7 +14177,9 @@ function check() {
     if (answerShown) {
       toast("这题看了答案，先不记星也不算数——下次自己拼出来 ⭐", "oops");
     } else {
-      toast("🎉 答对 " + task.en + tag + " +" + gain + "⭐", "good");
+      toast(capHit && gain === 0
+        ? "🎉 答对了！今天的练习星星拿满了，明天再来——接着练照样算数、照常升记忆等级 ✨"
+        : "🎉 答对 " + task.en + tag + " +" + gain + "⭐", "good");
     }
     if (goalReached) setTimeout(showDailyDone, 700);
     if (drillFinished) setTimeout(finishDrill, 1150);else setTimeout(newRound, 1150);
@@ -14714,7 +14806,10 @@ var BATTLE = {
   invert: false,
   optionCount: 3,
   qType: "choice",
-  spellHinted: false
+  spellHinted: false,
+  /* 本题是否用过提示。spellHinted 只表示「扣星的那种提示」，用券时它是 false，
+     所以记忆记账必须另有一个字段，否则 30 星就能买到一次升盒。 */
+  hintUsed: false
 };
 
 /* hitCost = 答对几次造成 1 点伤害；spell = 拼写题出现规则；deco = 场景装饰。 */
@@ -15163,6 +15258,8 @@ function battleStart() {
   BATTLE.qIndex = 0;
   BATTLE.qType = "choice";
   BATTLE.spellHinted = false;
+  /* 这一题有没有用过提示（不论免费券还是扣星）：券免掉扣星和断连击，但不该免掉「这题不是独立回忆」 */
+  BATTLE.hintUsed = false;
   battleShowLayer();
   battleSetScene(conf);
   battleRenderArt(typeof BATTLE_ART !== "undefined" ? BATTLE_ART.enemyKey(BATTLE.stage) : "slime");
@@ -15221,6 +15318,8 @@ function battleSetupRevenge() {
   BATTLE.optionCount = 3;
   BATTLE.qType = "choice";
   BATTLE.spellHinted = false;
+  /* 这一题有没有用过提示（不论免费券还是扣星）：券免掉扣星和断连击，但不该免掉「这题不是独立回忆」 */
+  BATTLE.hintUsed = false;
   battleSetScene({ theme: "revenge", deco: ["⚡", "👾", "⭐"] });
   battleRenderArt("revenge");
   BATTLE.enemyMax = BATTLE.revenge.length;
@@ -15253,6 +15352,8 @@ function battleNextQuestion() {
     ? battleQuestionType(BATTLE.qIndex, BATTLE.queue.length, BATTLE.stageConf)
     : "choice";
   BATTLE.spellHinted = false;
+  /* 这一题有没有用过提示（不论免费券还是扣星）：券免掉扣星和断连击，但不该免掉「这题不是独立回忆」 */
+  BATTLE.hintUsed = false;
   BATTLE.options = battleMakeOptions(BATTLE.current);
   BATTLE.locked = false;
   battleRenderQuestion();
@@ -15396,13 +15497,12 @@ function battleMarkCorrect() {
   state.caught[key] = rec;
   /* 记忆曲线记账必须在 times 自增之前（原因见 game.js check() 里的同名注释）：
      memNote 会触发按 times 推算 box 的懒迁移，先自增就等于把新词当成练过 1 次的词。
-     判定口径跟上面的星星一致，用 spellHinted：
-     - 选择/反选题：spellHinted 恒为 false，选项题本身就是这道题的检索任务，算独立回忆
-     - 拼写题用了提示（只给首字母+词长）：spellHinted=true，维持等级不升
-     - 用提示券抵掉的情况：spellHinted 保持 false，按「已付费的帮助」算独立回忆 ——
-       这是券的既有语义（不扣星、不断连击），记忆等级跟着同一口径，否则券就贬值了。
-     不碰 masteredAt 判定、不碰 battleStarGain —— 收益规则一个字没动。 */
-  if (typeof memNote === "function") memNote(key, true, !BATTLE.spellHinted);
+     判定口径跟上面的星星一致，但多认一个 hintUsed：
+     - 选择/反选题：没提示，选项题本身就是这道题的检索任务，算独立回忆
+     - 拼写题用了提示（扣星或券）：hintUsed = true，维持等级不升
+   —— 2026-12-04 改：原来看 spellHinted，用券时它是 false，等于「花 30 星买一次升盒」，
+      把记忆等级变成了可购买的东西。券的语义是免罚，不是免学。 */
+  if (typeof memNote === "function") memNote(key, true, !BATTLE.spellHinted && !BATTLE.hintUsed);
   rec.times += 1;
   rec.lastRound = state.round;
   rec.misses = Math.max(0, (rec.misses || 0) - 1);
@@ -15737,10 +15837,13 @@ function battleSpellHint() {
     if (typeof save === "function") save();
   }
   BATTLE.spellHinted = !free;
+  /* 券只免「扣星 + 断连击」，不免「这题算不算独立回忆」：
+   * 否则 30 星就能买一次记忆升级，复习间隔被买高，曲线量到的不再是「记住了没有」。 */
+  BATTLE.hintUsed = true;
   battleEl("battleSpellHint").textContent = "提示：首字母 " + en.charAt(0) + "，共 " + en.length + " 个字母 · " +
     (free
-      ? "用掉 1 张提示券（还剩 " + state.items.hint + " 张），本题不扣星"
-      : "本题 -" + SCORE.hintPenalty + "⭐，连击不加倍");
+      ? "用掉 1 张提示券（还剩 " + state.items.hint + " 张），本题不扣星、不断连击，但不计入记忆等级"
+      : "本题 -" + SCORE.hintPenalty + "⭐，连击不加倍，不计入记忆等级");
   battleEl("battleSpellHintBtn").disabled = true;
   sfx("ok");
 }
@@ -21031,7 +21134,15 @@ function answerReading(pick) {
     // 第一次就选对：要读完短文才能答，比拼一个词重，所以单价给到 base + 2（默认 4 星）；
     // 用到"再想想"才选对只给 1 星
     var retry = rd.tries > 0;
-    var gain = retry ? 1 : base + 2 + (SCORE.comboBonus && state.combo >= 3 ? 1 : 0);
+    /* 只有首读发星。79 篇 393 题一次性就能产 2400+ 星，比换装全目录的 1980 还多 ——
+       货币被阅读模块一次性买空，换装的价格梯度直接失效。
+       重读保留对错反馈和「读完/全对」的进度，但不再产出星星。
+       判重用 readPaid（给过星）而不是 readDone（读完），否则「答一题就退出」可以反复领星。 */
+    if (!state.readPaid) state.readPaid = {};
+    /* readDone 也当作已付费：老存档没有 readPaid，不能让他把 79 篇按「首读」再领一遍 */
+    var reRead = !!(state.readPaid[p.id] || (state.readDone && state.readDone[p.id]));
+    var gain = reRead ? 0 : (retry ? 1 : base + 2 + (SCORE.comboBonus && state.combo >= 3 ? 1 : 0));
+    if (!reRead) state.readPaid[p.id] = true;
     state.stars += gain;
     state.totalEarned += gain;
     // 阅读接进今日目标：答对一题算一题当量，通关再补 2 当量（见 finishPassage）
@@ -21040,7 +21151,9 @@ function answerReading(pick) {
       state.dailyRead += 1;
       if (SCORE.dailyReading !== false) goalHit = bumpDaily(1);
     }
-    if (retry) {
+    if (reRead) {
+      fb.textContent = "✅ 答对了！重读不再发星 —— 星星留给新篇目，这篇的目标是把题全答对。";
+    } else if (retry) {
       fb.textContent = "✅ 第二次选对了！＋" + gain + " ⭐　一次答对能拿 " + (base + 2) + " ⭐，下次先圈出题干里的关键词。";
     } else {
       fb.textContent = "✅ 答对了！+" + gain + " ⭐" + (state.combo >= 3 ? "　连击 " + state.combo : "");
@@ -21094,9 +21207,9 @@ function finishPassage() {
   if (!state.readRedo) state.readRedo = {};
   var firstTime = !state.readDone[p.id];
   if (firstTime) state.readDone[p.id] = true;
-  // 通关奖励按正确率给：全对明显更多，孩子才有动力回头重读，而不是点完就走
-  var bonus = rd.correct === total ? 10 : rd.correct >= total - 1 ? 6 : 3;
-  if (firstTime) bonus += 2; // 首读额外鼓励，推动把新篇目铺开
+  /* 通关奖励只在首读给，按正确率分档（全对 12 / 差一题 8 / 其他 5，等于原 10/6/3 的 +2 首读鼓励）。
+     重读给 0：否则「重读刷全对」就是第二个无限刷星入口。 */
+  var bonus = firstTime ? (rd.correct === total ? 12 : rd.correct >= total - 1 ? 8 : 5) : 0;
   rd.bonus = bonus;
   state.stars += bonus;
   state.totalEarned += bonus;
@@ -21133,7 +21246,9 @@ function renderReadingResult() {
   box.appendChild(sub);
   var reward = document.createElement("div");
   reward.className = "rd-done-sub";
-  reward.textContent = "通关奖励 +" + (rd.bonus || 0) + " ⭐" + (rd.correct === total ? "（全对最高档）" : "　全对能拿 +12 ⭐");
+  reward.textContent = rd.bonus > 0
+    ? "通关奖励 +" + rd.bonus + " ⭐" + (rd.correct === total ? "（全对最高档）" : "　全对能拿 +12 ⭐")
+    : "这篇是重读，不再发星 —— 星星留给还没读过的篇目";
   box.appendChild(reward);
   var actions = document.createElement("div");
   actions.className = "rd-done-actions";

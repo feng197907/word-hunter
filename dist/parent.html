@@ -3708,7 +3708,8 @@
           <div class="reset-stat" title="当前连续天数 / 最长记录"><span>连续天数</span><b id="rstStatStreak">0 / 0</b></div>
           <div class="reset-stat"><span>已读篇数</span><b id="rstStatRead">0</b></div>
           <div class="reset-stat"><span>兑换记录</span><b id="rstStatRedeem">0</b></div>
-          <div class="reset-stat" title="已解锁关卡 / 今日已发战斗星"><span>战斗进度</span><b id="rstStatBattle">第 1 关 / 0⭐</b></div>
+          <div class="reset-stat" title="已解锁关卡 / 今日已发战斗星（上限 60）"><span>战斗进度</span><b id="rstStatBattle">第 1 关 / 0⭐</b></div>
+          <div class="reset-stat" title="今天练习模式已发的星星 / 上限 60。练满后仍算练习与记忆等级，只是不再发星"><span>练习额度</span><b id="rstStatPractice">0 / 60</b></div>
           <div class="reset-stat" title="已买皮肤套数 / 累计花在皮肤上的星；剩余提示券数量见鼠标悬停说明"><span>皮肤道具</span><b id="rstStatSkin">0 套 / 0⭐</b></div>
         </div>
         <label class="check-row"><input id="rstChkStars" type="checkbox"> 积分：当前积分 + 累计获得一起清零</label>
@@ -9604,6 +9605,11 @@ var DEFAULT_SCORE = {
 };
 var SCORE = Object.assign({}, DEFAULT_SCORE);
 
+/* 练习模式的每日发星上限。放在 store.js 是为了孩子页和家长页共用一份：
+ * 家长页要显示「已发 / 上限」，写死 60 迟早会和 game.js 里的值对不上。
+ * 60 与战斗的 dailyStarCap 对齐：两种模式一天合计约 120 星。 */
+var PRACTICE_DAILY_CAP = 60;
+
 // 微信推送：无后端，走推送服务的 GET 接口（Server酱 / PushPlus），家长填密钥即可
 var PUSH_KEY = "wordHunter_push_v1";
 var PUSH_CHANNELS = {
@@ -10152,9 +10158,19 @@ function itemByKey(key) {
 var MEM_BOXES = [1, 2, 4, 7, 14];
 var MEM_BOX_MAX = MEM_BOXES.length - 1;
 
-/* 一轮复习最多几个词。10 个约 2-3 分钟，和「今日目标 12 词」同量级；
- * 到期词堆到 40 个也只练 10 个，剩下的明天接着排 —— 不给孩子一座爬不完的山。 */
-var MEM_REVIEW_MAX = 10;
+/* 一轮复习最多几个词。
+ * 原固定 10，低于默认每日目标 12：每天学 12 个新词、只复习 10 个，净积压 2 个/天，
+ * 十天就是 20 个 —— 越积越不想点，复习计划会比孩子的耐心先崩。
+ * 现在跟随家长设的每日目标（dailyGoal），下限 10（不低于原体验）、上限 20（不给孩子爬不完的山）。 */
+var MEM_REVIEW_MIN = 10;
+var MEM_REVIEW_CAP = 20;
+function memReviewMax() {
+  var goal = (typeof SCORE === "object" && SCORE && SCORE.dailyGoal) ? SCORE.dailyGoal : 12;
+  var n = Math.round(goal);
+  if (n < MEM_REVIEW_MIN) n = MEM_REVIEW_MIN;
+  if (n > MEM_REVIEW_CAP) n = MEM_REVIEW_CAP;
+  return n;
+}
 
 /* 排期显示天数：今天 + 未来 6 天 */
 var MEM_SCHED_DAYS = 7;
@@ -10392,7 +10408,7 @@ function memMasteredCount() {
  * 复用错词特训的队列机制（state.drillMode + drillQueue），只用 drillKind 区分来源，
  * 这样出题、跳过、结算那一整套逻辑不用抄第二份。 */
 function startMemReview() {
-  var list = memDueList(MEM_REVIEW_MAX);
+  var list = memDueList(memReviewMax());
   if (!list.length) {
     toast("今天没有该复习的词，都记牢啦 ✨", "good");
     return;
@@ -10439,9 +10455,16 @@ function renderMemory() {
   var sched = memSchedule(MEM_SCHED_DAYS);
   var sub = document.getElementById("memCount");
   if (sub) {
-    sub.textContent = due.length
-      ? (due[0].overdue > 0 ? "有 " + due.length + " 个词到期了" : "今天有 " + due.length + " 个词要复习")
-      : "没有到期的词";
+    var cap = memReviewMax();
+    if (!due.length) {
+      sub.textContent = "没有到期的词";
+    } else if (due.length > cap) {
+      /* 到期量超过一轮能吃下的量：把「总共欠多少 / 今天先练多少」都说清楚，
+       * 孩子看到的是「今天有事做且有终点」，不是「永远还不完的债」。 */
+      sub.textContent = "有 " + due.length + " 个词到期 · 今天先练 " + cap + " 个";
+    } else {
+      sub.textContent = due[0].overdue > 0 ? "有 " + due.length + " 个词到期了" : "今天有 " + due.length + " 个词要复习";
+    }
   }
   box.innerHTML = "";
 
@@ -10477,7 +10500,7 @@ function renderMemory() {
   box.appendChild(schedBox);
 
   /* 到期词列表 */
-  var list = due.slice(0, MEM_REVIEW_MAX);
+  var list = due.slice(0, memReviewMax());
   if (!list.length) {
     var empty = document.createElement("div");
     empty.className = "wrong-empty";
@@ -12104,6 +12127,10 @@ var state = {
   dailyNew: 0,
   dailyBest: 0,
   dailyPushed: "",
+  /* 练习模式的今日发星额度。家长页不玩练习，但 save() 是整份覆盖写的：
+     漏掉这两个字段，家长进来改个设置就会把孩子的练习额度清零 —— 白送一天的刷星机会。 */
+  practiceStars: 0,
+  practiceDate: "",
   locked: false,
   redeems: [],
   totalEarned: 0,
@@ -12121,6 +12148,9 @@ var state = {
   taskSkipUsed: [],
   readDone: {},
   readRedo: {},
+  /* 这篇的星星已经发过了。和 readDone 分开：readDone 记「读完」，readPaid 记「给过星」。
+     只用 readDone 判重读会被「答一题就退出」绕过 —— 星星已发，但篇目还没算读完。 */
+  readPaid: {},
   battleUnlocked: 1,
   battleDailyStars: 0,
   battleDailyDate: "",
@@ -12164,6 +12194,8 @@ function loadState() {
     state.dailyNew = data.dailyNew || 0;
     state.dailyBest = data.dailyBest || 0;
     state.dailyPushed = data.dailyPushed || "";
+    state.practiceStars = data.practiceStars > 0 ? data.practiceStars : 0;
+    state.practiceDate = data.practiceDate || "";
     state.taskDone = Array.isArray(data.taskDone) ? data.taskDone : [];
     state.taskQueue = Array.isArray(data.taskQueue) ? data.taskQueue : [];
     state.taskTotalCount = data.taskTotalCount || 0;
@@ -12173,6 +12205,7 @@ function loadState() {
     state.taskSkipUsed = Array.isArray(data.taskSkipUsed) ? data.taskSkipUsed : [];
     state.readDone = data.readDone && typeof data.readDone === "object" ? data.readDone : {};
     state.readRedo = data.readRedo && typeof data.readRedo === "object" ? data.readRedo : {};
+    state.readPaid = data.readPaid && typeof data.readPaid === "object" ? data.readPaid : {};
     state.skins = data.skins && typeof data.skins === "object" ? data.skins : {};
     state.skinUse = data.skinUse || "fox";
     state.skinSpent = data.skinSpent || 0;
@@ -12219,6 +12252,8 @@ function save() {
       dailyNew: state.dailyNew,
       dailyBest: state.dailyBest,
       dailyPushed: state.dailyPushed,
+      practiceStars: state.practiceStars,
+      practiceDate: state.practiceDate,
       taskDone: state.taskDone,
       taskQueue: state.taskQueue,
       taskTotalCount: state.taskTotalCount,
@@ -12228,6 +12263,7 @@ function save() {
       taskSkipUsed: state.taskSkipUsed,
       readDone: state.readDone,
       readRedo: state.readRedo,
+      readPaid: state.readPaid,
       battleUnlocked: state.battleUnlocked,
       battleDailyStars: state.battleDailyStars,
       battleDailyDate: state.battleDailyDate,
@@ -12558,6 +12594,8 @@ function fillResetStats() {
   set("rstStatRead", readDoneCount() + " 篇");
   set("rstStatRedeem", String(state.redeems.length));
   set("rstStatBattle", "第 " + (state.battleUnlocked || 1) + " 关 / " + (state.battleDailyStars || 0) + "⭐");
+  set("rstStatPractice", (state.practiceStars || 0) + " / " +
+    (typeof PRACTICE_DAILY_CAP === "number" ? PRACTICE_DAILY_CAP : 60));
   // 皮肤：家长最想知道的是「孩子把多少星星花在了虚拟外观上」
   // 提示券数量放进 title，避免长文本在手机三列格里折成三行把整行撑高
   var skinCount = 0;

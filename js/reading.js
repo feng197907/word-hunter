@@ -3398,7 +3398,15 @@ function answerReading(pick) {
     // 第一次就选对：要读完短文才能答，比拼一个词重，所以单价给到 base + 2（默认 4 星）；
     // 用到"再想想"才选对只给 1 星
     var retry = rd.tries > 0;
-    var gain = retry ? 1 : base + 2 + (SCORE.comboBonus && state.combo >= 3 ? 1 : 0);
+    /* 只有首读发星。79 篇 393 题一次性就能产 2400+ 星，比换装全目录的 1980 还多 ——
+       货币被阅读模块一次性买空，换装的价格梯度直接失效。
+       重读保留对错反馈和「读完/全对」的进度，但不再产出星星。
+       判重用 readPaid（给过星）而不是 readDone（读完），否则「答一题就退出」可以反复领星。 */
+    if (!state.readPaid) state.readPaid = {};
+    /* readDone 也当作已付费：老存档没有 readPaid，不能让他把 79 篇按「首读」再领一遍 */
+    var reRead = !!(state.readPaid[p.id] || (state.readDone && state.readDone[p.id]));
+    var gain = reRead ? 0 : (retry ? 1 : base + 2 + (SCORE.comboBonus && state.combo >= 3 ? 1 : 0));
+    if (!reRead) state.readPaid[p.id] = true;
     state.stars += gain;
     state.totalEarned += gain;
     // 阅读接进今日目标：答对一题算一题当量，通关再补 2 当量（见 finishPassage）
@@ -3407,7 +3415,9 @@ function answerReading(pick) {
       state.dailyRead += 1;
       if (SCORE.dailyReading !== false) goalHit = bumpDaily(1);
     }
-    if (retry) {
+    if (reRead) {
+      fb.textContent = "✅ 答对了！重读不再发星 —— 星星留给新篇目，这篇的目标是把题全答对。";
+    } else if (retry) {
       fb.textContent = "✅ 第二次选对了！＋" + gain + " ⭐　一次答对能拿 " + (base + 2) + " ⭐，下次先圈出题干里的关键词。";
     } else {
       fb.textContent = "✅ 答对了！+" + gain + " ⭐" + (state.combo >= 3 ? "　连击 " + state.combo : "");
@@ -3461,9 +3471,9 @@ function finishPassage() {
   if (!state.readRedo) state.readRedo = {};
   var firstTime = !state.readDone[p.id];
   if (firstTime) state.readDone[p.id] = true;
-  // 通关奖励按正确率给：全对明显更多，孩子才有动力回头重读，而不是点完就走
-  var bonus = rd.correct === total ? 10 : rd.correct >= total - 1 ? 6 : 3;
-  if (firstTime) bonus += 2; // 首读额外鼓励，推动把新篇目铺开
+  /* 通关奖励只在首读给，按正确率分档（全对 12 / 差一题 8 / 其他 5，等于原 10/6/3 的 +2 首读鼓励）。
+     重读给 0：否则「重读刷全对」就是第二个无限刷星入口。 */
+  var bonus = firstTime ? (rd.correct === total ? 12 : rd.correct >= total - 1 ? 8 : 5) : 0;
   rd.bonus = bonus;
   state.stars += bonus;
   state.totalEarned += bonus;
@@ -3500,7 +3510,9 @@ function renderReadingResult() {
   box.appendChild(sub);
   var reward = document.createElement("div");
   reward.className = "rd-done-sub";
-  reward.textContent = "通关奖励 +" + (rd.bonus || 0) + " ⭐" + (rd.correct === total ? "（全对最高档）" : "　全对能拿 +12 ⭐");
+  reward.textContent = rd.bonus > 0
+    ? "通关奖励 +" + rd.bonus + " ⭐" + (rd.correct === total ? "（全对最高档）" : "　全对能拿 +12 ⭐")
+    : "这篇是重读，不再发星 —— 星星留给还没读过的篇目";
   box.appendChild(reward);
   var actions = document.createElement("div");
   actions.className = "rd-done-actions";

@@ -82,7 +82,10 @@ var BATTLE = {
   invert: false,
   optionCount: 3,
   qType: "choice",
-  spellHinted: false
+  spellHinted: false,
+  /* 本题是否用过提示。spellHinted 只表示「扣星的那种提示」，用券时它是 false，
+     所以记忆记账必须另有一个字段，否则 30 星就能买到一次升盒。 */
+  hintUsed: false
 };
 
 /* hitCost = 答对几次造成 1 点伤害；spell = 拼写题出现规则；deco = 场景装饰。 */
@@ -531,6 +534,8 @@ function battleStart() {
   BATTLE.qIndex = 0;
   BATTLE.qType = "choice";
   BATTLE.spellHinted = false;
+  /* 这一题有没有用过提示（不论免费券还是扣星）：券免掉扣星和断连击，但不该免掉「这题不是独立回忆」 */
+  BATTLE.hintUsed = false;
   battleShowLayer();
   battleSetScene(conf);
   battleRenderArt(typeof BATTLE_ART !== "undefined" ? BATTLE_ART.enemyKey(BATTLE.stage) : "slime");
@@ -589,6 +594,8 @@ function battleSetupRevenge() {
   BATTLE.optionCount = 3;
   BATTLE.qType = "choice";
   BATTLE.spellHinted = false;
+  /* 这一题有没有用过提示（不论免费券还是扣星）：券免掉扣星和断连击，但不该免掉「这题不是独立回忆」 */
+  BATTLE.hintUsed = false;
   battleSetScene({ theme: "revenge", deco: ["⚡", "👾", "⭐"] });
   battleRenderArt("revenge");
   BATTLE.enemyMax = BATTLE.revenge.length;
@@ -621,6 +628,8 @@ function battleNextQuestion() {
     ? battleQuestionType(BATTLE.qIndex, BATTLE.queue.length, BATTLE.stageConf)
     : "choice";
   BATTLE.spellHinted = false;
+  /* 这一题有没有用过提示（不论免费券还是扣星）：券免掉扣星和断连击，但不该免掉「这题不是独立回忆」 */
+  BATTLE.hintUsed = false;
   BATTLE.options = battleMakeOptions(BATTLE.current);
   BATTLE.locked = false;
   battleRenderQuestion();
@@ -764,13 +773,12 @@ function battleMarkCorrect() {
   state.caught[key] = rec;
   /* 记忆曲线记账必须在 times 自增之前（原因见 game.js check() 里的同名注释）：
      memNote 会触发按 times 推算 box 的懒迁移，先自增就等于把新词当成练过 1 次的词。
-     判定口径跟上面的星星一致，用 spellHinted：
-     - 选择/反选题：spellHinted 恒为 false，选项题本身就是这道题的检索任务，算独立回忆
-     - 拼写题用了提示（只给首字母+词长）：spellHinted=true，维持等级不升
-     - 用提示券抵掉的情况：spellHinted 保持 false，按「已付费的帮助」算独立回忆 ——
-       这是券的既有语义（不扣星、不断连击），记忆等级跟着同一口径，否则券就贬值了。
-     不碰 masteredAt 判定、不碰 battleStarGain —— 收益规则一个字没动。 */
-  if (typeof memNote === "function") memNote(key, true, !BATTLE.spellHinted);
+     判定口径跟上面的星星一致，但多认一个 hintUsed：
+     - 选择/反选题：没提示，选项题本身就是这道题的检索任务，算独立回忆
+     - 拼写题用了提示（扣星或券）：hintUsed = true，维持等级不升
+   —— 2026-12-04 改：原来看 spellHinted，用券时它是 false，等于「花 30 星买一次升盒」，
+      把记忆等级变成了可购买的东西。券的语义是免罚，不是免学。 */
+  if (typeof memNote === "function") memNote(key, true, !BATTLE.spellHinted && !BATTLE.hintUsed);
   rec.times += 1;
   rec.lastRound = state.round;
   rec.misses = Math.max(0, (rec.misses || 0) - 1);
@@ -1105,10 +1113,13 @@ function battleSpellHint() {
     if (typeof save === "function") save();
   }
   BATTLE.spellHinted = !free;
+  /* 券只免「扣星 + 断连击」，不免「这题算不算独立回忆」：
+   * 否则 30 星就能买一次记忆升级，复习间隔被买高，曲线量到的不再是「记住了没有」。 */
+  BATTLE.hintUsed = true;
   battleEl("battleSpellHint").textContent = "提示：首字母 " + en.charAt(0) + "，共 " + en.length + " 个字母 · " +
     (free
-      ? "用掉 1 张提示券（还剩 " + state.items.hint + " 张），本题不扣星"
-      : "本题 -" + SCORE.hintPenalty + "⭐，连击不加倍");
+      ? "用掉 1 张提示券（还剩 " + state.items.hint + " 张），本题不扣星、不断连击，但不计入记忆等级"
+      : "本题 -" + SCORE.hintPenalty + "⭐，连击不加倍，不计入记忆等级");
   battleEl("battleSpellHintBtn").disabled = true;
   sfx("ok");
 }

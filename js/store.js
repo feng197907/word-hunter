@@ -30,6 +30,11 @@ var DEFAULT_SCORE = {
 };
 var SCORE = Object.assign({}, DEFAULT_SCORE);
 
+/* 练习模式的每日发星上限。放在 store.js 是为了孩子页和家长页共用一份：
+ * 家长页要显示「已发 / 上限」，写死 60 迟早会和 game.js 里的值对不上。
+ * 60 与战斗的 dailyStarCap 对齐：两种模式一天合计约 120 星。 */
+var PRACTICE_DAILY_CAP = 60;
+
 // 微信推送：无后端，走推送服务的 GET 接口（Server酱 / PushPlus），家长填密钥即可
 var PUSH_KEY = "wordHunter_push_v1";
 var PUSH_CHANNELS = {

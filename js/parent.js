@@ -26,6 +26,10 @@ var state = {
   dailyNew: 0,
   dailyBest: 0,
   dailyPushed: "",
+  /* 练习模式的今日发星额度。家长页不玩练习，但 save() 是整份覆盖写的：
+     漏掉这两个字段，家长进来改个设置就会把孩子的练习额度清零 —— 白送一天的刷星机会。 */
+  practiceStars: 0,
+  practiceDate: "",
   locked: false,
   redeems: [],
   totalEarned: 0,
@@ -43,6 +47,9 @@ var state = {
   taskSkipUsed: [],
   readDone: {},
   readRedo: {},
+  /* 这篇的星星已经发过了。和 readDone 分开：readDone 记「读完」，readPaid 记「给过星」。
+     只用 readDone 判重读会被「答一题就退出」绕过 —— 星星已发，但篇目还没算读完。 */
+  readPaid: {},
   battleUnlocked: 1,
   battleDailyStars: 0,
   battleDailyDate: "",
@@ -86,6 +93,8 @@ function loadState() {
     state.dailyNew = data.dailyNew || 0;
     state.dailyBest = data.dailyBest || 0;
     state.dailyPushed = data.dailyPushed || "";
+    state.practiceStars = data.practiceStars > 0 ? data.practiceStars : 0;
+    state.practiceDate = data.practiceDate || "";
     state.taskDone = Array.isArray(data.taskDone) ? data.taskDone : [];
     state.taskQueue = Array.isArray(data.taskQueue) ? data.taskQueue : [];
     state.taskTotalCount = data.taskTotalCount || 0;
@@ -95,6 +104,7 @@ function loadState() {
     state.taskSkipUsed = Array.isArray(data.taskSkipUsed) ? data.taskSkipUsed : [];
     state.readDone = data.readDone && typeof data.readDone === "object" ? data.readDone : {};
     state.readRedo = data.readRedo && typeof data.readRedo === "object" ? data.readRedo : {};
+    state.readPaid = data.readPaid && typeof data.readPaid === "object" ? data.readPaid : {};
     state.skins = data.skins && typeof data.skins === "object" ? data.skins : {};
     state.skinUse = data.skinUse || "fox";
     state.skinSpent = data.skinSpent || 0;
@@ -141,6 +151,8 @@ function save() {
       dailyNew: state.dailyNew,
       dailyBest: state.dailyBest,
       dailyPushed: state.dailyPushed,
+      practiceStars: state.practiceStars,
+      practiceDate: state.practiceDate,
       taskDone: state.taskDone,
       taskQueue: state.taskQueue,
       taskTotalCount: state.taskTotalCount,
@@ -150,6 +162,7 @@ function save() {
       taskSkipUsed: state.taskSkipUsed,
       readDone: state.readDone,
       readRedo: state.readRedo,
+      readPaid: state.readPaid,
       battleUnlocked: state.battleUnlocked,
       battleDailyStars: state.battleDailyStars,
       battleDailyDate: state.battleDailyDate,
@@ -480,6 +493,8 @@ function fillResetStats() {
   set("rstStatRead", readDoneCount() + " 篇");
   set("rstStatRedeem", String(state.redeems.length));
   set("rstStatBattle", "第 " + (state.battleUnlocked || 1) + " 关 / " + (state.battleDailyStars || 0) + "⭐");
+  set("rstStatPractice", (state.practiceStars || 0) + " / " +
+    (typeof PRACTICE_DAILY_CAP === "number" ? PRACTICE_DAILY_CAP : 60));
   // 皮肤：家长最想知道的是「孩子把多少星星花在了虚拟外观上」
   // 提示券数量放进 title，避免长文本在手机三列格里折成三行把整行撑高
   var skinCount = 0;

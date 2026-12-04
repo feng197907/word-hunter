@@ -28,9 +28,19 @@
 var MEM_BOXES = [1, 2, 4, 7, 14];
 var MEM_BOX_MAX = MEM_BOXES.length - 1;
 
-/* 一轮复习最多几个词。10 个约 2-3 分钟，和「今日目标 12 词」同量级；
- * 到期词堆到 40 个也只练 10 个，剩下的明天接着排 —— 不给孩子一座爬不完的山。 */
-var MEM_REVIEW_MAX = 10;
+/* 一轮复习最多几个词。
+ * 原固定 10，低于默认每日目标 12：每天学 12 个新词、只复习 10 个，净积压 2 个/天，
+ * 十天就是 20 个 —— 越积越不想点，复习计划会比孩子的耐心先崩。
+ * 现在跟随家长设的每日目标（dailyGoal），下限 10（不低于原体验）、上限 20（不给孩子爬不完的山）。 */
+var MEM_REVIEW_MIN = 10;
+var MEM_REVIEW_CAP = 20;
+function memReviewMax() {
+  var goal = (typeof SCORE === "object" && SCORE && SCORE.dailyGoal) ? SCORE.dailyGoal : 12;
+  var n = Math.round(goal);
+  if (n < MEM_REVIEW_MIN) n = MEM_REVIEW_MIN;
+  if (n > MEM_REVIEW_CAP) n = MEM_REVIEW_CAP;
+  return n;
+}
 
 /* 排期显示天数：今天 + 未来 6 天 */
 var MEM_SCHED_DAYS = 7;
@@ -268,7 +278,7 @@ function memMasteredCount() {
  * 复用错词特训的队列机制（state.drillMode + drillQueue），只用 drillKind 区分来源，
  * 这样出题、跳过、结算那一整套逻辑不用抄第二份。 */
 function startMemReview() {
-  var list = memDueList(MEM_REVIEW_MAX);
+  var list = memDueList(memReviewMax());
   if (!list.length) {
     toast("今天没有该复习的词，都记牢啦 ✨", "good");
     return;
@@ -315,9 +325,16 @@ function renderMemory() {
   var sched = memSchedule(MEM_SCHED_DAYS);
   var sub = document.getElementById("memCount");
   if (sub) {
-    sub.textContent = due.length
-      ? (due[0].overdue > 0 ? "有 " + due.length + " 个词到期了" : "今天有 " + due.length + " 个词要复习")
-      : "没有到期的词";
+    var cap = memReviewMax();
+    if (!due.length) {
+      sub.textContent = "没有到期的词";
+    } else if (due.length > cap) {
+      /* 到期量超过一轮能吃下的量：把「总共欠多少 / 今天先练多少」都说清楚，
+       * 孩子看到的是「今天有事做且有终点」，不是「永远还不完的债」。 */
+      sub.textContent = "有 " + due.length + " 个词到期 · 今天先练 " + cap + " 个";
+    } else {
+      sub.textContent = due[0].overdue > 0 ? "有 " + due.length + " 个词到期了" : "今天有 " + due.length + " 个词要复习";
+    }
   }
   box.innerHTML = "";
 
@@ -353,7 +370,7 @@ function renderMemory() {
   box.appendChild(schedBox);
 
   /* 到期词列表 */
-  var list = due.slice(0, MEM_REVIEW_MAX);
+  var list = due.slice(0, memReviewMax());
   if (!list.length) {
     var empty = document.createElement("div");
     empty.className = "wrong-empty";

@@ -31,6 +31,11 @@ var state = {
   dailyStars: 0,
   dailyNew: 0,
   dailyBest: 0,
+  // 练习模式的今日发星额度：战斗有 60 星/天上限，练习原来没有，6 星/题可以无限刷，
+  // 结果是「刷练习」比「打关卡」快 6 倍，关卡和换装的价格体系都被绕过。
+  // 单独一个字段，不和战斗额度共用：两者顺序不同，共用会让谁先玩谁占满。
+  practiceStars: 0,
+  practiceDate: "",
   dailyPushed: "",
   locked: false,
   redeems: [],
@@ -53,6 +58,9 @@ var state = {
   // 阅读闯关：readDone 记已读完的篇目，readRedo 记答错过、下次该重读的篇目
   readDone: {},
   readRedo: {},
+  /* 这篇的星星已经发过了。和 readDone 分开：readDone 记「读完」，readPaid 记「给过星」。
+     只用 readDone 判重读会被「答一题就退出」绕过 —— 星星已发，但篇目还没算读完。 */
+  readPaid: {},
   savedAt: 0,
   // 战斗：解锁到第几关 / 今日已发星额度 / 额度所属日期 / 今日各关打过几次（防重开刷分）
   battleUnlocked: 1,
@@ -116,6 +124,8 @@ function load() {
     state.dailyStars = data.dailyStars || 0;
     state.dailyNew = data.dailyNew || 0;
     state.dailyBest = data.dailyBest || 0;
+    state.practiceStars = data.practiceStars > 0 ? data.practiceStars : 0;
+    state.practiceDate = data.practiceDate || "";
     state.dailyPushed = data.dailyPushed || "";
     state.taskDone = Array.isArray(data.taskDone) ? data.taskDone : [];
     state.taskQueue = Array.isArray(data.taskQueue) ? data.taskQueue : [];
@@ -126,6 +136,7 @@ function load() {
     state.taskSkipUsed = Array.isArray(data.taskSkipUsed) ? data.taskSkipUsed : [];
     state.readDone = data.readDone && _typeof(data.readDone) === "object" ? data.readDone : {};
     state.readRedo = data.readRedo && _typeof(data.readRedo) === "object" ? data.readRedo : {};
+    state.readPaid = data.readPaid && _typeof(data.readPaid) === "object" ? data.readPaid : {};
     state.taskMode = false; // 刷新后回到自由练习，孩子点任务按钮再继续
     state.mode = data.mode || "word";
     state.skipWarmup = !!data.skipWarmup || state.mode !== "word";
@@ -164,6 +175,8 @@ function save() {
       dailyStars: state.dailyStars,
       dailyNew: state.dailyNew,
       dailyBest: state.dailyBest,
+      practiceStars: state.practiceStars,
+      practiceDate: state.practiceDate,
       dailyPushed: state.dailyPushed,
       taskDone: state.taskDone,
       taskQueue: state.taskQueue,
@@ -174,6 +187,7 @@ function save() {
       taskSkipUsed: state.taskSkipUsed,
       readDone: state.readDone,
       readRedo: state.readRedo,
+      readPaid: state.readPaid,
       battleUnlocked: state.battleUnlocked,
       battleDailyStars: state.battleDailyStars,
       battleDailyDate: state.battleDailyDate,
@@ -225,6 +239,8 @@ function syncDaily() {  var t = todayKey();
     state.battleMsDate = t;
     state.battleSessionStart = 0;
     state.battleSessionStages = 0;
+    state.practiceStars = 0;
+    state.practiceDate = t;
     // 任务清单本身保留（家长不用每天重设），但今天的完成记录清零，明天重新做一遍
     state.taskDone = [];
     state.taskQueue = [];
@@ -241,6 +257,11 @@ function syncDaily() {  var t = todayKey();
     state.battleMsDate = t;
     state.battleSessionStart = 0;
     state.battleSessionStages = 0;
+  }
+  /* 练习额度同理：dailyDate 被别的路径提前改成今天时上面整块不进来，这里兜一次 */
+  if (state.practiceDate !== t) {
+    state.practiceStars = 0;
+    state.practiceDate = t;
   }
 }
 // 推进今日目标的统一入口：拼写和阅读都从这里计数，
@@ -523,18 +544,39 @@ function repeatCount(en) {
   return state.caught[en] ? state.caught[en].times : 0;
 }
 
-// 按「熟练度低 + 隔一段时间没见到」加权抽一个索引
+/* 记忆盒 → 出题权重。box 0（还没独立回忆过）最该练，box 4（14 天保温档）最不该占题位。
+ * 这套权重取代原来按 times 分档：times 只增不减，一个答对 5 次但每次靠提示的词会被永久排到最后，
+ * 而它的 box 可能还是 0 —— 那才是真正没记住的词。box 是「记没记住」的度量，times 只是「碰过几次」。 */
+var MEM_WEIGHT_BY_BOX = [12, 8, 5, 3, 2];
+
+/* 读一个词的记忆盒。没有 box 字段（老存档还没被 memEnsure 迁移过）就按 times 推算，
+ * 公式必须和 memEnsure 一致，否则迁移前后同一个词的权重会跳一下。 */
+function wordBoxOf(rec) {
+  if (!rec) return 0;
+  if (typeof rec.box === "number") {
+    var b = Math.round(rec.box);
+    if (b < 0) return 0;
+    return b > MEM_WEIGHT_BY_BOX.length - 1 ? MEM_WEIGHT_BY_BOX.length - 1 : b;
+  }
+  var t = rec.times || 0;
+  return t <= 0 ? 0 : t === 1 ? 1 : t === 2 ? 2 : 3;
+}
+
+// 按「记忆盒低 + 隔一段时间没见到 + 还欠着错」加权抽一个索引
 function weightedIndex(pool) {
+  var today = typeof memToday === "function" ? memToday() : "";
   var weighted = pool.map(function (w, i) {
     var key = (w.en || "").toLowerCase();
     var rec = state.caught[key];
-    var times = rec ? rec.times : 0;
     var misses = rec ? (rec.misses || 0) : 0;
     var lastSeen = rec ? rec.lastRound : -20;
     var gap = state.round - lastSeen;
-    var weight = times === 0 ? 12 : times === 1 ? 8 : times === 2 ? 5 : 2;
+    var weight = MEM_WEIGHT_BY_BOX[wordBoxOf(rec)];
     weight += Math.min(gap, 12) * 0.8;
     weight += misses * 3; // 错词更快回来
+    /* 到期词必须自己回到题面上。不接这一条，复习计划就只是「孩子主动点才生效」的清单，
+     * 记忆曲线永远不自转 —— 这是它和错词特训最大的区别：错词靠欠账，复习靠日期。 */
+    if (rec && typeof memIsDue === "function" && memIsDue(rec, today)) weight += 8;
     return {
       i: i,
       weight: weight
@@ -995,7 +1037,10 @@ function newRound() {
   // 一上来就默写陌生词，等于让孩子用拼写去猜一个从没见过的词，挫败感最高
   var recNow = state.caught[currentTask().key];
   // 听写模式不插认读：把单词亮出来就把听力题毁了，那个模式本来就是"只听不看"
-  var firstMeet = !state.taskMode && state.mode !== "listen" && state.round > 3 && state.kind === "word" && (!recNow || !recNow.times);
+  // 自由练习前 3 题是热身（skipWarmup 例外），但今日任务没有热身期：
+  // 家长布置的生词如果跳过认读，就直接变成"默写没见过的词"，恰恰是最该铺垫的场景。
+  var firstMeet = state.mode !== "listen" && state.kind === "word" && (!recNow || !recNow.times) &&
+    (state.taskMode || state.round > 3);
   state.stage = firstMeet ? "recognize" : "spell";
   state.recogOpts = firstMeet ? makeRecogOptions(currentTask()) : [];
   state.recogTries = 0;
@@ -1498,6 +1543,16 @@ function undoLast() {
 }
 // 同一题错满 3 次直接给答案：既不让"答错就有答案"变成习惯，也不让孩子卡死
 var ANSWER_AFTER_WRONG = 3;
+
+/* ---------- 练习模式的星星地板与天花板 ----------
+ * 背景：战斗有 60 星/天上限、熟词半价、重开衰减三重限制，练习模式一个都没有。
+ * 单题 6 星（base 2 × 连击 3 倍）可以无限刷，约 2 小时就能把 1980 星的换装目录买空，
+ * 而皮肤定价的假设是「一天约 50 星、精品 480 ≈ 8 天」。两个入口必须用同一把尺。
+ *
+ * 上限 60 与战斗对齐：两种模式一天合计约 120 星，最便宜的 120 星皮肤 = 1 天、480 = 4 天。
+ * 常量 PRACTICE_DAILY_CAP 定义在 store.js（家长页也要显示同一个上限）。
+ * 熟词半价沿用战斗的 masteredAt=3 口径（也就是「，已掌握！」那句提示的阈值）。 */
+var PRACTICE_MASTERED_AT = 3;
 function revealSpelling(task) {
   var ans = answerLetters(task.en);
   // 已经放对的字母保留，剩下的一次补齐，让孩子看到完整的词
@@ -1533,6 +1588,9 @@ function check() {
       lastRound: -20
     };
     var isNew = rec.times === 0;
+    /* 熟词判定要在 times 自增之前取，和 battleMarkCorrect() 的口径一致：
+       第 3 次答对这句给「已掌握」，这一次仍按全价，从下一次起半价。 */
+    var masteredNow = rec.times >= PRACTICE_MASTERED_AT;
     state.caught[task.key] = rec;
     /* 记忆曲线记账必须在 times 自增之前：memNote 内部会触发 memEnsure 的懒迁移，
        而迁移是「按 times 推算初始 box」的。先自增再记账，等于告诉迁移「这词已经练过 1 次」，
@@ -1568,6 +1626,16 @@ function check() {
     var mult = SCORE.comboBonus ? state.combo >= 8 ? 3 : state.combo >= 5 ? 2 : state.combo >= 3 ? 1.5 : 1 : 1;
     var gain = Math.max(0, Math.round(SCORE.base * mult) + (isNew ? SCORE.newBonus : 0) - hints * SCORE.hintPenalty);
     if (answerShown) gain = 0;
+    /* 熟词半价：times 只增不减，一个词练到第 4 次还按全价发星，等于鼓励刷最熟的那几个词 */
+    if (masteredNow && gain > 0) gain = Math.round(gain / 2);
+    /* 今日练习额度：练满 60 星后照样算练习、算目标、算记忆曲线，只是不再发星 */
+    var practiceRoom = Math.max(0, PRACTICE_DAILY_CAP - (state.practiceStars || 0));
+    var capHit = false;
+    if (gain > practiceRoom) {
+      gain = practiceRoom;
+      capHit = true;
+    }
+    state.practiceStars = (state.practiceStars || 0) + gain;
     state.stars += gain;
     state.totalEarned += gain;
     state.badPos = -1;
@@ -1635,7 +1703,9 @@ function check() {
     if (answerShown) {
       toast("这题看了答案，先不记星也不算数——下次自己拼出来 ⭐", "oops");
     } else {
-      toast("🎉 答对 " + task.en + tag + " +" + gain + "⭐", "good");
+      toast(capHit && gain === 0
+        ? "🎉 答对了！今天的练习星星拿满了，明天再来——接着练照样算数、照常升记忆等级 ✨"
+        : "🎉 答对 " + task.en + tag + " +" + gain + "⭐", "good");
     }
     if (goalReached) setTimeout(showDailyDone, 700);
     if (drillFinished) setTimeout(finishDrill, 1150);else setTimeout(newRound, 1150);
