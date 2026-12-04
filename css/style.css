@@ -3416,36 +3416,13 @@
   /* ===== 第九版 · 家长页使用说明（2026-12-04）=====
      为什么单独做成折叠卡而不是再写几条 modal-tip：
      各分区原来的说明回答的是「这一项是什么」，家长缺的是「先做什么、什么时候做、出问题调哪个数」。
-     卡默认收起（第一次进来除外，由 parent.js 展开），熟手不被长文挡住。 */
-  .pp-guide {
-    border: 1px solid var(--line); border-radius: 14px;
-    margin: 0 0 14px; padding: 0;
-    background: var(--surface); overflow: hidden;
-  }
-  .pp-guide-head {
-    display: flex; align-items: center; gap: 10px; width: 100%;
-    min-height: 58px; padding: 10px 14px;
-    background: none; border: 0; cursor: pointer; text-align: left;
-    font-family: var(--font); color: var(--ink);
-  }
-  .pp-guide-head:hover { background: var(--surface-2); }
-  .pp-guide-head:active { opacity: .9; }
-  .pp-guide-ico { flex: 0 0 auto; font-size: 20px; line-height: 1; }
-  .pp-guide-txt { flex: 1; min-width: 0; display: block; }
-  .pp-guide-txt b { display: block; font-size: 15px; font-weight: 800; }
-  .pp-guide-txt small { display: block; margin-top: 2px; font-size: 12px; font-weight: 600; color: var(--ink-2); }
-  .pp-guide-caret {
-    flex: 0 0 auto; width: 10px; height: 10px;
-    border-right: 2px solid var(--ink-3); border-bottom: 2px solid var(--ink-3);
-    transform: rotate(45deg); transition: transform .18s var(--ease-out);
-  }
-  .pp-guide-head[aria-expanded="true"] .pp-guide-caret { transform: rotate(-135deg); }
-  .pp-guide-body { padding: 0 14px 14px; }
-  .pp-guide-body[hidden] { display: none; }
-  .pp-guide-body h4 {
+     第十二版起它不再是独立折叠卡，而是设置页的第一行 .pp-acc：
+     外观、展开互斥、首次展开全部复用 .pp-acc-head / initAccordion，
+     所以下面只剩正文排版，头部的样式一条都不留。 */
+  #ppGuideBody h4 {
     margin: 16px 0 6px; font-size: 13px; font-weight: 800; color: var(--cyan-deep);
   }
-  .pp-guide-body h4:first-child { margin-top: 4px; }
+  #ppGuideBody h4:first-child { margin-top: 4px; }
   .guide-list { margin: 0; padding: 0; list-style: none; }
   /* 有编号：只给「第一次用」那一段，因为那三步是有先后的；
      其余用 dt/dd，没有顺序含义，不该编号。 */
@@ -3478,8 +3455,6 @@
   .guide-done { width: 100%; min-height: 40px; }
 
   @media (max-width: 540px) {
-    .pp-guide-head { padding: 10px 12px; }
-    .pp-guide-body { padding: 0 12px 12px; }
     ol.guide-list li { padding-left: 22px; }
   }
 

@@ -99,74 +99,6 @@
 
         <p class="pp-hint">改完记得回孩子那边的游戏页刷新一次，新配置就会生效。<br>如果孩子的游戏页正开着，以孩子页面保存过的为准。</p>
 
-        <!-- 使用说明：只在第一次进来时默认展开，之后收起。
-             内容刻意不重复各分区已有的说明，只回答三件事：
-             第一次按什么顺序配、平时什么时候要做什么、孩子表现不对时该调哪个数。 -->
-        <div class="pp-guide" id="ppGuide">
-          <button class="pp-guide-head" id="ppGuideHead" type="button" aria-expanded="false" aria-controls="ppGuideBody">
-            <span class="pp-guide-ico" aria-hidden="true">📖</span>
-            <span class="pp-guide-txt">
-              <b>使用说明</b>
-              <small>第一次用先看这里，约 2 分钟</small>
-            </span>
-            <span class="pp-guide-caret" aria-hidden="true"></span>
-          </button>
-          <div class="pp-guide-body" id="ppGuideBody" hidden>
-
-            <h4>① 第一次用：三步跑起来</h4>
-            <ol class="guide-list">
-              <li><b>设一个家长密码</b>，把生成的 8 位找回码抄在纸上。密码只存在这台设备的浏览器里，不会上传，刷新就会重新上锁。</li>
-              <li>回到孩子那边的游戏页，<b>在顶部选好教材分册</b>；再回这里勾「每日任务」。一个都不勾也能用，会按「每天完成多少个」自由出题。</li>
-              <li>积分、游戏时间、奖品<b>都可以先用默认值</b>。孩子练满一周、你看过实际手感，再按下面第 ③ 条调，比一开始就改准得多。</li>
-            </ol>
-
-            <h4>② 之后什么时候要做什么</h4>
-            <dl class="guide-list">
-              <dt>每天 · 约 10 秒</dt>
-              <dd>看微信推送的成绩单；没配推送就看孩子完成时的那张弹窗。</dd>
-              <dt>每天 · 约 1 分钟</dt>
-              <dd>孩子卡在哪几个词，就把那几个从今日任务里去掉，过两天再放回来。</dd>
-              <dt>每周 · 1 次</dt>
-              <dd>孩子攒够星星提出兑换时，给完奖励记得点「已给奖励」。</dd>
-              <dt>换学期</dt>
-              <dd>换教材分册，再到「数据与重置」清掉旧进度。</dd>
-            </dl>
-
-            <h4>③ 孩子表现不对时，只调这几个数</h4>
-            <dl class="guide-list guide-fix">
-              <dt>12 个词要磨 20 分钟以上，开始躲</dt>
-              <dd>每日任务：先减到 8 个词，句子题先不勾。</dd>
-              <dt>5 分钟就做完，还问「还有吗」</dt>
-              <dd>每日任务：加到 15–20 个词，或加几句句子填空。</dd>
-              <dt>一天攒 100 多星，一周就把奖品买空</dt>
-              <dd>奖品配置：小奖励 60 → 120 星，大奖励 900 → 1500 星。</dd>
-              <dt>两周换不到一个，开始不想练</dt>
-              <dd>奖品配置：先降中档（180 → 120 星），别动大档 —— 大档是长期目标，降了就没有盼头。</dd>
-              <dt>一路点「提示」过关，星星照拿</dt>
-              <dd>积分配置：把「用提示后本题少得」从 1 改成 2。只影响星星，不影响记忆等级。</dd>
-              <dt>总说战斗打不完、太难</dt>
-              <dd>游戏时间：先把单次放宽到 30 分钟。还打不完，说明那一册的生词太多，把生词先勾进今日任务认一遍再打。</dd>
-            </dl>
-
-            <h4>④ 常见问题</h4>
-            <dl class="guide-list">
-              <dt>改完怎么没生效</dt>
-              <dd>回孩子页刷新一次就会读到新配置。两边同时开着时，以孩子页保存的那份为准。</dd>
-              <dt>密码忘了</dt>
-              <dd>用找回码重设。连码也丢了，走「重置家长模式」——只清家长配置，孩子的星星和精灵不受影响。</dd>
-              <dt>微信推送收不到</dt>
-              <dd>先点「发送测试消息」看通道通不通。Server酱 和 PushPlus 的密钥不能混用，通道要和密钥对得上。</dd>
-              <dt>想完全从头再来</dt>
-              <dd>到「数据与重置」勾选要清的项目，再输入「重置」两个字确认。哪一项清、哪一项留，那里写得很细。</dd>
-              <dt>孩子会不会自己进来看</dt>
-              <dd>刷新或离开这个页面就会自动上锁。用完顺手点右上角「锁定」，别让页面开着就还给孩子。</dd>
-            </dl>
-
-            <p class="guide-foot">密码和推送密钥都只存在这台设备的浏览器里，不会上传到任何服务器。</p>
-            <button class="tiny-btn guide-done" id="ppGuideDone" type="button">知道了，开始配置</button>
-          </div>
-        </div>
-
         <div class="pp-card">
           <h3 class="pp-card-title">今日任务</h3>
           <p class="pp-lead">在下面的词库和句库里勾选今天要练的内容，孩子首页点「完成当日任务」就只练这几题，全部做完自动把成绩发到你微信。</p>
@@ -290,11 +222,78 @@
         </div>
       </section>
 
-      <!-- ④ 设置：低频操作，四行折叠，一次只开一个。
-           原来这四块平铺时占了 2775px —— 为了点一次「生成找回码」要滚过整个页面。 -->
+      <!-- ④ 设置：低频操作，五行折叠，一次只开一个。
+           原来这四块平铺时占了 2775px —— 为了点一次「生成找回码」要滚过整个页面。
+           第一行是「使用说明」：它也是低频内容（第一次读一遍就够），
+           而且新人配置的第一个入口就在这里。 -->
       <section class="pp-panel" data-pp-panel="setting" hidden>
 
         <div class="pp-acc" id="ppAcc">
+
+          <!-- 使用说明：从「今天」搬到这里，并成为设置页的第一行。
+               它回答的是「这个页面怎么用」，不是每天要做的动作 —— 放在「今天」每天挡一次，
+               而第一次配置本来就要进设置，摆在第一行正好是新人第一次该读的东西。
+               折叠互斥交给 initAccordion，第一次进设置由 parent.js 自动展开一次。 -->
+          <button class="pp-acc-head" type="button" data-acc="help" aria-expanded="false" aria-controls="ppGuideBody">
+            <span class="pp-acc-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6.6C10.4 4.9 8.3 4.1 5.8 4.1H3.4v13.6h2.4c2.5 0 4.6.8 6.2 2.5M12 6.6c1.6-1.7 3.7-2.5 6.2-2.5h2.4v13.6h-2.4c-2.5 0-4.6.8-6.2 2.5M12 6.6v13.9"/></svg></span>
+            <span class="pp-acc-txt"><b>使用说明</b><small id="accHelpHint">第一次用先看这里 · 约 2 分钟</small></span>
+            <span class="pp-acc-caret" aria-hidden="true"></span>
+          </button>
+          <div class="pp-acc-body" id="ppGuideBody" hidden>
+
+            <h4>① 第一次用：三步跑起来</h4>
+            <ol class="guide-list">
+              <li><b>设一个家长密码</b>，把生成的 8 位找回码抄在纸上。密码只存在这台设备的浏览器里，不会上传，刷新就会重新上锁。</li>
+              <li>回到孩子那边的游戏页，<b>在顶部选好教材分册</b>；再回这里勾「每日任务」。一个都不勾也能用，会按「每天完成多少个」自由出题。</li>
+              <li>积分、游戏时间、奖品<b>都可以先用默认值</b>。孩子练满一周、你看过实际手感，再按下面第 ③ 条调，比一开始就改准得多。</li>
+            </ol>
+
+            <h4>② 之后什么时候要做什么</h4>
+            <dl class="guide-list">
+              <dt>每天 · 约 10 秒</dt>
+              <dd>看微信推送的成绩单；没配推送就看孩子完成时的那张弹窗。</dd>
+              <dt>每天 · 约 1 分钟</dt>
+              <dd>孩子卡在哪几个词，就把那几个从今日任务里去掉，过两天再放回来。</dd>
+              <dt>每周 · 1 次</dt>
+              <dd>孩子攒够星星提出兑换时，给完奖励记得点「已给奖励」。</dd>
+              <dt>换学期</dt>
+              <dd>换教材分册，再到「数据与重置」清掉旧进度。</dd>
+            </dl>
+
+            <h4>③ 孩子表现不对时，只调这几个数</h4>
+            <dl class="guide-list guide-fix">
+              <dt>12 个词要磨 20 分钟以上，开始躲</dt>
+              <dd>每日任务：先减到 8 个词，句子题先不勾。</dd>
+              <dt>5 分钟就做完，还问「还有吗」</dt>
+              <dd>每日任务：加到 15–20 个词，或加几句句子填空。</dd>
+              <dt>一天攒 100 多星，一周就把奖品买空</dt>
+              <dd>奖品配置：小奖励 60 → 120 星，大奖励 900 → 1500 星。</dd>
+              <dt>两周换不到一个，开始不想练</dt>
+              <dd>奖品配置：先降中档（180 → 120 星），别动大档 —— 大档是长期目标，降了就没有盼头。</dd>
+              <dt>一路点「提示」过关，星星照拿</dt>
+              <dd>积分配置：把「用提示后本题少得」从 1 改成 2。只影响星星，不影响记忆等级。</dd>
+              <dt>总说战斗打不完、太难</dt>
+              <dd>游戏时间：先把单次放宽到 30 分钟。还打不完，说明那一册的生词太多，把生词先勾进今日任务认一遍再打。</dd>
+            </dl>
+
+            <h4>④ 常见问题</h4>
+            <dl class="guide-list">
+              <dt>改完怎么没生效</dt>
+              <dd>回孩子页刷新一次就会读到新配置。两边同时开着时，以孩子页保存的那份为准。</dd>
+              <dt>密码忘了</dt>
+              <dd>用找回码重设。连码也丢了，走「重置家长模式」——只清家长配置，孩子的星星和精灵不受影响。</dd>
+              <dt>微信推送收不到</dt>
+              <dd>先点「发送测试消息」看通道通不通。Server酱 和 PushPlus 的密钥不能混用，通道要和密钥对得上。</dd>
+              <dt>想完全从头再来</dt>
+              <dd>到「数据与重置」勾选要清的项目，再输入「重置」两个字确认。哪一项清、哪一项留，那里写得很细。</dd>
+              <dt>孩子会不会自己进来看</dt>
+              <dd>刷新或离开这个页面就会自动上锁。用完顺手点右上角「锁定」，别让页面开着就还给孩子。</dd>
+            </dl>
+
+            <p class="guide-foot">密码和推送密钥都只存在这台设备的浏览器里，不会上传到任何服务器。</p>
+            <button class="tiny-btn guide-done" id="ppGuideDone" type="button">知道了</button>
+          </div>
+
           <button class="pp-acc-head" type="button" data-acc="push" aria-expanded="false" aria-controls="accPush">
             <span class="pp-acc-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M21 3 10.5 13.5M21 3l-6.5 18-4-8-8-4z"/></svg></span>
             <span class="pp-acc-txt"><b>微信推送</b><small id="accPushHint">每天自动把成绩发到你微信</small></span>

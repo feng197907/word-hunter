@@ -1443,43 +1443,54 @@ document.getElementById("rstBtn").addEventListener("click", doResetProgress);
   });
 })();
 
-/* ---------- 使用说明：第一次进家长模式自动展开，之后记住收起 ----------
- * 说明的价值集中在「第一次」：默认收起等于没写。但熟手每次进来被长文挡一下也烦，
- * 所以看过一次就写个标记，之后默认收起。
- * 这个标记不跟孩子走（一个家长多个孩子，看过就是看过），所以不走 acctApplyChildKeys。 */
+/* ---------- 使用说明：第一次打开「设置」时自动展开一次 ----------
+ * 第十二版把说明从「今天」搬到「设置」第一行。它原来默认展开是因为
+ * 当它是今天页的头一块；现在挂在设置页里，家长模式一进来根本看不到它，
+ * 在 showParentPanel 时展开没有意义 —— 改为「第一次切到设置」时展开。
+ * 看过就写标记，之后一律收起。标记不跟孩子走（一个家长多个孩子，看过就是看过），
+ * 所以不走 acctApplyChildKeys。 */
 var HELP_SEEN_KEY = "wordHunter_help_seen_v1";
-function guideSetOpen(open) {
-  var head = document.getElementById("ppGuideHead");
-  var body = document.getElementById("ppGuideBody");
-  if (!head || !body) return;
-  head.setAttribute("aria-expanded", open ? "true" : "false");
-  body.hidden = !open;
+/* 看过之后副标题不该继续说「第一次用先看这里」—— 那是在骗已经读过的人 */
+function guidePaintHint(seen) {
+  var hint = document.getElementById("accHelpHint");
+  if (hint) hint.textContent = seen ? "随时回看 · 约 2 分钟" : "第一次用先看这里 · 约 2 分钟";
 }
-function guideRemember() {
+function guideMarkSeen() {
   try {
     localStorage.setItem(HELP_SEEN_KEY, "1");
   } catch (e) {/* 无痕模式写不进去，下次再展开一次也无所谓 */}
 }
-(function initGuide() {
-  var head = document.getElementById("ppGuideHead");
-  var body = document.getElementById("ppGuideBody");
-  if (!head || !body) return;
+/* 自动展开只记「展示过了」，副标题保持不变 —— 刚展开就写「随时回看」很怪 */
+function guideRemember() {
+  guideMarkSeen();
+  guidePaintHint(true);
+}
+function guideHead() {
+  return document.querySelector('.pp-acc-head[data-acc="help"]');
+}
+function guideAutoOpen() {
+  var head = guideHead();
+  if (!head) return;
   var seen = false;
   try {
     seen = localStorage.getItem(HELP_SEEN_KEY) === "1";
   } catch (e) {/* 读不到就按没看过处理 */}
-  guideSetOpen(!seen);
-  head.addEventListener("click", function () {
-    /* 以当前 aria-expanded 为准，不另存一份 JS 状态 —— 少一个会和 DOM 不同步的变量 */
-    var open = head.getAttribute("aria-expanded") !== "true";
-    guideSetOpen(open);
-    if (!open) guideRemember();
-  });
+  if (seen) return;
+  ppAccOpen(head);
+  guideMarkSeen();
+}
+(function initGuideDone() {
   var done = document.getElementById("ppGuideDone");
-  if (done) done.addEventListener("click", function () {
-    guideSetOpen(false);
+  var seen = false;
+  try {
+    seen = localStorage.getItem(HELP_SEEN_KEY) === "1";
+  } catch (e) {/* 读不到按没看过 */}
+  guidePaintHint(seen);
+  if (!done) return;
+  done.addEventListener("click", function () {
+    ppAccOpen(null);
     guideRemember();
-    toast("说明收起来了，随时点「📖 使用说明」再看", "good");
+    toast("说明收起来了，随时到「设置 › 使用说明」再看", "good");
   });
 })();
 
@@ -1507,6 +1518,9 @@ function ppShowTab(name) {
   }
   var main = document.getElementById("ppMain");
   if (main) main.scrollTop = 0;
+  /* 第一次进设置才展开使用说明。放在切页之后、滚回顶部之前，
+     展开不会把已滚到顶的视图推走。 */
+  if (name === "setting") guideAutoOpen();
 }
 
 if (ppTabBar) {
@@ -1525,25 +1539,40 @@ if (ppTabBar) {
   });
 }
 
-/* ---------- 设置页的四个折叠行 ----------
-   一次只开一个：四块同时展开又回到 2775px 的长卷，等于没整理。
-   点击已展开的那行会收起，所以没有「全部关上」这个额外状态要维护。 */
-(function initAccordion() {
+/* ---------- 设置页的五个折叠行 ----------
+   一次只开一个：五块同时展开又回到 2775px 的长卷，等于没整理。
+   点击已展开的那行会收起，所以没有「全部关上」这个额外状态要维护。
+   ppAccOpen 单独提出来，供使用说明的「首次自动展开」复用同一套互斥 ——
+   两套各开各的，第一次进设置就会出现说明和推送同时展开。 */
+var ppAccHeads = (function () {
   var acc = document.getElementById("ppAcc");
-  if (!acc) return;
-  var heads = acc.querySelectorAll(".pp-acc-head");
+  return acc ? acc.querySelectorAll(".pp-acc-head") : [];
+})();
 
-  function paint(head, open) {
-    head.setAttribute("aria-expanded", open ? "true" : "false");
-    var body = document.getElementById(head.getAttribute("aria-controls"));
-    if (body) body.hidden = !open;
-  }
+function ppAccPaint(head, open) {
+  head.setAttribute("aria-expanded", open ? "true" : "false");
+  var body = document.getElementById(head.getAttribute("aria-controls"));
+  if (body) body.hidden = !open;
+}
 
-  for (var i = 0; i < heads.length; i += 1) {
-    heads[i].addEventListener("click", function () {
-      var willOpen = this.getAttribute("aria-expanded") !== "true";
-      for (var k = 0; k < heads.length; k += 1) paint(heads[k], false);
-      if (willOpen) paint(this, true);
+/* 传 null 表示全部收起 */
+function ppAccOpen(head) {
+  var i;
+  for (i = 0; i < ppAccHeads.length; i += 1) ppAccPaint(ppAccHeads[i], false);
+  if (head) ppAccPaint(head, true);
+}
+
+(function initAccordion() {
+  var i;
+  for (i = 0; i < ppAccHeads.length; i += 1) {
+    ppAccHeads[i].addEventListener("click", function () {
+      ppAccOpen(this.getAttribute("aria-expanded") === "true" ? null : this);
     });
   }
+  /* 手动收起说明也算看过：否则下次进设置又会被自动展开一次。
+     绑在互斥监听之后，读到的 aria-expanded 已是点击后的状态。 */
+  var helpHead = guideHead();
+  if (helpHead) helpHead.addEventListener("click", function () {
+    if (this.getAttribute("aria-expanded") !== "true") guideRemember();
+  });
 })();
