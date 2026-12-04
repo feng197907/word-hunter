@@ -3266,7 +3266,7 @@ function renderReading() {
   var body = document.getElementById("readingBody");
   body.hidden = false;
   document.getElementById("rdLevel").textContent = RD_LEVEL_LABEL[p.level] || p.level;
-  document.getElementById("rdCount").textContent = "第 " + readingDoneCount() + " / " + READING.length + " 篇已读";
+  document.getElementById("rdCount").textContent = readingDoneCount() + "/" + READING.length + " 篇已读";
   renderRdPick();
   document.getElementById("rdTitle").textContent = p.title;
   document.getElementById("rdTitleZh").textContent = p.titleZh;
@@ -3484,7 +3484,7 @@ function finishPassage() {
   save();
   renderReadingQuiz();
   document.getElementById("starCount").textContent = state.stars;
-  document.getElementById("rdCount").textContent = "第 " + readingDoneCount() + " / " + READING.length + " 篇已读";
+  document.getElementById("rdCount").textContent = readingDoneCount() + "/" + READING.length + " 篇已读";
   renderDailyPill("reading");
   if (goalHit) setTimeout(showDailyDone, 900);
 }

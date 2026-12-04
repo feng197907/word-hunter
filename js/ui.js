@@ -169,7 +169,10 @@ document.getElementById("fillSentenceExample").addEventListener("click", functio
   sentenceInput.value = "I like [apples] very much. | 我非常喜欢苹果\nThis is my [book]. | 这是我的书\nI go to [school] every day. | 我每天去上学\nThe [sun] is in the sky. | 太阳在天上";
   previewSentences();
 });
-document.getElementById("modeBar").addEventListener("click", function (e) {
+/* 换玩法/换题型统一委托在面板容器上：分段控件在答题卡里，
+   战斗/阅读入口卡在答题卡下面，「换装」在「我的」页 —— 三处不在一棵子树里，
+   挂在 #modeBar 上会让移出去的两个按钮彻底失效。 */
+document.getElementById("tabPanels").addEventListener("click", function (e) {
   var btn = e.target;
   while (btn && btn !== this && btn.getAttribute && btn.getAttribute("data-mode") === null) {
     btn = btn.parentNode;
@@ -237,21 +240,48 @@ document.addEventListener("keydown", function (e) {
   }
 });
 
-/* 折叠区：图鉴 / 错词 / 奖励默认收起，把首屏让给答题卡。
- * 展开状态只放内存、不落盘 —— 刷新回到收起，孩子每次打开都能看到"下面还有什么"。
- * 收起时内部内容仍会被 render 更新，只是不占高度。 */
-(function bindFolds() {
-  var heads = document.querySelectorAll(".fold-head");
-  for (var i = 0; i < heads.length; i += 1) {
-    heads[i].addEventListener("click", function () {
-      var body = document.getElementById(this.getAttribute("data-fold"));
-      if (!body) return;
-      var willOpen = body.hidden;
-      body.hidden = !willOpen;
-      this.setAttribute("aria-expanded", willOpen ? "true" : "false");
-      this.classList.toggle("open", willOpen);
-    });
+/* 底部四格导航（第十版）：练习 / 图鉴 / 复习 / 我的。
+ * 只做三件事：面板显隐、按钮高亮、滚动归顶。
+ * 不建路由、不改 URL —— 这是「一屏一个动作」的单页，不需要历史记录；
+ * 再点一次当前格等于回到顶部，代替手机上并不存在的「点状态栏回顶」。 */
+(function bindTabs() {
+  var bar = document.getElementById("tabBar");
+  var panels = document.getElementById("tabPanels");
+  if (!bar || !panels) return;
+  var current = "";
+
+  function show(name) {
+    if (!name) return;
+    if (name === current) {
+      panels.scrollTop = 0;
+      return;
+    }
+    current = name;
+    var list = panels.querySelectorAll(".tab-panel");
+    for (var i = 0; i < list.length; i += 1) {
+      list[i].hidden = list[i].getAttribute("data-panel") !== name;
+    }
+    var btns = bar.querySelectorAll("button");
+    for (var j = 0; j < btns.length; j += 1) {
+      var on = btns[j].getAttribute("data-tab") === name;
+      btns[j].classList.toggle("active", on);
+      if (on) btns[j].setAttribute("aria-current", "page");
+      else btns[j].removeAttribute("aria-current");
+    }
+    panels.scrollTop = 0;
   }
+
+  bar.addEventListener("click", function (e) {
+    var b = e.target;
+    while (b && b !== bar && !(b.getAttribute && b.getAttribute("data-tab"))) b = b.parentNode;
+    if (!b || b === bar || !b.getAttribute("data-tab")) return;
+    show(b.getAttribute("data-tab"));
+  });
+
+  /* 复习页里的「开始复习」「错词特训」把题出在练习页的答题卡上，
+     触发后必须把人带过去，否则点了没反应 —— 那是上一版最容易被骂的坑 */
+  window.whShowTab = show;
+  show("practice");
 })();
 
 /* 设置与工具面板：顶栏只留一个「⋯」，四个工具按钮搬进面板里。

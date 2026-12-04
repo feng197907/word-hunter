@@ -3507,6 +3507,275 @@
     ol.guide-list li { padding-left: 22px; }
   }
 
+  /* ===== 第十版 · 三段骨架（2026-12-04）
+     原来是一张 771px 的答题卡撑满首屏，图鉴/错词/复习/商店四条折叠带全在
+     907px 以下 —— 首屏之外 63px，正好是没人会看到的位置。
+     现在改成：固定的顶栏说「今天怎么样」，唯一滚动的中间只放一个动作，
+     固定的底部四格去别处。「战斗/阅读」不占格，是练习页答题卡下面两张入口卡。
+     数值全部走令牌；新增的 --r-md 补上 DESIGN.md 里缺的 14px 那一档。 */
+
+  :root {
+    --r-md: 14px;
+    --tab-h: 52px;                 /* 底栏按钮区，安全区另算 */
+    --tab-ico: 22px;
+  }
+
+  .gh-body {
+    height: 100vh;
+    height: 100dvh;
+    padding: 0;
+    overflow: hidden;              /* 滚动交给 .tab-panels，body 不再滚 */
+  }
+  .gh-body .app {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+    padding: 0;
+  }
+
+  /* 顶栏：永远不动。只回答「今天怎么样」，不放任何入口 */
+  .gh-body header {
+    flex: 0 0 auto;
+    /* 第 65 行给 header 留过 flex-wrap: wrap，那时它是横排。
+       改成纵向之后 wrap 会变成「多列换行」：状态行被挤到第二列，
+       整行溢出到 565px，右边两个胶囊直接掉出屏幕。必须显式关掉 */
+    flex-wrap: nowrap;
+    margin: 0;
+    padding: calc(var(--sp-3) + env(safe-area-inset-top)) var(--sp-4) 0;
+  }
+
+  /* 中间：唯一滚动区。一屏只装一个动作 */
+  .gh-body .tab-panels {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-y: contain;
+    padding: var(--sp-3) var(--sp-4) calc(var(--sp-4) + env(safe-area-inset-bottom));
+    scrollbar-width: none;
+  }
+  .gh-body .tab-panels::-webkit-scrollbar { display: none; }
+
+  /* 底栏：永远不动。四格 = 四个面板，图标一律 SVG，不用 emoji */
+  .gh-body .tab-bar {
+    flex: 0 0 auto;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--sp-1);
+    padding: var(--sp-2) var(--sp-2) calc(var(--sp-2) + env(safe-area-inset-bottom));
+    background: var(--surface);
+    border-top: 1px solid var(--line);
+    z-index: 10;
+  }
+  .gh-body .tab-bar button {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 2px;
+    min-height: var(--tab-h);
+    padding: var(--sp-1) 0;
+    border: 0;
+    border-radius: var(--r-sm);
+    background: none;
+    color: var(--ink-3);
+    font: 600 var(--fs-13) var(--font);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .gh-body .tab-bar button .ic {
+    width: var(--tab-ico); height: var(--tab-ico);
+    fill: none; stroke: currentColor;
+  }
+  /* 选中格用浅橙底而不是橙色实底：一屏只允许一处橙色实底，那处留给主按钮 */
+  .gh-body .tab-bar button.active {
+    color: var(--brand-deep);
+    background: var(--brand-soft);
+    font-weight: 700;
+  }
+  .gh-body .tab-bar button:active { transform: scale(.96); }
+
+  /* 面板小标题：替掉原来的折叠条标题，位置从「入口」变成「页面标题」 */
+  .panel-head {
+    display: flex; align-items: baseline; justify-content: space-between;
+    gap: var(--sp-2);
+    margin: var(--sp-3) 0;
+    padding: 0 var(--sp-1);
+  }
+  .tab-panel > .panel-head:first-child { margin-top: var(--sp-1); }
+  .panel-head h2 {
+    margin: 0;
+    font: 800 var(--fs-20) var(--font);
+    color: var(--ink);
+    letter-spacing: -.01em;
+  }
+  .panel-head small { font: 600 var(--fs-13) var(--font); color: var(--ink-2); }
+
+  /* 换场景入口卡：放在答题卡下面，滑一下就看见，不抢首屏 */
+  .launch-row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--sp-2);
+    margin-top: var(--sp-3);
+  }
+  .launch-row.single { grid-template-columns: 1fr; }
+  .launch-row button {
+    display: flex; align-items: center; justify-content: center;
+    gap: var(--sp-2);
+    min-height: 48px;
+    padding: 0 var(--sp-3);
+    border: 1px solid var(--line);
+    border-radius: var(--r-md);
+    background: var(--surface);
+    color: var(--ink);
+    font: 700 var(--fs-15) var(--font);
+    cursor: pointer;
+    box-shadow: var(--sh-1);
+  }
+  .launch-row button .ic { width: 22px; height: 22px; flex: 0 0 auto; }
+  .launch-row button:active { transform: scale(.97); background: var(--surface-2); }
+
+  /* 状态行改成四等分：原来靠横向滚动，390 宽下永远只看得见两个半胶囊，
+     「今天 0/12」和「连续 0 天」正好是被裁掉的那两个 —— 等于没有 */
+  .gh-body .hud {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    width: 100%;
+    margin: 0;
+    gap: var(--sp-2);
+    overflow: visible;
+    -webkit-mask-image: none;
+    mask-image: none;
+    padding: 2px 0 4px;
+  }
+  .gh-body .hud .pill {
+    display: flex; align-items: center; justify-content: center;
+    gap: 2px;
+    min-width: 0;
+    height: 36px;
+    padding: 0 var(--sp-1);
+    overflow: hidden;
+  }
+
+  /* 卡片顶上那条三色渐变细线是纯装饰：三条色相并列，既不传达状态，
+     又占掉「一屏只许一处橙色实底」的名额。它在四层覆盖里被反复重新定义过
+     （2492 / 2542 / 2763 都在抢 .game-card::before），直接按 :before 关掉最干净 */
+  .gh-body .game-card { background-image: none; }
+  .gh-body .game-card::before { display: none; }
+
+  /* 工具条一行四格：图标在上文字在下，52px 就够。
+     原来 4 个按钮在 390 宽下折成 2+2 两行（96px），第二行还会被 toast 和弹层压住 */
+  .gh-body .tools {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--sp-2);
+  }
+  .gh-body .tool {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 2px;
+    min-height: 52px;
+    padding: var(--sp-1) 0;
+    border-radius: var(--r-md);
+    font: 600 var(--fs-13) var(--font);
+  }
+  .gh-body .tool .ic { width: 18px; height: 18px; flex: 0 0 auto; }
+  /* 锁住的「换一只」只靠灰掉，不加锁的 emoji：图标已经说明它是个跳过动作 */
+  .gh-body .tool:disabled { color: var(--ink-3); background: var(--surface-2); opacity: .72; }
+  .gh-body .hintbox { margin-top: var(--sp-3); }
+
+  /* 认读态：精灵缩小一档，给四个选项腾地方。
+     这一步每个新词都会走，是最常见的一屏，必须整屏装得下 */
+  /* 顶部那句「第 N 关 · 先认一认这个新词」和下面的「第一次见，先认一认」是同一句话，
+     留一条就够，省下 35px 正好把四个选项全塞进一屏 */
+  .gh-body .game-card.rec-mode .prompt { display: none; }
+  .gh-body .game-card.rec-mode .creature { gap: var(--sp-3); margin-bottom: var(--sp-3); }
+  .gh-body .game-card.rec-mode .creature-face {
+    width: 88px; height: 88px; flex: 0 0 88px;
+  }
+
+  /* 今日任务条：小屏不再竖排。原来 ≤640 强制 column + 按钮满宽，
+     一条 banner 吃掉 137px，把答题卡和工具条全顶出首屏 —— 而这条的
+     主按钮本身也被顶出去了。现在保持横排：左边标题+进度，右边主按钮。 */
+  .gh-body .task-banner {
+    flex-direction: row;
+    align-items: center;
+    gap: var(--sp-2);
+    padding: var(--sp-3);
+    border-radius: var(--r-md);
+    background: var(--surface);
+    box-shadow: var(--sh-1);
+  }
+  .gh-body .task-banner.on,
+  .gh-body .task-banner.finished { background: var(--surface); }
+  .gh-body .tb-sub {
+    margin-top: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .gh-body .tb-bar { margin-top: var(--sp-2); }
+  /* 主按钮只允许纯色实底：原来那条 indigo→orange 的渐变，是这一屏第二处
+     「高饱和色块」，和「一屏一处主行动」直接冲突 */
+  .gh-body .tb-go {
+    width: auto;
+    padding: 0 var(--sp-3);
+    border-radius: var(--r-md);
+    background: var(--brand);
+    font: 700 var(--fs-15) var(--font);
+  }
+  .gh-body .tb-alt { border-radius: var(--r-sm); }
+
+  /* 字母格与拼写格改成「按数量均分、有上限」：
+     原来 46/48px 固定宽 + 8px 间距，390 宽一行只放得下 5 个 ——
+     potato(6) 会换行，umbrella(8) 更惨，卡片高度随词长跳动，一屏预算就不成立了。
+     现在 flex-basis 0 + max-width 封顶：3 个字母时不比原来宽，8 个字母时刚好一行。 */
+  .gh-body .slots, .gh-body .letters {
+    gap: var(--sp-1);
+    flex-wrap: nowrap;
+    justify-content: center;
+  }
+  .gh-body .slot, .gh-body .tile {
+    flex: 1 1 0;
+    width: auto;
+    min-width: 0;
+    max-width: 48px;
+  }
+  .gh-body .slot.fixed,
+  .gh-body .slot.fixed.fixed-hyphen { flex: 0 0 auto; }
+
+  /* 阅读页顶部那一行原来用 flex + space-between，三块内容抢一条 322 宽的线，
+     「基础篇」被压成两行、「x/79 篇已读」也折行。改成三列定宽：级别不换行、
+     计数可省略、下拉吃剩下的空间。 */
+  .gh-body .rd-top {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--sp-2);
+  }
+  .gh-body .rd-level { white-space: nowrap; }
+  .gh-body .rd-count {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .gh-body .rd-pick { max-width: 132px; }
+
+  /* toast 抬高到底栏之上，否则会被四格压住一半 */
+  .gh-body .toast {
+    bottom: calc(var(--tab-h) + var(--sp-5) + env(safe-area-inset-bottom));
+  }
+
+  /* 桌面宽屏：四格不再均分整列（680 宽时每格 170，一个图标配两个字会空得发慌），
+     改成固定 128 宽居中；底栏背景仍然满宽，否则会露出页面底 */
+  @media (min-width: 768px) {
+    .gh-body .tab-bar {
+      display: flex;
+      justify-content: center;
+      gap: var(--sp-3);
+    }
+    .gh-body .tab-bar button { width: 128px; }
+  }
+
 </style>
 </head>
 <body class="pp-body">
@@ -10584,6 +10853,8 @@ function startMemReview() {
   state.combo = 0;
   save();
   newRound();
+  /* 复习入口在「复习」页，题目渲染在练习页的答题卡上 —— 必须把人带过去 */
+  if (window.whShowTab) window.whShowTab("practice");
   var rest = memDueCount() - keys.length;
   toast(rest > 0
     ? "📅 到期复习：先练这 " + keys.length + " 个，还有 " + rest + " 个排在后面"

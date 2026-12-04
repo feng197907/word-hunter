@@ -743,6 +743,10 @@ function renderWrongRank() {
     empty.className = "wrong-empty";
     empty.textContent = "答错的词会自动排到这里，答对一次就少欠一次，欠账清零就下榜。";
     box.appendChild(empty);
+    /* 这里原来直接 return，函数末尾那句 renderMemory() 就永远不执行。
+       折叠时代没人发现（复习面板本来就看不见），现在两块并排在「复习」页，
+       「今天没有欠账」的日子复习计划会整块空白。 */
+    if (typeof renderMemory === "function") renderMemory();
     return;
   }
   list.forEach(function (item, i) {
@@ -847,6 +851,8 @@ function startDrill() {
   state.combo = 0;
   save();
   newRound();
+  /* 特训入口在「复习」页，题却出在练习页的答题卡上 —— 不切过去孩子会以为没反应 */
+  if (window.whShowTab) window.whShowTab("practice");
   toast("错词特训：这 " + keys.length + " 个词，练对一个就少欠一次", "good");
 }
 function exitDrill() {
@@ -1089,8 +1095,11 @@ function renderRecognize() {
   document.getElementById("hintZh").textContent = "认一次，接着就要把它拼出来";
   document.getElementById("creatureFace").innerHTML = spriteHtml(task.en, task.emoji);
   document.getElementById("recWord").textContent = task.en;
+  /* 认读是插入的一步，不给人切模式的机会：四个分段留在这儿既占 68px，
+     又暗示「可以切走」，切走这题就白认了 */
+  document.getElementById("gameCard").classList.add("rec-mode");
   var bar = document.getElementById("modeBar");
-  bar.classList.remove("gone");
+  bar.classList.add("gone");
   bar.querySelectorAll("button").forEach(function (b) {
     b.classList.toggle("active", b.getAttribute("data-mode") === state.mode);
   });
@@ -1167,9 +1176,20 @@ function answerRecog(i) {
   sfx("no");
 }
 
+/* 工具按钮 = SVG 图标 + 文字 span。这里只改 span：
+   直接写 btn.textContent 会把图标一起冲掉，文案里再补个 ⏭️ 就成了叠两个图标。 */
+function setToolText(id, text) {
+  var btn = document.getElementById(id);
+  if (!btn) return;
+  var tx = btn.querySelector(".tool-tx");
+  if (tx) tx.textContent = text;
+  else btn.textContent = text;
+}
+
 function render() {
   // Logo 跟着装备的皮肤走；放在最前面，阅读/认读模式提前 return 时也能同步
   if (typeof shopSyncAvatar === "function") shopSyncAvatar();
+  document.getElementById("gameCard").classList.remove("rec-mode");
   renderWrongRank();
   /* banner 必须在这里刷，不能放在函数末尾：下面「阅读」和「认读」两个分支会提前 return，
      而任务里的新词现在默认先出认读（M6），点「完成当日任务」后正好落进那个分支 ——
@@ -1244,12 +1264,10 @@ function render() {
   document.getElementById("comboCount").textContent = state.combo;
   document.getElementById("comboPill").classList.toggle("hot", state.combo >= 3);
   renderDailyPill(isSentence ? "sentence" : "word");
-  var hintText = state.hintMsg;
-  // "第一关送分"只给自由练习的第一次：特训/任务里的题是把答案念出来，等于白送
-  if (!hintText && state.round === 1 && !isSentence && !isListen && !state.drillMode && !state.taskMode) {
-    hintText = "第一关送分：按顺序点 " + answerLetters(task.en).split("").join(" → ") + " 就能收服它！";
-  }
-  document.getElementById("hintbox").textContent = hintText;
+  /* 原来第 1 关会把答案直接写出来（「按顺序点 r → i → g → h → t」）。
+     省下的只是第一次点击，代价是孩子学会等提示，而不是先自己读一遍单词。
+     现在这里只显示真的点了「提示」之后的话；没点过就是空，:empty 不占高度。 */
+  document.getElementById("hintbox").textContent = state.hintMsg || "";
   var slots = document.getElementById("slots");
   slots.innerHTML = "";
   var slotAnswer = task.en;
@@ -1306,7 +1324,7 @@ function render() {
     // 特训/复习里允许跳过，但跳过的词不会消失，等于白练一轮
     var isMemSkip = state.drillKind === "memory";
     skipBtn.disabled = false;
-    skipBtn.textContent = "⏭️ 跳过这个";
+    setToolText("skipBtn", "跳过这个");
     skipBtn.title = isMemSkip
       ? "跳过的话，这个词明天还会到期"
       : "跳过的话，这个词还留在错词榜上";
@@ -1316,13 +1334,13 @@ function render() {
     var usedSkip = state.taskSkipUsed.indexOf(skipKey) >= 0;
     var lastOne = state.taskQueue.length <= 1;
     skipBtn.disabled = usedSkip || lastOne;
-    skipBtn.textContent = lastOne ? "🔒 最后一题" : usedSkip ? "🔒 放过了" : "⏭️ 先放一放";
+    setToolText("skipBtn", lastOne ? "最后一题" : usedSkip ? "放过了" : "先放一放");
     skipBtn.title = lastOne ? "这是今日任务的最后一题，拼完就完成啦" : usedSkip ? "这道题已经放过一次，这次要拼完" : "想不出来可以先放到最后";
   } else {
     var skipRec = state.caught[task.key];
     var skipLocked = !!(skipRec && skipRec.skips >= 2);
     skipBtn.disabled = skipLocked;
-    skipBtn.textContent = skipLocked ? "🔒 跑不掉了" : "⏭️ 换一只";
+    setToolText("skipBtn", skipLocked ? "跑不掉了" : "换一只");
     skipBtn.title = "";
   }
   renderAlbum();
@@ -1504,12 +1522,12 @@ function renderTaskBanner() {
   if (barEl) barEl.style.width = pct + "%";
   el.classList.toggle("on", !!(state.taskMode || inMem));
   el.classList.toggle("finished", finished && !inMem && due <= 0);
-  if (inMem) goBtn.textContent = "⏸ 退出复习";
-  else if (state.taskMode) goBtn.textContent = "⏸ 先退出";
-  else if (due > 0) goBtn.textContent = "📅 先复习 " + reviewN + " 个词";
-  else if (finished) goBtn.textContent = "✨ 已做完";
-  else if (done > 0) goBtn.textContent = "▶️ 继续做 · 还剩 " + pending;
-  else goBtn.textContent = "▶️ 完成当日任务";
+  if (inMem) goBtn.textContent = "退出复习";
+  else if (state.taskMode) goBtn.textContent = "先退出";
+  else if (due > 0) goBtn.textContent = "先复习 " + reviewN + " 个词";
+  else if (finished) goBtn.textContent = "已做完";
+  else if (done > 0) goBtn.textContent = "继续做 · 还剩 " + pending;
+  else goBtn.textContent = "完成当日任务";
   /* 主按钮被复习占用时，任务必须还有一条路可走：孩子可能今天就想先做家长布置的，
      或者复习练一半退出来 —— 不能让任务点不到。 */
   var altBtn = document.getElementById("taskAltBtn");

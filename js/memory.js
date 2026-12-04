@@ -306,6 +306,8 @@ function startMemReview() {
   state.combo = 0;
   save();
   newRound();
+  /* 复习入口在「复习」页，题目渲染在练习页的答题卡上 —— 必须把人带过去 */
+  if (window.whShowTab) window.whShowTab("practice");
   var rest = memDueCount() - keys.length;
   toast(rest > 0
     ? "📅 到期复习：先练这 " + keys.length + " 个，还有 " + rest + " 个排在后面"

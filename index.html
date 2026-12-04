@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="css/style.css">
 
 </head>
-<body>
+<body class="gh-body">
 <div class="app">
   <header>
     <!-- 第一行只放「我是谁」和「还能去哪」：品牌 + 当前孩子 + 更多。
@@ -36,6 +36,12 @@
     </div>
   </header>
 
+  <!-- 三段骨架（第十版）：上面这一条永远不动，只说「今天怎么样」；
+       中间是唯一会滚动的一屏，一屏只放一个动作；
+       下面那条 four 格导航永远不动，孩子不用滑就知道还能去哪。 -->
+  <main class="tab-panels" id="tabPanels">
+  <section class="tab-panel" id="panelPractice" data-panel="practice">
+
   <div class="task-banner" id="taskBanner" hidden>
     <div class="tb-main">
       <div class="tb-title" id="taskBannerTitle">📋 今日任务</div>
@@ -45,7 +51,7 @@
     <!-- 次要入口：到期复习和今日任务同时在时，主按钮让给复习，
          任务不能因此变得点不到，否则孩子「复习没练完就退出」会把任务堵死 -->
     <button class="tb-alt" id="taskAltBtn" type="button" hidden>或先做今日任务</button>
-    <button class="tb-go" id="taskGoBtn">▶️ 完成当日任务</button>
+    <button class="tb-go" id="taskGoBtn">完成当日任务</button>
   </div>
 
   <div class="card game-card" id="gameCard">
@@ -57,11 +63,6 @@
         <button data-mode="listen" role="tab">听写</button>
         <button data-mode="sentence" role="tab">句子</button>
         <button data-mode="mixed" role="tab">混合</button>
-      </div>
-      <div class="mode-launch" role="group" aria-label="其他玩法">
-        <button data-mode="battle" type="button"><span class="launch-ico" aria-hidden="true">⚔️</span>战斗</button>
-        <button data-mode="shop" type="button"><span class="launch-ico" aria-hidden="true">🎨</span>换装</button>
-        <button data-mode="reading" type="button"><span class="launch-ico" aria-hidden="true">📖</span>阅读</button>
       </div>
     </div>
     <div class="prompt" id="prompt">第 1 关 · 拼出它的英文名字，收服这只小精灵</div>
@@ -86,11 +87,25 @@
     <div class="slots" id="slots"></div>
     <div class="letters" id="letters"></div>
 
+    <!-- 四个工具压成一行：原来折成 2+2 两行，白占 44px，第二行还会被弹层压住。
+         图标一律 SVG —— emoji 字形在 Windows / 安卓 / iOS 上不一样，同屏还会彩色单色混排 -->
     <div class="tools" id="toolsRow">
-      <button class="tool" id="hintBtn">💡 提示一下</button>
-      <button class="tool" id="undoBtn">↩️ 退一个</button>
-      <button class="tool" id="skipBtn">⏭️ 换一只</button>
-      <button class="tool" id="resetBtn">🔄 重来</button>
+      <button class="tool" id="hintBtn">
+        <svg class="ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.4.3.5.7.5 1.1h6c0-.4.1-.8.5-1.1A6 6 0 0 0 12 3z"/></svg>
+        <span class="tool-tx">提示</span>
+      </button>
+      <button class="tool" id="undoBtn">
+        <svg class="ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5 8 12l7 7"/></svg>
+        <span class="tool-tx">退一个</span>
+      </button>
+      <button class="tool" id="skipBtn">
+        <svg class="ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 5l9 7-9 7z"/><path d="M18 5v14"/></svg>
+        <span class="tool-tx">换一只</span>
+      </button>
+      <button class="tool" id="resetBtn">
+        <svg class="ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 0 1 13.6-5.7M20 12a8 8 0 0 1-13.6 5.7"/><path d="M18 3v4h-4M6 21v-4h4"/></svg>
+        <span class="tool-tx">重来</span>
+      </button>
     </div>
     <div class="hintbox" id="hintbox"></div>
 
@@ -115,47 +130,78 @@
     </div>
   </div>
 
-  <button type="button" class="fold-head" id="foldAlbumHead" data-fold="albumFold" aria-expanded="false" aria-controls="albumFold">
-    <span class="fold-title">📒 我的精灵图鉴</span>
-    <small id="albumCount">已收服 0 / 24</small>
-    <span class="fold-caret" aria-hidden="true"></span>
-  </button>
-  <div class="fold-body" id="albumFold" hidden>
+  <!-- 两个换场景的入口：滑一下就在答题卡下面，不和答题抢首屏 -->
+  <div class="launch-row" id="launchRow">
+    <button type="button" data-mode="battle">
+      <svg class="ic" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 4.5 13.5H11l-1 8.5L18.5 10H12z"/></svg>
+      去打一关
+    </button>
+    <button type="button" data-mode="reading">
+      <svg class="ic" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6.5C10.2 5.2 7.2 4.6 4 5.1v12.6c3.2-.5 6.2.1 8 1.4 1.8-1.3 4.8-1.9 8-1.4V5.1c-3.2-.5-6.2.1-8 1.4z"/><path d="M12 6.5v12.6"/></svg>
+      读一篇
+    </button>
+  </div>
+  </section>
+
+  <section class="tab-panel" id="panelAlbum" data-panel="album" hidden>
+    <div class="panel-head">
+      <h2>我的精灵图鉴</h2>
+      <small id="albumCount">已收服 0 / 24</small>
+    </div>
     <div class="album" id="album"></div>
-  </div>
+  </section>
 
-  <button type="button" class="fold-head" id="foldWrongHead" data-fold="wrongFold" aria-expanded="false" aria-controls="wrongFold">
-    <span class="fold-title">🎯 错词排行</span>
-    <small id="wrongCount">本册没有欠账</small>
-    <span class="fold-caret" aria-hidden="true"></span>
-  </button>
-  <div class="fold-body" id="wrongFold" hidden>
-    <div class="wrong-rank" id="wrongRank"></div>
-  </div>
-
-  <!-- 记忆曲线：到期词自动排期，孩子每天温一遍就升一级，间隔越拉越长。
-       和上面的错词排行分开摆：错词榜是「刚错的、马上要改」，这里是「隔了几天还记得吗」。
-       默认折叠，标题右侧的 small 会写「今天有 N 个词要复习」，不展开也知道有没有事。 -->
-  <button type="button" class="fold-head" id="foldMemHead" data-fold="memFold" aria-expanded="false" aria-controls="memFold">
-    <span class="fold-title">📅 复习计划</span>
-    <small id="memCount">没有到期的词</small>
-    <span class="fold-caret" aria-hidden="true"></span>
-  </button>
-  <div class="fold-body" id="memFold" hidden>
+  <section class="tab-panel" id="panelMemory" data-panel="memory" hidden>
+    <div class="panel-head">
+      <h2>复习计划</h2>
+      <small id="memCount">没有到期的词</small>
+    </div>
     <div class="mem-panel" id="memPanel"></div>
-  </div>
+    <div class="panel-head">
+      <h2>错词排行</h2>
+      <small id="wrongCount">本册没有欠账</small>
+    </div>
+    <div class="wrong-rank" id="wrongRank"></div>
+  </section>
 
-  <button type="button" class="fold-head" id="foldShopHead" data-fold="shopFold" aria-expanded="false" aria-controls="shopFold">
-    <span class="fold-title">🎁 奖励商店</span>
-    <small id="shopCount">攒够星星就能兑换</small>
-    <span class="fold-caret" aria-hidden="true"></span>
-  </button>
-  <div class="fold-body" id="shopFold" hidden>
+  <section class="tab-panel" id="panelMine" data-panel="mine" hidden>
+    <div class="launch-row single">
+      <button type="button" data-mode="shop">
+        <svg class="ic" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 7a2 2 0 1 0-2 2v1.2"/><path d="M12 10.2 3.8 15.6a1.2 1.2 0 0 0 .7 2.2h15a1.2 1.2 0 0 0 .7-2.2z"/></svg>
+        换装小屋
+      </button>
+    </div>
+    <div class="panel-head">
+      <h2>奖励商店</h2>
+      <small id="shopCount">攒够星星就能兑换</small>
+    </div>
     <div class="rewards" id="rewards"></div>
     <div class="redeems" id="redeems"></div>
-  </div>
+    <div class="footer" id="footer">连击有加成 · 每天完成目标会有一份仪式奖励<br>积分和奖品由家长密码保护 · 进度自动保存在这台电脑</div>
+  </section>
 
-  <div class="footer" id="footer">连击有加成 · 每天完成目标会有一份仪式奖励 · 积分和奖品由家长密码保护 · 进度自动保存在这台电脑</div>
+  </main>
+
+  <!-- 底部四格：代替原来折到 900px 以下、谁也看不见的四条折叠带。
+       战斗与阅读不单独占格，它们是练习页的两张入口卡；换装和商店归「我的」。 -->
+  <nav class="tab-bar" id="tabBar" aria-label="主导航">
+    <button type="button" data-tab="practice" class="active" aria-current="page">
+      <svg class="ic" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1" fill="currentColor" stroke="none"/></svg>
+      <span>练习</span>
+    </button>
+    <button type="button" data-tab="album">
+      <svg class="ic" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.6"/></svg>
+      <span>图鉴</span>
+    </button>
+    <button type="button" data-tab="memory">
+      <svg class="ic" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M8 3v4M16 3v4M3.5 10h17"/></svg>
+      <span>复习</span>
+    </button>
+    <button type="button" data-tab="mine">
+      <svg class="ic" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20.5v-1a6 6 0 0 1 12 0v1"/></svg>
+      <span>我的</span>
+    </button>
+  </nav>
 </div>
 
 <!-- 设置与工具：原来挤在顶栏的四个按钮搬到这里。桌面端是从「⋯」长出来的小卡片，

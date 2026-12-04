@@ -3508,10 +3508,279 @@
     ol.guide-list li { padding-left: 22px; }
   }
 
+  /* ===== 第十版 · 三段骨架（2026-12-04）
+     原来是一张 771px 的答题卡撑满首屏，图鉴/错词/复习/商店四条折叠带全在
+     907px 以下 —— 首屏之外 63px，正好是没人会看到的位置。
+     现在改成：固定的顶栏说「今天怎么样」，唯一滚动的中间只放一个动作，
+     固定的底部四格去别处。「战斗/阅读」不占格，是练习页答题卡下面两张入口卡。
+     数值全部走令牌；新增的 --r-md 补上 DESIGN.md 里缺的 14px 那一档。 */
+
+  :root {
+    --r-md: 14px;
+    --tab-h: 52px;                 /* 底栏按钮区，安全区另算 */
+    --tab-ico: 22px;
+  }
+
+  .gh-body {
+    height: 100vh;
+    height: 100dvh;
+    padding: 0;
+    overflow: hidden;              /* 滚动交给 .tab-panels，body 不再滚 */
+  }
+  .gh-body .app {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+    padding: 0;
+  }
+
+  /* 顶栏：永远不动。只回答「今天怎么样」，不放任何入口 */
+  .gh-body header {
+    flex: 0 0 auto;
+    /* 第 65 行给 header 留过 flex-wrap: wrap，那时它是横排。
+       改成纵向之后 wrap 会变成「多列换行」：状态行被挤到第二列，
+       整行溢出到 565px，右边两个胶囊直接掉出屏幕。必须显式关掉 */
+    flex-wrap: nowrap;
+    margin: 0;
+    padding: calc(var(--sp-3) + env(safe-area-inset-top)) var(--sp-4) 0;
+  }
+
+  /* 中间：唯一滚动区。一屏只装一个动作 */
+  .gh-body .tab-panels {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-y: contain;
+    padding: var(--sp-3) var(--sp-4) calc(var(--sp-4) + env(safe-area-inset-bottom));
+    scrollbar-width: none;
+  }
+  .gh-body .tab-panels::-webkit-scrollbar { display: none; }
+
+  /* 底栏：永远不动。四格 = 四个面板，图标一律 SVG，不用 emoji */
+  .gh-body .tab-bar {
+    flex: 0 0 auto;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--sp-1);
+    padding: var(--sp-2) var(--sp-2) calc(var(--sp-2) + env(safe-area-inset-bottom));
+    background: var(--surface);
+    border-top: 1px solid var(--line);
+    z-index: 10;
+  }
+  .gh-body .tab-bar button {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 2px;
+    min-height: var(--tab-h);
+    padding: var(--sp-1) 0;
+    border: 0;
+    border-radius: var(--r-sm);
+    background: none;
+    color: var(--ink-3);
+    font: 600 var(--fs-13) var(--font);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .gh-body .tab-bar button .ic {
+    width: var(--tab-ico); height: var(--tab-ico);
+    fill: none; stroke: currentColor;
+  }
+  /* 选中格用浅橙底而不是橙色实底：一屏只允许一处橙色实底，那处留给主按钮 */
+  .gh-body .tab-bar button.active {
+    color: var(--brand-deep);
+    background: var(--brand-soft);
+    font-weight: 700;
+  }
+  .gh-body .tab-bar button:active { transform: scale(.96); }
+
+  /* 面板小标题：替掉原来的折叠条标题，位置从「入口」变成「页面标题」 */
+  .panel-head {
+    display: flex; align-items: baseline; justify-content: space-between;
+    gap: var(--sp-2);
+    margin: var(--sp-3) 0;
+    padding: 0 var(--sp-1);
+  }
+  .tab-panel > .panel-head:first-child { margin-top: var(--sp-1); }
+  .panel-head h2 {
+    margin: 0;
+    font: 800 var(--fs-20) var(--font);
+    color: var(--ink);
+    letter-spacing: -.01em;
+  }
+  .panel-head small { font: 600 var(--fs-13) var(--font); color: var(--ink-2); }
+
+  /* 换场景入口卡：放在答题卡下面，滑一下就看见，不抢首屏 */
+  .launch-row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--sp-2);
+    margin-top: var(--sp-3);
+  }
+  .launch-row.single { grid-template-columns: 1fr; }
+  .launch-row button {
+    display: flex; align-items: center; justify-content: center;
+    gap: var(--sp-2);
+    min-height: 48px;
+    padding: 0 var(--sp-3);
+    border: 1px solid var(--line);
+    border-radius: var(--r-md);
+    background: var(--surface);
+    color: var(--ink);
+    font: 700 var(--fs-15) var(--font);
+    cursor: pointer;
+    box-shadow: var(--sh-1);
+  }
+  .launch-row button .ic { width: 22px; height: 22px; flex: 0 0 auto; }
+  .launch-row button:active { transform: scale(.97); background: var(--surface-2); }
+
+  /* 状态行改成四等分：原来靠横向滚动，390 宽下永远只看得见两个半胶囊，
+     「今天 0/12」和「连续 0 天」正好是被裁掉的那两个 —— 等于没有 */
+  .gh-body .hud {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    width: 100%;
+    margin: 0;
+    gap: var(--sp-2);
+    overflow: visible;
+    -webkit-mask-image: none;
+    mask-image: none;
+    padding: 2px 0 4px;
+  }
+  .gh-body .hud .pill {
+    display: flex; align-items: center; justify-content: center;
+    gap: 2px;
+    min-width: 0;
+    height: 36px;
+    padding: 0 var(--sp-1);
+    overflow: hidden;
+  }
+
+  /* 卡片顶上那条三色渐变细线是纯装饰：三条色相并列，既不传达状态，
+     又占掉「一屏只许一处橙色实底」的名额。它在四层覆盖里被反复重新定义过
+     （2492 / 2542 / 2763 都在抢 .game-card::before），直接按 :before 关掉最干净 */
+  .gh-body .game-card { background-image: none; }
+  .gh-body .game-card::before { display: none; }
+
+  /* 工具条一行四格：图标在上文字在下，52px 就够。
+     原来 4 个按钮在 390 宽下折成 2+2 两行（96px），第二行还会被 toast 和弹层压住 */
+  .gh-body .tools {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--sp-2);
+  }
+  .gh-body .tool {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 2px;
+    min-height: 52px;
+    padding: var(--sp-1) 0;
+    border-radius: var(--r-md);
+    font: 600 var(--fs-13) var(--font);
+  }
+  .gh-body .tool .ic { width: 18px; height: 18px; flex: 0 0 auto; }
+  /* 锁住的「换一只」只靠灰掉，不加锁的 emoji：图标已经说明它是个跳过动作 */
+  .gh-body .tool:disabled { color: var(--ink-3); background: var(--surface-2); opacity: .72; }
+  .gh-body .hintbox { margin-top: var(--sp-3); }
+
+  /* 认读态：精灵缩小一档，给四个选项腾地方。
+     这一步每个新词都会走，是最常见的一屏，必须整屏装得下 */
+  /* 顶部那句「第 N 关 · 先认一认这个新词」和下面的「第一次见，先认一认」是同一句话，
+     留一条就够，省下 35px 正好把四个选项全塞进一屏 */
+  .gh-body .game-card.rec-mode .prompt { display: none; }
+  .gh-body .game-card.rec-mode .creature { gap: var(--sp-3); margin-bottom: var(--sp-3); }
+  .gh-body .game-card.rec-mode .creature-face {
+    width: 88px; height: 88px; flex: 0 0 88px;
+  }
+
+  /* 今日任务条：小屏不再竖排。原来 ≤640 强制 column + 按钮满宽，
+     一条 banner 吃掉 137px，把答题卡和工具条全顶出首屏 —— 而这条的
+     主按钮本身也被顶出去了。现在保持横排：左边标题+进度，右边主按钮。 */
+  .gh-body .task-banner {
+    flex-direction: row;
+    align-items: center;
+    gap: var(--sp-2);
+    padding: var(--sp-3);
+    border-radius: var(--r-md);
+    background: var(--surface);
+    box-shadow: var(--sh-1);
+  }
+  .gh-body .task-banner.on,
+  .gh-body .task-banner.finished { background: var(--surface); }
+  .gh-body .tb-sub {
+    margin-top: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .gh-body .tb-bar { margin-top: var(--sp-2); }
+  /* 主按钮只允许纯色实底：原来那条 indigo→orange 的渐变，是这一屏第二处
+     「高饱和色块」，和「一屏一处主行动」直接冲突 */
+  .gh-body .tb-go {
+    width: auto;
+    padding: 0 var(--sp-3);
+    border-radius: var(--r-md);
+    background: var(--brand);
+    font: 700 var(--fs-15) var(--font);
+  }
+  .gh-body .tb-alt { border-radius: var(--r-sm); }
+
+  /* 字母格与拼写格改成「按数量均分、有上限」：
+     原来 46/48px 固定宽 + 8px 间距，390 宽一行只放得下 5 个 ——
+     potato(6) 会换行，umbrella(8) 更惨，卡片高度随词长跳动，一屏预算就不成立了。
+     现在 flex-basis 0 + max-width 封顶：3 个字母时不比原来宽，8 个字母时刚好一行。 */
+  .gh-body .slots, .gh-body .letters {
+    gap: var(--sp-1);
+    flex-wrap: nowrap;
+    justify-content: center;
+  }
+  .gh-body .slot, .gh-body .tile {
+    flex: 1 1 0;
+    width: auto;
+    min-width: 0;
+    max-width: 48px;
+  }
+  .gh-body .slot.fixed,
+  .gh-body .slot.fixed.fixed-hyphen { flex: 0 0 auto; }
+
+  /* 阅读页顶部那一行原来用 flex + space-between，三块内容抢一条 322 宽的线，
+     「基础篇」被压成两行、「x/79 篇已读」也折行。改成三列定宽：级别不换行、
+     计数可省略、下拉吃剩下的空间。 */
+  .gh-body .rd-top {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--sp-2);
+  }
+  .gh-body .rd-level { white-space: nowrap; }
+  .gh-body .rd-count {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .gh-body .rd-pick { max-width: 132px; }
+
+  /* toast 抬高到底栏之上，否则会被四格压住一半 */
+  .gh-body .toast {
+    bottom: calc(var(--tab-h) + var(--sp-5) + env(safe-area-inset-bottom));
+  }
+
+  /* 桌面宽屏：四格不再均分整列（680 宽时每格 170，一个图标配两个字会空得发慌），
+     改成固定 128 宽居中；底栏背景仍然满宽，否则会露出页面底 */
+  @media (min-width: 768px) {
+    .gh-body .tab-bar {
+      display: flex;
+      justify-content: center;
+      gap: var(--sp-3);
+    }
+    .gh-body .tab-bar button { width: 128px; }
+  }
+
 </style>
 
 </head>
-<body>
+<body class="gh-body">
 <div class="app">
   <header>
     <!-- 第一行只放「我是谁」和「还能去哪」：品牌 + 当前孩子 + 更多。
@@ -3537,6 +3806,12 @@
     </div>
   </header>
 
+  <!-- 三段骨架（第十版）：上面这一条永远不动，只说「今天怎么样」；
+       中间是唯一会滚动的一屏，一屏只放一个动作；
+       下面那条 four 格导航永远不动，孩子不用滑就知道还能去哪。 -->
+  <main class="tab-panels" id="tabPanels">
+  <section class="tab-panel" id="panelPractice" data-panel="practice">
+
   <div class="task-banner" id="taskBanner" hidden>
     <div class="tb-main">
       <div class="tb-title" id="taskBannerTitle">📋 今日任务</div>
@@ -3546,7 +3821,7 @@
     <!-- 次要入口：到期复习和今日任务同时在时，主按钮让给复习，
          任务不能因此变得点不到，否则孩子「复习没练完就退出」会把任务堵死 -->
     <button class="tb-alt" id="taskAltBtn" type="button" hidden>或先做今日任务</button>
-    <button class="tb-go" id="taskGoBtn">▶️ 完成当日任务</button>
+    <button class="tb-go" id="taskGoBtn">完成当日任务</button>
   </div>
 
   <div class="card game-card" id="gameCard">
@@ -3558,11 +3833,6 @@
         <button data-mode="listen" role="tab">听写</button>
         <button data-mode="sentence" role="tab">句子</button>
         <button data-mode="mixed" role="tab">混合</button>
-      </div>
-      <div class="mode-launch" role="group" aria-label="其他玩法">
-        <button data-mode="battle" type="button"><span class="launch-ico" aria-hidden="true">⚔️</span>战斗</button>
-        <button data-mode="shop" type="button"><span class="launch-ico" aria-hidden="true">🎨</span>换装</button>
-        <button data-mode="reading" type="button"><span class="launch-ico" aria-hidden="true">📖</span>阅读</button>
       </div>
     </div>
     <div class="prompt" id="prompt">第 1 关 · 拼出它的英文名字，收服这只小精灵</div>
@@ -3587,11 +3857,25 @@
     <div class="slots" id="slots"></div>
     <div class="letters" id="letters"></div>
 
+    <!-- 四个工具压成一行：原来折成 2+2 两行，白占 44px，第二行还会被弹层压住。
+         图标一律 SVG —— emoji 字形在 Windows / 安卓 / iOS 上不一样，同屏还会彩色单色混排 -->
     <div class="tools" id="toolsRow">
-      <button class="tool" id="hintBtn">💡 提示一下</button>
-      <button class="tool" id="undoBtn">↩️ 退一个</button>
-      <button class="tool" id="skipBtn">⏭️ 换一只</button>
-      <button class="tool" id="resetBtn">🔄 重来</button>
+      <button class="tool" id="hintBtn">
+        <svg class="ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.4.3.5.7.5 1.1h6c0-.4.1-.8.5-1.1A6 6 0 0 0 12 3z"/></svg>
+        <span class="tool-tx">提示</span>
+      </button>
+      <button class="tool" id="undoBtn">
+        <svg class="ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5 8 12l7 7"/></svg>
+        <span class="tool-tx">退一个</span>
+      </button>
+      <button class="tool" id="skipBtn">
+        <svg class="ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 5l9 7-9 7z"/><path d="M18 5v14"/></svg>
+        <span class="tool-tx">换一只</span>
+      </button>
+      <button class="tool" id="resetBtn">
+        <svg class="ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 0 1 13.6-5.7M20 12a8 8 0 0 1-13.6 5.7"/><path d="M18 3v4h-4M6 21v-4h4"/></svg>
+        <span class="tool-tx">重来</span>
+      </button>
     </div>
     <div class="hintbox" id="hintbox"></div>
 
@@ -3616,47 +3900,78 @@
     </div>
   </div>
 
-  <button type="button" class="fold-head" id="foldAlbumHead" data-fold="albumFold" aria-expanded="false" aria-controls="albumFold">
-    <span class="fold-title">📒 我的精灵图鉴</span>
-    <small id="albumCount">已收服 0 / 24</small>
-    <span class="fold-caret" aria-hidden="true"></span>
-  </button>
-  <div class="fold-body" id="albumFold" hidden>
+  <!-- 两个换场景的入口：滑一下就在答题卡下面，不和答题抢首屏 -->
+  <div class="launch-row" id="launchRow">
+    <button type="button" data-mode="battle">
+      <svg class="ic" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 4.5 13.5H11l-1 8.5L18.5 10H12z"/></svg>
+      去打一关
+    </button>
+    <button type="button" data-mode="reading">
+      <svg class="ic" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6.5C10.2 5.2 7.2 4.6 4 5.1v12.6c3.2-.5 6.2.1 8 1.4 1.8-1.3 4.8-1.9 8-1.4V5.1c-3.2-.5-6.2.1-8 1.4z"/><path d="M12 6.5v12.6"/></svg>
+      读一篇
+    </button>
+  </div>
+  </section>
+
+  <section class="tab-panel" id="panelAlbum" data-panel="album" hidden>
+    <div class="panel-head">
+      <h2>我的精灵图鉴</h2>
+      <small id="albumCount">已收服 0 / 24</small>
+    </div>
     <div class="album" id="album"></div>
-  </div>
+  </section>
 
-  <button type="button" class="fold-head" id="foldWrongHead" data-fold="wrongFold" aria-expanded="false" aria-controls="wrongFold">
-    <span class="fold-title">🎯 错词排行</span>
-    <small id="wrongCount">本册没有欠账</small>
-    <span class="fold-caret" aria-hidden="true"></span>
-  </button>
-  <div class="fold-body" id="wrongFold" hidden>
-    <div class="wrong-rank" id="wrongRank"></div>
-  </div>
-
-  <!-- 记忆曲线：到期词自动排期，孩子每天温一遍就升一级，间隔越拉越长。
-       和上面的错词排行分开摆：错词榜是「刚错的、马上要改」，这里是「隔了几天还记得吗」。
-       默认折叠，标题右侧的 small 会写「今天有 N 个词要复习」，不展开也知道有没有事。 -->
-  <button type="button" class="fold-head" id="foldMemHead" data-fold="memFold" aria-expanded="false" aria-controls="memFold">
-    <span class="fold-title">📅 复习计划</span>
-    <small id="memCount">没有到期的词</small>
-    <span class="fold-caret" aria-hidden="true"></span>
-  </button>
-  <div class="fold-body" id="memFold" hidden>
+  <section class="tab-panel" id="panelMemory" data-panel="memory" hidden>
+    <div class="panel-head">
+      <h2>复习计划</h2>
+      <small id="memCount">没有到期的词</small>
+    </div>
     <div class="mem-panel" id="memPanel"></div>
-  </div>
+    <div class="panel-head">
+      <h2>错词排行</h2>
+      <small id="wrongCount">本册没有欠账</small>
+    </div>
+    <div class="wrong-rank" id="wrongRank"></div>
+  </section>
 
-  <button type="button" class="fold-head" id="foldShopHead" data-fold="shopFold" aria-expanded="false" aria-controls="shopFold">
-    <span class="fold-title">🎁 奖励商店</span>
-    <small id="shopCount">攒够星星就能兑换</small>
-    <span class="fold-caret" aria-hidden="true"></span>
-  </button>
-  <div class="fold-body" id="shopFold" hidden>
+  <section class="tab-panel" id="panelMine" data-panel="mine" hidden>
+    <div class="launch-row single">
+      <button type="button" data-mode="shop">
+        <svg class="ic" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 7a2 2 0 1 0-2 2v1.2"/><path d="M12 10.2 3.8 15.6a1.2 1.2 0 0 0 .7 2.2h15a1.2 1.2 0 0 0 .7-2.2z"/></svg>
+        换装小屋
+      </button>
+    </div>
+    <div class="panel-head">
+      <h2>奖励商店</h2>
+      <small id="shopCount">攒够星星就能兑换</small>
+    </div>
     <div class="rewards" id="rewards"></div>
     <div class="redeems" id="redeems"></div>
-  </div>
+    <div class="footer" id="footer">连击有加成 · 每天完成目标会有一份仪式奖励<br>积分和奖品由家长密码保护 · 进度自动保存在这台电脑</div>
+  </section>
 
-  <div class="footer" id="footer">连击有加成 · 每天完成目标会有一份仪式奖励 · 积分和奖品由家长密码保护 · 进度自动保存在这台电脑</div>
+  </main>
+
+  <!-- 底部四格：代替原来折到 900px 以下、谁也看不见的四条折叠带。
+       战斗与阅读不单独占格，它们是练习页的两张入口卡；换装和商店归「我的」。 -->
+  <nav class="tab-bar" id="tabBar" aria-label="主导航">
+    <button type="button" data-tab="practice" class="active" aria-current="page">
+      <svg class="ic" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1" fill="currentColor" stroke="none"/></svg>
+      <span>练习</span>
+    </button>
+    <button type="button" data-tab="album">
+      <svg class="ic" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.6"/></svg>
+      <span>图鉴</span>
+    </button>
+    <button type="button" data-tab="memory">
+      <svg class="ic" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M8 3v4M16 3v4M3.5 10h17"/></svg>
+      <span>复习</span>
+    </button>
+    <button type="button" data-tab="mine">
+      <svg class="ic" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20.5v-1a6 6 0 0 1 12 0v1"/></svg>
+      <span>我的</span>
+    </button>
+  </nav>
 </div>
 
 <!-- 设置与工具：原来挤在顶栏的四个按钮搬到这里。桌面端是从「⋯」长出来的小卡片，
@@ -10689,6 +11004,8 @@ function startMemReview() {
   state.combo = 0;
   save();
   newRound();
+  /* 复习入口在「复习」页，题目渲染在练习页的答题卡上 —— 必须把人带过去 */
+  if (window.whShowTab) window.whShowTab("practice");
   var rest = memDueCount() - keys.length;
   toast(rest > 0
     ? "📅 到期复习：先练这 " + keys.length + " 个，还有 " + rest + " 个排在后面"
@@ -13305,6 +13622,10 @@ function renderWrongRank() {
     empty.className = "wrong-empty";
     empty.textContent = "答错的词会自动排到这里，答对一次就少欠一次，欠账清零就下榜。";
     box.appendChild(empty);
+    /* 这里原来直接 return，函数末尾那句 renderMemory() 就永远不执行。
+       折叠时代没人发现（复习面板本来就看不见），现在两块并排在「复习」页，
+       「今天没有欠账」的日子复习计划会整块空白。 */
+    if (typeof renderMemory === "function") renderMemory();
     return;
   }
   list.forEach(function (item, i) {
@@ -13409,6 +13730,8 @@ function startDrill() {
   state.combo = 0;
   save();
   newRound();
+  /* 特训入口在「复习」页，题却出在练习页的答题卡上 —— 不切过去孩子会以为没反应 */
+  if (window.whShowTab) window.whShowTab("practice");
   toast("错词特训：这 " + keys.length + " 个词，练对一个就少欠一次", "good");
 }
 function exitDrill() {
@@ -13651,8 +13974,11 @@ function renderRecognize() {
   document.getElementById("hintZh").textContent = "认一次，接着就要把它拼出来";
   document.getElementById("creatureFace").innerHTML = spriteHtml(task.en, task.emoji);
   document.getElementById("recWord").textContent = task.en;
+  /* 认读是插入的一步，不给人切模式的机会：四个分段留在这儿既占 68px，
+     又暗示「可以切走」，切走这题就白认了 */
+  document.getElementById("gameCard").classList.add("rec-mode");
   var bar = document.getElementById("modeBar");
-  bar.classList.remove("gone");
+  bar.classList.add("gone");
   bar.querySelectorAll("button").forEach(function (b) {
     b.classList.toggle("active", b.getAttribute("data-mode") === state.mode);
   });
@@ -13729,9 +14055,20 @@ function answerRecog(i) {
   sfx("no");
 }
 
+/* 工具按钮 = SVG 图标 + 文字 span。这里只改 span：
+   直接写 btn.textContent 会把图标一起冲掉，文案里再补个 ⏭️ 就成了叠两个图标。 */
+function setToolText(id, text) {
+  var btn = document.getElementById(id);
+  if (!btn) return;
+  var tx = btn.querySelector(".tool-tx");
+  if (tx) tx.textContent = text;
+  else btn.textContent = text;
+}
+
 function render() {
   // Logo 跟着装备的皮肤走；放在最前面，阅读/认读模式提前 return 时也能同步
   if (typeof shopSyncAvatar === "function") shopSyncAvatar();
+  document.getElementById("gameCard").classList.remove("rec-mode");
   renderWrongRank();
   /* banner 必须在这里刷，不能放在函数末尾：下面「阅读」和「认读」两个分支会提前 return，
      而任务里的新词现在默认先出认读（M6），点「完成当日任务」后正好落进那个分支 ——
@@ -13806,12 +14143,10 @@ function render() {
   document.getElementById("comboCount").textContent = state.combo;
   document.getElementById("comboPill").classList.toggle("hot", state.combo >= 3);
   renderDailyPill(isSentence ? "sentence" : "word");
-  var hintText = state.hintMsg;
-  // "第一关送分"只给自由练习的第一次：特训/任务里的题是把答案念出来，等于白送
-  if (!hintText && state.round === 1 && !isSentence && !isListen && !state.drillMode && !state.taskMode) {
-    hintText = "第一关送分：按顺序点 " + answerLetters(task.en).split("").join(" → ") + " 就能收服它！";
-  }
-  document.getElementById("hintbox").textContent = hintText;
+  /* 原来第 1 关会把答案直接写出来（「按顺序点 r → i → g → h → t」）。
+     省下的只是第一次点击，代价是孩子学会等提示，而不是先自己读一遍单词。
+     现在这里只显示真的点了「提示」之后的话；没点过就是空，:empty 不占高度。 */
+  document.getElementById("hintbox").textContent = state.hintMsg || "";
   var slots = document.getElementById("slots");
   slots.innerHTML = "";
   var slotAnswer = task.en;
@@ -13868,7 +14203,7 @@ function render() {
     // 特训/复习里允许跳过，但跳过的词不会消失，等于白练一轮
     var isMemSkip = state.drillKind === "memory";
     skipBtn.disabled = false;
-    skipBtn.textContent = "⏭️ 跳过这个";
+    setToolText("skipBtn", "跳过这个");
     skipBtn.title = isMemSkip
       ? "跳过的话，这个词明天还会到期"
       : "跳过的话，这个词还留在错词榜上";
@@ -13878,13 +14213,13 @@ function render() {
     var usedSkip = state.taskSkipUsed.indexOf(skipKey) >= 0;
     var lastOne = state.taskQueue.length <= 1;
     skipBtn.disabled = usedSkip || lastOne;
-    skipBtn.textContent = lastOne ? "🔒 最后一题" : usedSkip ? "🔒 放过了" : "⏭️ 先放一放";
+    setToolText("skipBtn", lastOne ? "最后一题" : usedSkip ? "放过了" : "先放一放");
     skipBtn.title = lastOne ? "这是今日任务的最后一题，拼完就完成啦" : usedSkip ? "这道题已经放过一次，这次要拼完" : "想不出来可以先放到最后";
   } else {
     var skipRec = state.caught[task.key];
     var skipLocked = !!(skipRec && skipRec.skips >= 2);
     skipBtn.disabled = skipLocked;
-    skipBtn.textContent = skipLocked ? "🔒 跑不掉了" : "⏭️ 换一只";
+    setToolText("skipBtn", skipLocked ? "跑不掉了" : "换一只");
     skipBtn.title = "";
   }
   renderAlbum();
@@ -14066,12 +14401,12 @@ function renderTaskBanner() {
   if (barEl) barEl.style.width = pct + "%";
   el.classList.toggle("on", !!(state.taskMode || inMem));
   el.classList.toggle("finished", finished && !inMem && due <= 0);
-  if (inMem) goBtn.textContent = "⏸ 退出复习";
-  else if (state.taskMode) goBtn.textContent = "⏸ 先退出";
-  else if (due > 0) goBtn.textContent = "📅 先复习 " + reviewN + " 个词";
-  else if (finished) goBtn.textContent = "✨ 已做完";
-  else if (done > 0) goBtn.textContent = "▶️ 继续做 · 还剩 " + pending;
-  else goBtn.textContent = "▶️ 完成当日任务";
+  if (inMem) goBtn.textContent = "退出复习";
+  else if (state.taskMode) goBtn.textContent = "先退出";
+  else if (due > 0) goBtn.textContent = "先复习 " + reviewN + " 个词";
+  else if (finished) goBtn.textContent = "已做完";
+  else if (done > 0) goBtn.textContent = "继续做 · 还剩 " + pending;
+  else goBtn.textContent = "完成当日任务";
   /* 主按钮被复习占用时，任务必须还有一条路可走：孩子可能今天就想先做家长布置的，
      或者复习练一半退出来 —— 不能让任务点不到。 */
   var altBtn = document.getElementById("taskAltBtn");
@@ -21195,7 +21530,7 @@ function renderReading() {
   var body = document.getElementById("readingBody");
   body.hidden = false;
   document.getElementById("rdLevel").textContent = RD_LEVEL_LABEL[p.level] || p.level;
-  document.getElementById("rdCount").textContent = "第 " + readingDoneCount() + " / " + READING.length + " 篇已读";
+  document.getElementById("rdCount").textContent = readingDoneCount() + "/" + READING.length + " 篇已读";
   renderRdPick();
   document.getElementById("rdTitle").textContent = p.title;
   document.getElementById("rdTitleZh").textContent = p.titleZh;
@@ -21413,7 +21748,7 @@ function finishPassage() {
   save();
   renderReadingQuiz();
   document.getElementById("starCount").textContent = state.stars;
-  document.getElementById("rdCount").textContent = "第 " + readingDoneCount() + " / " + READING.length + " 篇已读";
+  document.getElementById("rdCount").textContent = readingDoneCount() + "/" + READING.length + " 篇已读";
   renderDailyPill("reading");
   if (goalHit) setTimeout(showDailyDone, 900);
 }
@@ -21886,7 +22221,10 @@ document.getElementById("fillSentenceExample").addEventListener("click", functio
   sentenceInput.value = "I like [apples] very much. | 我非常喜欢苹果\nThis is my [book]. | 这是我的书\nI go to [school] every day. | 我每天去上学\nThe [sun] is in the sky. | 太阳在天上";
   previewSentences();
 });
-document.getElementById("modeBar").addEventListener("click", function (e) {
+/* 换玩法/换题型统一委托在面板容器上：分段控件在答题卡里，
+   战斗/阅读入口卡在答题卡下面，「换装」在「我的」页 —— 三处不在一棵子树里，
+   挂在 #modeBar 上会让移出去的两个按钮彻底失效。 */
+document.getElementById("tabPanels").addEventListener("click", function (e) {
   var btn = e.target;
   while (btn && btn !== this && btn.getAttribute && btn.getAttribute("data-mode") === null) {
     btn = btn.parentNode;
@@ -21954,21 +22292,48 @@ document.addEventListener("keydown", function (e) {
   }
 });
 
-/* 折叠区：图鉴 / 错词 / 奖励默认收起，把首屏让给答题卡。
- * 展开状态只放内存、不落盘 —— 刷新回到收起，孩子每次打开都能看到"下面还有什么"。
- * 收起时内部内容仍会被 render 更新，只是不占高度。 */
-(function bindFolds() {
-  var heads = document.querySelectorAll(".fold-head");
-  for (var i = 0; i < heads.length; i += 1) {
-    heads[i].addEventListener("click", function () {
-      var body = document.getElementById(this.getAttribute("data-fold"));
-      if (!body) return;
-      var willOpen = body.hidden;
-      body.hidden = !willOpen;
-      this.setAttribute("aria-expanded", willOpen ? "true" : "false");
-      this.classList.toggle("open", willOpen);
-    });
+/* 底部四格导航（第十版）：练习 / 图鉴 / 复习 / 我的。
+ * 只做三件事：面板显隐、按钮高亮、滚动归顶。
+ * 不建路由、不改 URL —— 这是「一屏一个动作」的单页，不需要历史记录；
+ * 再点一次当前格等于回到顶部，代替手机上并不存在的「点状态栏回顶」。 */
+(function bindTabs() {
+  var bar = document.getElementById("tabBar");
+  var panels = document.getElementById("tabPanels");
+  if (!bar || !panels) return;
+  var current = "";
+
+  function show(name) {
+    if (!name) return;
+    if (name === current) {
+      panels.scrollTop = 0;
+      return;
+    }
+    current = name;
+    var list = panels.querySelectorAll(".tab-panel");
+    for (var i = 0; i < list.length; i += 1) {
+      list[i].hidden = list[i].getAttribute("data-panel") !== name;
+    }
+    var btns = bar.querySelectorAll("button");
+    for (var j = 0; j < btns.length; j += 1) {
+      var on = btns[j].getAttribute("data-tab") === name;
+      btns[j].classList.toggle("active", on);
+      if (on) btns[j].setAttribute("aria-current", "page");
+      else btns[j].removeAttribute("aria-current");
+    }
+    panels.scrollTop = 0;
   }
+
+  bar.addEventListener("click", function (e) {
+    var b = e.target;
+    while (b && b !== bar && !(b.getAttribute && b.getAttribute("data-tab"))) b = b.parentNode;
+    if (!b || b === bar || !b.getAttribute("data-tab")) return;
+    show(b.getAttribute("data-tab"));
+  });
+
+  /* 复习页里的「开始复习」「错词特训」把题出在练习页的答题卡上，
+     触发后必须把人带过去，否则点了没反应 —— 那是上一版最容易被骂的坑 */
+  window.whShowTab = show;
+  show("practice");
 })();
 
 /* 设置与工具面板：顶栏只留一个「⋯」，四个工具按钮搬进面板里。
