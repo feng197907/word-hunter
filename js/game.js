@@ -1101,11 +1101,12 @@ function renderRecognize() {
   document.getElementById("hintZh").textContent = "认一次，接着就要把它拼出来";
   document.getElementById("creatureFace").innerHTML = spriteHtml(task.en, task.emoji);
   document.getElementById("recWord").textContent = task.en;
-  /* 认读是插入的一步，不给人切模式的机会：四个分段留在这儿既占 68px，
-     又暗示「可以切走」，切走这题就白认了 */
+  /* 认读是插入的一步，但**不是死路**：四个分段留在这儿，孩子随时能切回单词/句子。
+     原来这里直接 add("gone")，而清掉它的 toggle 写在 render() 的后半段 ——
+     render() 在认读分支提前 return，永远走不到那行，于是分段栏一消失就再也不回来。
+     「什么时候隐藏」统一由 render() 开头那处 toggle 决定，这里只管 active。 */
   document.getElementById("gameCard").classList.add("rec-mode");
   var bar = document.getElementById("modeBar");
-  bar.classList.add("gone");
   bar.querySelectorAll("button").forEach(function (b) {
     b.classList.toggle("active", b.getAttribute("data-mode") === state.mode);
   });
@@ -1196,6 +1197,14 @@ function render() {
   // Logo 跟着装备的皮肤走；放在最前面，阅读/认读模式提前 return 时也能同步
   if (typeof shopSyncAvatar === "function") shopSyncAvatar();
   document.getElementById("gameCard").classList.remove("rec-mode");
+  /* 分段栏显隐只在这一处决定。原来散在拼写分支里：认读分支提前 return，
+     加了 gone 却没人清，孩子点进认读就再也回不到单词/句子页面。
+     任务/特训的题型由家长或错词榜定，孩子切了会把队列做乱，只有这两种隐藏。 */
+  document.getElementById("modeBar").classList.toggle("gone", !!(state.taskMode || state.drillMode));
+  /* 认读时不摆「去打一关 / 读一篇」：这一步要认完才能继续，
+     两张入口卡正好落在拇指够得着的下方，最容易被点走。
+     顺带把 52px 还回分段栏 —— 认读卡加回分段栏后正好还是 663px 一屏。 */
+  document.getElementById("launchRow").hidden = state.stage === "recognize";
   renderWrongRank();
   /* banner 必须在这里刷，不能放在函数末尾：下面「阅读」和「认读」两个分支会提前 return，
      而任务里的新词现在默认先出认读（M6），点「完成当日任务」后正好落进那个分支 ——
@@ -1222,11 +1231,11 @@ function render() {
   var task = currentTask();
   var isSentence = state.kind === "sentence";
   var isListen = state.mode === "listen" && !isSentence;
+  // 任务/特训的题型由家长或错词榜决定，隐藏题型切换栏，省得孩子把队列做乱
+  // （显隐已在函数开头统一处理，这里只同步高亮）
   document.getElementById("modeBar").querySelectorAll("button").forEach(function (b) {
     b.classList.toggle("active", b.getAttribute("data-mode") === state.mode);
   });
-  // 任务/特训模式下题型由家长或错词榜决定，隐藏题型切换栏，省得孩子把队列做乱
-  document.getElementById("modeBar").classList.toggle("gone", state.taskMode || state.drillMode);
   var promptText;
   if (isSentence) promptText = "补全句子，拼出空格里的词";else if (isListen) promptText = "只听读音，拼出这个单词";else if (state.round <= 3 && !state.skipWarmup) promptText = "先热个身，拼出来就行";else promptText = "拼出它的英文名字，收服这只小精灵";
   if (state.drillMode) {
