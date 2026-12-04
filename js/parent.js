@@ -44,6 +44,8 @@ var state = {
   taskDate: "",
   taskFinishedDate: "",
   taskFinishedAt: 0,
+  /* 与 game.js 同步：孩子点掉「今日任务已完成」的日期键 */
+  taskBannerOff: "",
   taskSkipUsed: [],
   readDone: {},
   readRedo: {},
@@ -101,6 +103,7 @@ function loadState() {
     state.taskDate = data.taskDate || "";
     state.taskFinishedDate = data.taskFinishedDate || "";
     state.taskFinishedAt = data.taskFinishedAt || 0;
+    state.taskBannerOff = data.taskBannerOff || "";
     state.taskSkipUsed = Array.isArray(data.taskSkipUsed) ? data.taskSkipUsed : [];
     state.readDone = data.readDone && typeof data.readDone === "object" ? data.readDone : {};
     state.readRedo = data.readRedo && typeof data.readRedo === "object" ? data.readRedo : {};
@@ -159,6 +162,7 @@ function save() {
       taskDate: state.taskDate,
       taskFinishedDate: state.taskFinishedDate,
       taskFinishedAt: state.taskFinishedAt,
+      taskBannerOff: state.taskBannerOff,
       taskSkipUsed: state.taskSkipUsed,
       readDone: state.readDone,
       readRedo: state.readRedo,
@@ -221,6 +225,7 @@ function syncDaily() {
     state.taskMode = false;
     state.taskFinishedDate = "";
     state.taskFinishedAt = 0;
+    state.taskBannerOff = "";
   }
   /* 与 game.js 同一条规则：战斗时长按自己的日期键单独清，避免 dailyDate 提前对齐时漏清 */
   if (state.battleMsDate !== t) {

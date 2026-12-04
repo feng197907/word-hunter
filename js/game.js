@@ -54,6 +54,9 @@ var state = {
   taskDate: "",
   taskFinishedDate: "",
   taskFinishedAt: 0,
+  /* 孩子手动把「今日任务已完成」那条点掉的日期。和 taskDate 相同就整天不再出现，
+     第二天 taskDate 变了自然失效 —— 不靠定时器，也不再多存一个时间戳 */
+  taskBannerOff: "",
   taskSkipUsed: [],
   // 阅读闯关：readDone 记已读完的篇目，readRedo 记答错过、下次该重读的篇目
   readDone: {},
@@ -133,6 +136,7 @@ function load() {
     state.taskDate = data.taskDate || "";
     state.taskFinishedDate = data.taskFinishedDate || "";
     state.taskFinishedAt = data.taskFinishedAt || 0;
+    state.taskBannerOff = data.taskBannerOff || "";
     state.taskSkipUsed = Array.isArray(data.taskSkipUsed) ? data.taskSkipUsed : [];
     state.readDone = data.readDone && _typeof(data.readDone) === "object" ? data.readDone : {};
     state.readRedo = data.readRedo && _typeof(data.readRedo) === "object" ? data.readRedo : {};
@@ -184,6 +188,7 @@ function save() {
       taskDate: state.taskDate,
       taskFinishedDate: state.taskFinishedDate,
       taskFinishedAt: state.taskFinishedAt,
+      taskBannerOff: state.taskBannerOff,
       taskSkipUsed: state.taskSkipUsed,
       readDone: state.readDone,
       readRedo: state.readRedo,
@@ -249,6 +254,7 @@ function syncDaily() {  var t = todayKey();
     state.taskMode = false;
     state.taskFinishedDate = "";
     state.taskFinishedAt = 0;
+    state.taskBannerOff = "";
   }
   /* 战斗时长有自己的日期键：dailyDate 可能被别的路径提前改成今天，
      那样上面整块不进来，时长就漏清了。这里单独判一次，代价只是多一次比较。 */
@@ -1436,6 +1442,16 @@ function renderRewards() {
 // 首页任务入口条：家长没勾任务时整条隐藏，勾了就一直是孩子看得见的"今日待办"
 var TASK_BANNER_SHOW_MS = 5 * 60 * 1000; // 完成后庆祝条只留 5 分钟
 var taskBannerTimer = null;
+/* 手动收起「今日任务已完成」。
+   原来是干等 5 分钟自动消失，孩子想接着看题也得跟这条抢地方；
+   现在主按钮直接叫「知道了」，点一下就到明天。
+   只记日期不记时间：第二天 taskDate 变了，这条自然重新出现，不需要清理逻辑。 */
+function dismissTaskBanner() {
+  if (!state.taskDate) return;
+  state.taskBannerOff = state.taskDate;
+  save();
+  renderTaskBanner();
+}
 function renderTaskBanner() {
   var el = document.getElementById("taskBanner");
   if (!el) return;
@@ -1458,6 +1474,14 @@ function renderTaskBanner() {
   var doneNow = taskDoneCount();
   var finishedNow = items.length > 0 && doneNow >= items.length;
   if (finishedNow && !state.taskMode && !inMem && due <= 0) {
+    if (state.taskDate && state.taskBannerOff === state.taskDate) {
+      if (taskBannerTimer) {
+        clearTimeout(taskBannerTimer);
+        taskBannerTimer = null;
+      }
+      el.hidden = true;
+      return;
+    }
     if (!state.taskFinishedAt) {
       // 老存档：以前完成过但没记时间，从这次看到开始给 5 分钟
       state.taskFinishedAt = Date.now();
@@ -1525,7 +1549,9 @@ function renderTaskBanner() {
   if (inMem) goBtn.textContent = "退出复习";
   else if (state.taskMode) goBtn.textContent = "先退出";
   else if (due > 0) goBtn.textContent = "先复习 " + reviewN + " 个词";
-  else if (finished) goBtn.textContent = "已做完";
+  /* 完成态没有「再点一下继续」的语义，这个按钮就是关闭键，别再叫「已做完」——
+     那读起来像状态标签，孩子不会去点，只好干等 5 分钟 */
+  else if (finished) goBtn.textContent = "知道了";
   else if (done > 0) goBtn.textContent = "继续做 · 还剩 " + pending;
   else goBtn.textContent = "完成当日任务";
   /* 主按钮被复习占用时，任务必须还有一条路可走：孩子可能今天就想先做家长布置的，
@@ -2297,7 +2323,8 @@ document.getElementById("taskGoBtn").addEventListener("click", function () {
     return;
   }
   if (taskAllFinished()) {
-    toast("今天的任务已经做完啦，明天再来 ✨", "good");
+    dismissTaskBanner();
+    toast("今天的任务做完啦，明天再来", "good");
     return;
   }
   startTask();
