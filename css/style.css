@@ -4106,6 +4106,13 @@
     border-radius: var(--r-corner);
   }
   .skin3d-canvas:active { cursor: grabbing; }
+  /* 3D 模型异步加载时的占位，与 canvas 同尺寸，避免布局跳动 */
+  .skin3d-loading {
+    display: flex; align-items: center; justify-content: center;
+    width: 100%; min-height: 220px; padding: var(--sp-4);
+    color: var(--ink-2); font: 600 var(--fs-13) var(--font);
+    text-align: center;
+  }
   /* 放在卡片右上角内侧，不去压 3D 宝石（宝石居中且会旋转） */
   .skin-3d-toggle {
     position: absolute; right: var(--sp-3); top: var(--sp-3);

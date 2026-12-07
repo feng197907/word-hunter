@@ -239,18 +239,28 @@ function shopPaintHeroArt(id, tier) {
   var toggle = document.getElementById("skin3dToggle");
   var has3d = typeof SKIN3D !== "undefined" && SKIN3D.supported();
   if (toggle) toggle.hidden = !has3d;
+  function paintSVG() {
+    box.innerHTML = typeof BATTLE_ART !== "undefined" ? BATTLE_ART.heroSvg(id) : "";
+    box.className = "skin-hero-art rank-" + tier;
+    if (toggle) { toggle.textContent = "3D 立体"; toggle.setAttribute("aria-pressed", "false"); }
+  }
   if (has3d && SHOP_3D) {
-    /* mount 内部会清空容器再放 canvas，不叠加 SVG；同一皮肤重复调用只换色 */
-    if (SKIN3D.mount(box, id)) {
-      if (toggle) { toggle.textContent = "2D 平面"; toggle.setAttribute("aria-pressed", "true"); }
-      box.className = "skin-hero-art is-3d rank-" + tier;
-      return;
-    }
+    if (toggle) { toggle.textContent = "2D 平面"; toggle.setAttribute("aria-pressed", "true"); }
+    box.className = "skin-hero-art is-3d rank-" + tier;
+    /* 模型异步加载：先留一个「加载中」占位，成功由 mount 放 canvas，失败回退 SVG */
+    box.innerHTML = '<div class="skin3d-loading">3D 模型加载中…</div>';
+    var ok = SKIN3D.mount(box, id, function (success) {
+      if (!success) {
+        SKIN3D.unmount();
+        paintSVG();
+        if (typeof toast === "function") toast("3D 模型没加载出来，先看平面吧", "warn");
+      }
+    });
+    if (!ok) paintSVG();
+    return;
   }
   SKIN3D.unmount();
-  box.innerHTML = typeof BATTLE_ART !== "undefined" ? BATTLE_ART.heroSvg(id) : "";
-  box.className = "skin-hero-art rank-" + tier;
-  if (toggle) { toggle.textContent = "3D 立体"; toggle.setAttribute("aria-pressed", "false"); }
+  paintSVG();
 }
 
 function shopSyncHeroPane() {
