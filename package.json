@@ -2,7 +2,7 @@
   "name": "word-hunter",
   "version": "1.0.0",
   "private": true,
-  "description": "单词猎手：前后端分离的儿童背单词游戏（frontend 原生 ES5 + server Python 账号服务，含 3D 皮肤预览）",
+  "description": "单词猎手：前后端分离的儿童背单词游戏（frontend 原生 ES5 + Three.js 按需 3D 皮肤预览 + server Python 账号服务）",
   "scripts": {
     "dev": "node scripts/serve.js",
     "accounts": "node scripts/accounts.js",

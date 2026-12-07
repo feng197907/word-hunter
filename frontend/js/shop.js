@@ -252,8 +252,9 @@ function shopPaintHeroArt(id, tier) {
   if (has3d && SHOP_3D) {
     if (toggle) { toggle.textContent = "2D 平面"; toggle.setAttribute("aria-pressed", "true"); }
     box.className = "skin-hero-art is-3d rank-" + tier;
-    /* 模型异步加载：先留一个「加载中」占位，成功由 mount 放 canvas，失败回退 SVG */
-    box.innerHTML = '<div class="skin3d-loading">3D 模型加载中…</div>';
+    /* 两阶段异步：先按需加载 Three.js 运行时（约 594KB），再 fetch GLB 模型。
+       先留占位，成功由 mount 放 canvas，任一步失败都回退 SVG。 */
+    box.innerHTML = '<div class="skin3d-loading">3D 引擎加载中…</div>';
     var ok = SKIN3D.mount(box, id, function (success) {
       if (!success) {
         SKIN3D.unmount();

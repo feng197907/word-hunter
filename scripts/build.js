@@ -1,13 +1,18 @@
 /* 把 frontend/ 下的多文件源码打包成 HTML 产物（零依赖）。
  * 目录结构（前后端分离）：
- *   frontend/   前端源码（HTML/CSS/JS/models），开发时由 serve.js 直接提供
+ *   frontend/   前端源码（HTML/CSS/JS/models/vendor），开发时由 serve.js 直接提供
  *   server/     后端账号与存档服务（部署路径 /opt/word-hunter/server/account_server.py，勿动）
- *   dist/       兼容产物：单文件 HTML + models 静态资源，可独立部署
+ *   dist/       兼容产物：单文件 HTML + models + vendor 静态资源，可独立部署
  *
  * 两个 HTML 产物：
  *   frontend/index.html  + 全部 js -> dist/word-hunter.html（孩子端）
  *   frontend/parent.html + 家长页 js -> dist/parent.html（家长管理页，同源同存档）
- * 3D 模型不内联：复制到 dist/models/，页面用 /models/*.glb 按需加载。 */
+ * 3D 模型不内联：复制到 dist/models/，页面用 models/*.glb 按需加载。
+ * Three.js 也不内联：复制 frontend/vendor/ 到 dist/vendor/，页面点「3D 立体」时
+ * 才动态 <script> 加载。两者都是 ES2015+ 或二进制资源，不能进 ES5 主脚本链。
+ *
+ * ES5 扫描只覆盖 frontend/js/*.js：vendor/ 里的 three.min.js 是第三方压缩产物，
+ * 语法由上游决定（class/const/let），它在外置脚本块里执行，失败也不影响游戏本体。 */
 var fs = require("fs");
 var path = require("path");
 
@@ -91,6 +96,28 @@ function copyModels(srcDir, dstDir) {
   });
 }
 copyModels(path.join(front, "models"), path.join(distDir, "models"));
+
+/* Three.js 运行时也随产物发布：glb.js 在点「3D 立体」时才动态加载
+   vendor/three.min.js。缺了它 3D 会静默回退 SVG（不致命但难查），
+   所以构建阶段直接失败，免得上到线上才发现静态资源漏传。 */
+function copyVendor(srcDir, dstDir) {
+  if (!fs.existsSync(dstDir)) fs.mkdirSync(dstDir, { recursive: true });
+  fs.readdirSync(srcDir).forEach(function (name) {
+    if (/\.js$/i.test(name)) {
+      fs.copyFileSync(path.join(srcDir, name), path.join(dstDir, name));
+    }
+  });
+}
+var vendorSrc = path.join(front, "vendor");
+if (!fs.existsSync(vendorSrc)) {
+  console.error("缺 frontend/vendor/，Three.js 运行时没落地");
+  process.exit(1);
+}
+copyVendor(vendorSrc, path.join(distDir, "vendor"));
+if (!fs.existsSync(path.join(distDir, "vendor", "three.min.js"))) {
+  console.error("dist/vendor/three.min.js 没生成，3D 预览会全部回退 SVG");
+  process.exit(1);
+}
 
 // 一道保险：家长页必须指到 dist 里真实存在的游戏页文件名，否则线上点「切换孩子」就是 404
 var parentOut = fs.readFileSync(path.join(distDir, "parent.html"), "utf8");

@@ -22,27 +22,32 @@ word-hunter/
 │   │   ├── battle.js            # 答题动作战斗：攻击、受击、错词复仇轮、通关结算
 │   │   ├── battle-art.js        # 主角皮肤与敌人/场景的内联 SVG 美术
 │   │   ├── shop.js              # 精灵皮肤：皮肤购买/装备、提示券、2D/3D 切换
-│   │   ├── glb.js               # 真 3D 皮肤预览：自写 GLB 解析 + WebGL2 PBR（零依赖）
+│   │   ├── glb.js               # 3D 皮肤预览：自写 GLB 解析 + Three.js 渲染（运行时按需加载）
 │   │   ├── reading.js           # 阅读闯关：短文数据、选择/判断题逻辑与渲染
 │   │   ├── motion.js            # 战斗动效
 │   │   ├── ui.js                # 孩子端弹窗、模式切换、事件绑定
 │   │   ├── parent.js            # 家长页：密码门、积分/任务/奖品/推送/重置
 │   │   └── app.js               # 孩子端启动入口
-│   └── models/                  # 3D 皮肤模型（GLB，运行时按需 fetch）
-│       ├── fox.glb
-│       ├── rabbit.glb
-│       └── panda.glb
+│   ├── models/                  # 3D 皮肤模型（GLB，运行时按需 fetch）
+│   │   ├── fox.glb
+│   │   ├── rabbit.glb
+│   │   ├── panda.glb
+│   │   ├── slimeknight.glb
+│   │   └── owlmage.glb
+│   └── vendor/                  # 第三方运行时（不进 ES5 主脚本链，按需加载）
+│       └── three.min.js         # Three.js r0.147.0 UMD / MIT / 594KB
 ├── server/
 │   └── account_server.py        # 账号与存档服务（标准库，systemd 常驻）
 ├── scripts/
-│   ├── build.js                 # 打包 dist 产物 + 复制 models
+│   ├── build.js                 # 打包 dist 产物 + 复制 models 与 vendor
 │   ├── serve.js                 # 零依赖本地开发服务器（静态 + /api 代理）
 │   ├── accounts.js              # 本地启动账号服务（数据隔离到 .acct-data/）
 │   └── lint-design.js           # 设计令牌基线检查
-├── dist/                        # 构建产物（可独立部署/分享）
-│   ├── word-hunter.html         # 孩子端 HTML（inline CSS/JS，模型走 models/）
+├── dist/                        # 构建产物（可整体部署/分享）
+│   ├── word-hunter.html         # 孩子端 HTML（inline CSS/JS，模型与运行时走同目录静态资源）
 │   ├── parent.html              # 家长页 HTML
-│   └── models/                  # 随产物复制的 3D 模型
+│   ├── models/                  # 随产物复制的 3D 模型
+│   └── vendor/                  # 随产物复制的 Three.js 运行时
 ├── docs/
 │   ├── DESIGN.md                # 设计规范（三段骨架、一屏预算、硬约束）
 │   ├── UI规格.md
@@ -62,7 +67,7 @@ cd word-hunter
 npm run dev
 ```
 
-浏览器打开 `http://localhost:8080`。dev server 直接从 `frontend/` 提供源码，改完刷新即生效，无需 build；3D 模型从 `frontend/models/` 加载。
+浏览器打开 `http://localhost:8080`。dev server 直接从 `frontend/` 提供源码，改完刷新即生效，无需 build；3D 模型从 `frontend/models/` 加载，Three.js 运行时从 `frontend/vendor/` 按需加载。
 
 要在本机注册/登录，需要另开一个终端启动账号服务：
 
@@ -82,9 +87,29 @@ npm run build
 
 - `dist/word-hunter.html` + `dist/parent.html`（inline CSS/JS，零外链）
 - `dist/models/*.glb`（3D 模型，运行时按需加载）
+- `dist/vendor/three.min.js`（Three.js 运行时，点「3D 立体」时才加载）
 - 同时把孩子端 HTML 覆盖到工作区根目录的 `word-hunter.html`
 
-HTML 仍是零依赖、无 CDN；但 3D 皮肤预览依赖同目录 `models/` 下的模型文件（缺失时自动回退到内联 SVG，不影响游戏本体）。
+HTML 本身仍是零依赖、无 CDN；3D 皮肤预览额外依赖同目录的 `models/` 与 `vendor/`。两者缺失或加载失败时自动回退到内联 SVG，不影响游戏本体。构建脚本会断言 `dist/vendor/three.min.js` 存在，漏了直接构建失败，不会上线才发现。
+
+**注意**：工作区根目录的单文件副本旁边没有 `models/` 与 `vendor/`，它的 3D 会走 SVG 回退；要完整 3D 请整体部署 `dist/` 目录。
+
+### 3D 皮肤预览为什么外置 Three.js
+
+渲染层用 **Three.js r0.147.0**（UMD 全局 `THREE`，MIT，`frontend/vendor/three.min.js`，594KB），替代原先自写的 WebGL2 近似 PBR shader：sRGB 输出、法线贴图、粗糙度/金属度贴图、三点光照都由库处理，AI 生成的贴图才按本来颜色显示。
+
+模型解析仍自写（只取 `mesh[0].primitives[0]`）：这批 GLB 是 Blender Z-up 摆放，`glb.js` 的 `upAxis()` 统一转成 glTF 的 Y-up；`MODEL_FACING` 表逐模型校准正面角。没引官方 GLTFLoader —— r147 的 `examples/js/loaders/GLTFLoader.js` 已经是 ES6 `class`，会破坏老 WebView。
+
+**为什么不内联进 HTML**：three.min.js 是 ES2015+ 语法（`class` / `const` / `let` / 箭头函数），老版微信 WebView 解析到就抛 `SyntaxError`。项目红线是「老 WebView 不能白屏」，所以：
+
+| 约束 | 做法 |
+|---|---|
+| 不进主脚本链 | 放 `frontend/vendor/`，不写进 `index.html`；`build.js` 的 ES5 扫描只覆盖 `frontend/js/*.js` |
+| 不撑大单文件 | 594KB 不内联，和 `models/*.glb` 一样作为静态资源发布到 `dist/vendor/` |
+| 不用就不下载 | 默认仍是精致 SVG 大图；只有点「3D 立体」才动态 `<script>` 加载 `vendor/three.min.js` |
+| 老 WebView 零影响 | `SKIN3D.supported()` 先做 ES2015 语法探测，不支持就隐藏 3D 按钮；即便强行加载失败，也只是独立脚本块报错，游戏本体照常运行 |
+
+加载失败 / WebGL 不可用 / 模型文件缺失 → 回退内联 SVG 并提示一次。家长页完全不加载 Three.js。
 
 **一个必须知道的命名差异**：源码里游戏页叫 `index.html`，产物里叫 `word-hunter.html`（nginx 的 `index` 也指向它），dist 目录里**没有** `index.html`。所以任何「跳回游戏页」的代码都不能写死 `index.html`——线上会直接 404。现在的写法是 `frontend/js/parent.js` 里的 `PP_GAME_PAGE`，构建时自动按产物名重写（`scripts/build.js` 里有断言，改坏了会构建失败而不是上线才发现）。
 
@@ -93,6 +118,8 @@ HTML 仍是零依赖、无 CDN；但 3D 皮肤预览依赖同目录 `models/` �
 微信会缓存收到的文件副本。重新发送新版 `dist/word-hunter.html`，并从**新消息**里打开，不要点旧记录。
 
 脚本已降级为 ES5 并补齐老 WebView 缺失的内置方法，可在微信内置浏览器运行。
+
+3D 立体预览额外需要同目录的 `models/` 与 `vendor/`；微信里只发一个 HTML 文件时，3D 会自动回退成 SVG 手绘大图，游戏本体不受影响。要完整 3D 请用网址打开（把整个 `dist/` 部署到静态服务器）。
 
 ## 数据来源与存储
 
@@ -339,11 +366,11 @@ A 换孩子后星星串了＝前缀没套上或没 reload；B 切到第二个孩
 - **实测要盯的失败信号**：A 乱点还能通关＝干扰项没生效；B 单局 >25 星或 10 分钟攒够 60 星＝阀门失效；C 家长改分值战斗不跟＝配置 bug；D 孩子连输 2 局不想玩＝难度超调，退回温和档。
 - 当前使用 SVG + CSS 动画，不含抽卡、干员或排行榜。
 
-## 换装小屋（星星的第二条出口）
+## 精灵皮肤（星星的第二条出口）
 
-模式栏「🎨 换装」打开全屏换装小屋，和现实奖励商店并列，但**两套东西互不混**：奖励商店是家长要兑现的现实奖品，换装小屋是孩子自己花的虚拟外观。
+「我的」页里的「🎨 精灵皮肤」打开全屏皮肤层（原「换装小屋」），和现实奖励商店并列，但**两套东西互不混**：奖励商店是家长要兑现的现实奖品，精灵皮肤是孩子自己花的虚拟外观。
 
-- **卖什么**：5 套主角皮肤（狐狸猎手默认拥有 + 兔子法师 120⭐ + 熊猫武士 260⭐ + 史莱姆骑士 260⭐ + 猫头鹰法师 480⭐），以及唯一的消耗品「提示券」30⭐/张。
+- **卖什么**：8 套主角皮肤（清单以 `frontend/js/shop.js` 的 `SKIN_LIST` 为准，狐狸猎手默认拥有，价格分 120 / 260 / 480⭐ 三档），以及唯一的消耗品「提示券」30⭐/张。
 - **定价依据**：按「默认目标 12 词 ≈ 50 星/天」算，入门款 2 天可达（首购必须 2 天内到手，否则孩子不知道这机制存在），常规 4 天，精品 8 天。数值集中在 `frontend/js/shop.js` 顶部的 `SKIN_LIST` / `SHOP_ITEMS`，改价格只改这里。
 - **三条红线**（改 `shop.js` 前必读）：① 皮肤可以给**容错**，绝不能给**伤害或题量**——加攻击力会让 `ceil(need/hitCost)` 的血量折半，练词量跟着腰斩，`need = 这一关练几个词` 的契约就废了；② 皮肤不进兑换记录（`redeems` 是家长要兑现的现实奖励流水）；③ 提示券只免掉「提示扣星 + 断连击」，不给答案、不改题目难度。
 - **免伤（唯一的数值差异）**：`SKIN_LIST` 每套皮肤有 `shield` 字段，260⭐ 及以上的三套各带 `shield: 1`，即**每关一次免伤**——答错时不掉心，但错词照记、照进复仇轮、照扣星，所以降的是中途阵亡而不是练习强度。120⭐ 的兔子法师是纯外观入门档，免伤从 260⭐ 才开始给，让价格阶梯和强度阶梯对齐。
@@ -351,6 +378,7 @@ A 换孩子后星星串了＝前缀没套上或没 reload；B 切到第二个孩
   - **加心是无效改动**（踩过的坑）：`questions = need + 3` 与 `heroMax = 3` 对齐，第 3 次答错同时撞上两条死线，加第 4 颗心所需要的题目根本不存在，`heroHp` 永远掉不到 0。要测就测 `BATTLE.wrong` 与 `BATTLE.heroHp` 两个计数，别只看界面。
   - 接入点只有两处：进关时 `BATTLE.shield = shopShield(state.skinUse)`，答错分支里「有盾先破盾、否则扣心」。`need / questions / enemyMax` 一行没动。
   - 界面：HUD 血量右侧挂 `🛡️` 角标（破了就消失），挡住时反馈追加「🛡️ 挡下了这次掉心！」，商店卡片挂金色「🛡️ 每关免伤 1 次」。注意 `.battle-heading span` 在手机上 `display:none`，关卡说明里那句免伤只有 iPad 看得到。
+- **3D 立体预览（可选）**：大图右上角有「3D 立体 / 2D 平面」切换。有 GLB 模型的 5 套（fox / rabbit / panda / slimeknight / owlmage）才显示按钮，点一下按需加载 Three.js 并渲染可拖拽旋转、缓慢自转的模型；shiba / penguin / tiger 三套还没生成模型，按钮自动隐藏。默认永远是精致 SVG 手绘大图，3D 不碰任何数值、不进存档。实现取舍见「3D 皮肤预览为什么外置 Three.js」。
 - **购买流程**：点卡片先在上方大图预览 → 点「买下」出「确定花 X⭐」二次确认（防误点）→ 确认后扣星、记录、自动换上。已拥有的卡片按钮变「穿上它 / ✓ 使用中」，不会重复扣星。星不够显示「还差 X⭐」并可一键去打一局。
 - **皮肤生效范围**：战斗主角造型与名字、首页 Logo 图标、换装屋预览。9 关敌人与场景不受影响。5 套皮肤共用同一副骨架和 `.art-body / .art-arm-front / .art-arm-back / .art-weapon / .art-head / .art-eye / .art-mouth-*` 类名契约，所以挥砍、受击、表情动画对每套都生效——**新增皮肤时必须保留这些类名**，否则动画会失效。
 - **提示券**：拼写题点「给点提示」时若有券会**自动用掉一张**，本题不扣星、不打断连击；没券才走原来的扣星逻辑。券要立刻落盘，否则刷新页面等于白嫖一张。
