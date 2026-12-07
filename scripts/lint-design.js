@@ -21,7 +21,7 @@ var fs = require("fs");
 var path = require("path");
 
 var ROOT = path.resolve(__dirname, "..");
-var CSS_PATH = path.join(ROOT, "css", "style.css");
+var CSS_PATH = path.join(ROOT, "frontend", "css", "style.css");
 var BASELINE_PATH = path.join(ROOT, ".design-baseline.json");
 
 /* 阶梯之外的字号与圆角。和 DESIGN.md §3.2 / §6.1 一一对应。 */
@@ -187,7 +187,7 @@ function main() {
   };
 
   console.log("");
-  console.log("设计令牌检查  ·  css/style.css");
+  console.log("设计令牌检查  ·  frontend/css/style.css");
   console.log("-".repeat(58));
 
   var badFs = uniqValues(r.badFs);

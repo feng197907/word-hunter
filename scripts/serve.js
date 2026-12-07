@@ -1,9 +1,11 @@
-/* 零依赖本地静态服务器：npm run dev */
+/* 零依赖本地开发服务器：npm run dev
+ * 静态资源从 frontend/ 提供（前后端分离），/api/* 代理到本地 Python 账号服务。
+ * 这样 dev 看到的就是源码本身，改完刷新即生效，不用先 build。 */
 var http = require("http");
 var fs = require("fs");
 var path = require("path");
 
-var root = path.join(__dirname, "..");
+var root = path.join(__dirname, "..", "frontend");
 var port = process.env.PORT || 8080;
 var acctPort = process.env.WH_ACCT_DEV_PORT || 8791;
 var types = {
@@ -11,7 +13,8 @@ var types = {
   ".css": "text/css; charset=utf-8",
   ".js": "application/javascript; charset=utf-8",
   ".json": "application/json; charset=utf-8",
-  ".md": "text/markdown; charset=utf-8"
+  ".md": "text/markdown; charset=utf-8",
+  ".glb": "model/gltf-binary"
 };
 
 /* /api/* 转给本地账号服务；不代理时前端只能拿到静态 404 */

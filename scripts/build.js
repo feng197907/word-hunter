@@ -1,12 +1,19 @@
-/* 把多文件源码打包成可分享的单文件 HTML（零依赖）。
- * 两个产物：
- *   index.html  + 全部 js   -> dist/word-hunter.html（孩子端，可直接发微信）
- *   parent.html + 家长页 js -> dist/parent.html（独立家长管理页，跟孩子端同源同存档） */
+/* 把 frontend/ 下的多文件源码打包成 HTML 产物（零依赖）。
+ * 目录结构（前后端分离）：
+ *   frontend/   前端源码（HTML/CSS/JS/models），开发时由 serve.js 直接提供
+ *   server/     后端账号与存档服务（部署路径 /opt/word-hunter/server/account_server.py，勿动）
+ *   dist/       兼容产物：单文件 HTML + models 静态资源，可独立部署
+ *
+ * 两个 HTML 产物：
+ *   frontend/index.html  + 全部 js -> dist/word-hunter.html（孩子端）
+ *   frontend/parent.html + 家长页 js -> dist/parent.html（家长管理页，同源同存档）
+ * 3D 模型不内联：复制到 dist/models/，页面用 /models/*.glb 按需加载。 */
 var fs = require("fs");
 var path = require("path");
 
 var root = path.join(__dirname, "..");
-var css = fs.readFileSync(path.join(root, "css", "style.css"), "utf8");
+var front = path.join(root, "frontend");
+var css = fs.readFileSync(path.join(front, "css", "style.css"), "utf8");
 
 /* memory.js 紧跟 store.js：它是数据层模块（记忆等级/到期日寄生在 caught 记录上），
    不依赖 game.js 的运行时状态，只依赖 store.js 的 WORDS 和 todayKey 约定。
@@ -31,7 +38,7 @@ var sources = {};
 var problems = [];
 function loadModule(name) {
   if (sources[name]) return sources[name];
-  var file = path.join(root, "js", name + ".js");
+  var file = path.join(front, "js", name + ".js");
   var text = fs.readFileSync(file, "utf8");
   sources[name] = text;
   text.split(/\r?\n/).forEach(function (line, i) {
@@ -56,7 +63,7 @@ var distDir = path.join(root, "dist");
 if (!fs.existsSync(distDir)) fs.mkdirSync(distDir, { recursive: true });
 
 PAGES.forEach(function (page) {
-  var html = fs.readFileSync(path.join(root, page.src), "utf8");
+  var html = fs.readFileSync(path.join(front, page.src), "utf8");
   var js = page.order.map(function (name) { return sources[name]; }).join("\n");
   html = html.replace(
     '<link rel="stylesheet" href="css/style.css">',
@@ -71,6 +78,19 @@ PAGES.forEach(function (page) {
   fs.writeFileSync(distFile, html, "utf8");
   console.log("  " + distFile);
 });
+
+/* 3D 模型随产物一起发布：HTML 用 fetch("models/<id>.glb") 加载，
+   dist 独立部署时也要有这份静态资源。只复制 .glb，不复制源码。 */
+function copyModels(srcDir, dstDir) {
+  if (!fs.existsSync(srcDir)) return;
+  if (!fs.existsSync(dstDir)) fs.mkdirSync(dstDir, { recursive: true });
+  fs.readdirSync(srcDir).forEach(function (name) {
+    if (/\.glb$/i.test(name)) {
+      fs.copyFileSync(path.join(srcDir, name), path.join(dstDir, name));
+    }
+  });
+}
+copyModels(path.join(front, "models"), path.join(distDir, "models"));
 
 // 一道保险：家长页必须指到 dist 里真实存在的游戏页文件名，否则线上点「切换孩子」就是 404
 var parentOut = fs.readFileSync(path.join(distDir, "parent.html"), "utf8");

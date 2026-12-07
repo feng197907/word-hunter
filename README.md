@@ -1,38 +1,57 @@
 # 单词猎手 Word Hunter
 
-给孩子边玩边学英语的单词/句子拼写游戏。单文件可直接发到微信打开，也可以用源码结构继续开发。
+给孩子边玩边学英语的单词/句子拼写游戏。前后端分离结构：前端是免构建的原生 ES5（可直接开发调试），后端是 Python 标准库账号服务；`dist/` 保留可分享的兼容产物。
 
 ## 项目结构
 
 ```
 word-hunter/
-├── index.html              # 孩子端开发入口（引用拆分后的 CSS/JS）
-├── parent.html             # 家长管理独立页面（同源同存档）
-├── css/style.css           # 全部样式
-├── js/
-│   ├── polyfills.js        # 老版微信 WebView 兼容补丁 + Babel 辅助函数
-│   ├── data.js             # 教材词库、句型库、默认配置
-│   ├── store.js            # localStorage、积分规则、家长密码、推送配置、词句解析
-│   ├── account.js          # 账号登录闸门、密码摘要、按账号拉取/推送存档
-│   ├── push.js             # 每日成绩报告、微信推送、复制成绩
-│   ├── sprites.js          # 参数化精灵：每个单词按 en 稳定生成专属小形象
-│   ├── game.js             # 游戏状态、出题、渲染、计分
-│   ├── battle.js           # 答题动作战斗：攻击、受击、错词复仇轮、通关结算
-│   ├── battle-art.js       # 主角皮肤与敌人/场景的内联 SVG 美术
-│   ├── shop.js             # 换装小屋：皮肤购买/装备、提示券
-│   ├── reading.js          # 阅读闯关：短文数据、选择/判断题逻辑与渲染
-│   ├── ui.js               # 孩子端弹窗、模式切换、事件绑定
-│   ├── parent.js           # 家长页：密码门、积分/任务/奖品/推送/重置
-│   └── app.js              # 孩子端启动入口
+├── frontend/                    # 前端源码（免构建，ES5，改完刷新即生效）
+│   ├── index.html               # 孩子端入口（引用拆分后的 CSS/JS）
+│   ├── parent.html              # 家长管理独立页面（同源同存档）
+│   ├── css/style.css            # 全部样式
+│   ├── js/
+│   │   ├── polyfills.js         # 老版微信 WebView 兼容补丁 + Babel 辅助函数
+│   │   ├── data.js              # 教材词库、句型库、默认配置
+│   │   ├── store.js             # localStorage、积分规则、家长密码、推送配置、词句解析
+│   │   ├── memory.js            # 记忆等级/到期日（数据层，孩子端与家长页共用）
+│   │   ├── account.js           # 账号登录闸门、密码摘要、按账号拉取/推送存档
+│   │   ├── push.js              # 每日成绩报告、微信推送、复制成绩
+│   │   ├── sprites.js           # 参数化精灵：每个单词按 en 稳定生成专属小形象
+│   │   ├── game.js              # 游戏状态、出题、渲染、计分
+│   │   ├── battle.js            # 答题动作战斗：攻击、受击、错词复仇轮、通关结算
+│   │   ├── battle-art.js        # 主角皮肤与敌人/场景的内联 SVG 美术
+│   │   ├── shop.js              # 精灵皮肤：皮肤购买/装备、提示券、2D/3D 切换
+│   │   ├── glb.js               # 真 3D 皮肤预览：自写 GLB 解析 + WebGL2 PBR（零依赖）
+│   │   ├── reading.js           # 阅读闯关：短文数据、选择/判断题逻辑与渲染
+│   │   ├── motion.js            # 战斗动效
+│   │   ├── ui.js                # 孩子端弹窗、模式切换、事件绑定
+│   │   ├── parent.js            # 家长页：密码门、积分/任务/奖品/推送/重置
+│   │   └── app.js               # 孩子端启动入口
+│   └── models/                  # 3D 皮肤模型（GLB，运行时按需 fetch）
+│       ├── fox.glb
+│       ├── rabbit.glb
+│       └── panda.glb
 ├── server/
-│   └── account_server.py   # 账号与存档服务（标准库，systemd 常驻）
+│   └── account_server.py        # 账号与存档服务（标准库，systemd 常驻）
 ├── scripts/
-│   ├── build.js            # 打包成单文件 HTML（孩子端 + 家长页两个产物）
-│   └── serve.js            # 零依赖本地静态服务器
-├── dist/word-hunter.html   # 构建产物：可直接分享的单文件
-├── dist/parent.html        # 构建产物：家长页（从网址访问）
+│   ├── build.js                 # 打包 dist 产物 + 复制 models
+│   ├── serve.js                 # 零依赖本地开发服务器（静态 + /api 代理）
+│   ├── accounts.js              # 本地启动账号服务（数据隔离到 .acct-data/）
+│   └── lint-design.js           # 设计令牌基线检查
+├── dist/                        # 构建产物（可独立部署/分享）
+│   ├── word-hunter.html         # 孩子端 HTML（inline CSS/JS，模型走 models/）
+│   ├── parent.html              # 家长页 HTML
+│   └── models/                  # 随产物复制的 3D 模型
+├── docs/
+│   ├── DESIGN.md                # 设计规范（三段骨架、一屏预算、硬约束）
+│   ├── UI规格.md
+│   └── 战斗美术规格.md
+├── .design-baseline.json        # 设计令牌 lint 基线（只降不升）
 └── README.md
 ```
+
+**为什么 server/ 留在根目录**：线上部署路径写死为 `/opt/word-hunter/server/account_server.py`（systemd unit 与 README 底部约定），移动会打断现有部署，所以后端位置保持不变。
 
 工作区根目录的 `word-hunter.html` 也是构建产物，方便沿用原来的分享路径。
 
@@ -43,7 +62,7 @@ cd word-hunter
 npm run dev
 ```
 
-浏览器打开 `http://localhost:8080`。
+浏览器打开 `http://localhost:8080`。dev server 直接从 `frontend/` 提供源码，改完刷新即生效，无需 build；3D 模型从 `frontend/models/` 加载。
 
 要在本机注册/登录，需要另开一个终端启动账号服务：
 
@@ -53,7 +72,7 @@ npm run accounts
 
 本地账号数据放在 `.acct-data/`，与线上账号完全隔离；`npm run dev` 会把 `/api/*` 自动转发到 `127.0.0.1:8791`。只开 `npm run dev` 不启动账号服务时，注册会显示「登录失败」。
 
-## 打包单文件
+## 打包产物
 
 ```bash
 npm run build
@@ -61,12 +80,13 @@ npm run build
 
 会生成：
 
-- `word-hunter/dist/word-hunter.html`
-- 同时覆盖工作区根目录的 `word-hunter.html`
+- `dist/word-hunter.html` + `dist/parent.html`（inline CSS/JS，零外链）
+- `dist/models/*.glb`（3D 模型，运行时按需加载）
+- 同时把孩子端 HTML 覆盖到工作区根目录的 `word-hunter.html`
 
-打包后仍是零依赖、无 CDN 的单文件。
+HTML 仍是零依赖、无 CDN；但 3D 皮肤预览依赖同目录 `models/` 下的模型文件（缺失时自动回退到内联 SVG，不影响游戏本体）。
 
-**一个必须知道的命名差异**：源码里游戏页叫 `index.html`，产物里叫 `word-hunter.html`（nginx 的 `index` 也指向它），dist 目录里**没有** `index.html`。所以任何「跳回游戏页」的代码都不能写死 `index.html`——线上会直接 404。现在的写法是 `js/parent.js` 里的 `PP_GAME_PAGE`，构建时自动按产物名重写（`scripts/build.js` 里有断言，改坏了会构建失败而不是上线才发现）。
+**一个必须知道的命名差异**：源码里游戏页叫 `index.html`，产物里叫 `word-hunter.html`（nginx 的 `index` 也指向它），dist 目录里**没有** `index.html`。所以任何「跳回游戏页」的代码都不能写死 `index.html`——线上会直接 404。现在的写法是 `frontend/js/parent.js` 里的 `PP_GAME_PAGE`，构建时自动按产物名重写（`scripts/build.js` 里有断言，改坏了会构建失败而不是上线才发现）。
 
 ## 微信打开注意事项
 
@@ -253,7 +273,7 @@ A 换孩子后星星串了＝前缀没套上或没 reload；B 切到第二个孩
 
 服务器只有 HTTP，页面不是"安全上下文"，浏览器在这种页面上**根本不提供 `crypto.subtle`**。所以密码摘要在本地用纯 JS 算：
 
-- 浏览器算 `sha256(账号小写 + "\0" + 密码)`（`js/account.js` 里的 `acctSha256`，与 Node `crypto` 逐字节对过），只发摘要，明文密码不出浏览器。
+- 浏览器算 `sha256(账号小写 + "\0" + 密码)`（`frontend/js/account.js` 里的 `acctSha256`，与 Node `crypto` 逐字节对过），只发摘要，明文密码不出浏览器。
 - 服务端拿收到的摘要再做 **PBKDF2-HMAC-SHA256（20 万轮 + 16 字节随机盐）** 存盘，`hmac.compare_digest` 比对；账号不存在也照样算一遍哈希，避免用响应时间探测账号是否存在。
 - token 只存 `sha256` 摘要，有效期 12 小时；重新登录会发新 token，退出登录只作废当前这一个。
 - 账号 3–20 位字母/数字/下划线；密码至少 6 位（这是孩子用的游戏账号，忘了只能家长重置）。
@@ -289,7 +309,7 @@ A 换孩子后星星串了＝前缀没套上或没 reload；B 切到第二个孩
 
 **设计地基**：好玩的核心是「我真的认得这个词，才打得动怪」——答对必须是能力的证据，不是运气的产物。由此定四条不可妥协的标准：答对=真会、星星值钱、前段输得起后段真会输、家长设的分值对战斗一样生效。
 
-难度与得分（`js/battle.js` 顶部的 `BATTLE_TUNING` 是唯一调参入口，标 `[P]` 的数值都是待孩子实测的占位值）：
+难度与得分（`frontend/js/battle.js` 顶部的 `BATTLE_TUNING` 是唯一调参入口，标 `[P]` 的数值都是待孩子实测的占位值）：
 
 | 杠杆 | 规则 | 依据 |
 |---|---|---|
@@ -324,7 +344,7 @@ A 换孩子后星星串了＝前缀没套上或没 reload；B 切到第二个孩
 模式栏「🎨 换装」打开全屏换装小屋，和现实奖励商店并列，但**两套东西互不混**：奖励商店是家长要兑现的现实奖品，换装小屋是孩子自己花的虚拟外观。
 
 - **卖什么**：5 套主角皮肤（狐狸猎手默认拥有 + 兔子法师 120⭐ + 熊猫武士 260⭐ + 史莱姆骑士 260⭐ + 猫头鹰法师 480⭐），以及唯一的消耗品「提示券」30⭐/张。
-- **定价依据**：按「默认目标 12 词 ≈ 50 星/天」算，入门款 2 天可达（首购必须 2 天内到手，否则孩子不知道这机制存在），常规 4 天，精品 8 天。数值集中在 `js/shop.js` 顶部的 `SKIN_LIST` / `SHOP_ITEMS`，改价格只改这里。
+- **定价依据**：按「默认目标 12 词 ≈ 50 星/天」算，入门款 2 天可达（首购必须 2 天内到手，否则孩子不知道这机制存在），常规 4 天，精品 8 天。数值集中在 `frontend/js/shop.js` 顶部的 `SKIN_LIST` / `SHOP_ITEMS`，改价格只改这里。
 - **三条红线**（改 `shop.js` 前必读）：① 皮肤可以给**容错**，绝不能给**伤害或题量**——加攻击力会让 `ceil(need/hitCost)` 的血量折半，练词量跟着腰斩，`need = 这一关练几个词` 的契约就废了；② 皮肤不进兑换记录（`redeems` 是家长要兑现的现实奖励流水）；③ 提示券只免掉「提示扣星 + 断连击」，不给答案、不改题目难度。
 - **免伤（唯一的数值差异）**：`SKIN_LIST` 每套皮肤有 `shield` 字段，260⭐ 及以上的三套各带 `shield: 1`，即**每关一次免伤**——答错时不掉心，但错词照记、照进复仇轮、照扣星，所以降的是中途阵亡而不是练习强度。120⭐ 的兔子法师是纯外观入门档，免伤从 260⭐ 才开始给，让价格阶梯和强度阶梯对齐。
   - **只有 0 和 1 两档，做不出梯度**：主线最多只能答错 `questions - need = 3` 题，所以「免伤 1 次」已经等于「本关不会因为心数提前判死」（第 4 次失误需要的题目根本不存在）。想再往上加只能加题量预算，那会稀释练习密度。
@@ -368,7 +388,7 @@ A 换孩子后星星串了＝前缀没套上或没 reload；B 切到第二个孩
 
 ## 界面规格与精灵系统（v2）
 
-完整规格见仓库根目录 **`word-hunter-UI规格.md`**（现状体检、字号阶梯映射、点击区、层级、颜色语义、适配表）。这里只记改了什么、为什么。
+完整规格见 **`docs/UI规格.md`**（现状体检、字号阶梯映射、点击区、层级、颜色语义、适配表）。这里只记改了什么、为什么。
 
 ### 首屏只留答题卡
 
@@ -406,7 +426,7 @@ A 换孩子后星星串了＝前缀没套上或没 reload；B 切到第二个孩
 
 ## 交互动效（Apple 流体层）
 
-`css/style.css` 末尾「Apple 流体交互层」+ `js/motion.js`。这一层**只改动效、材质、层级、按压**，配色和版式结构没动。
+`frontend/css/style.css` 末尾「Apple 流体交互层」+ `frontend/js/motion.js`。这一层**只改动效、材质、层级、按压**，配色和版式结构没动。
 
 ### 一开始的问题
 
@@ -521,7 +541,7 @@ A 换孩子后星星串了＝前缀没套上或没 reload；B 切到第二个孩
 
 ### 新增阅读篇目
 
-在 `js/reading.js` 的 `READING` 数组里按现有结构追加即可：
+在 `frontend/js/reading.js` 的 `READING` 数组里按现有结构追加即可：
 
 ```js
 {
@@ -541,7 +561,7 @@ A 换孩子后星星串了＝前缀没套上或没 reload；B 切到第二个孩
 
 ### 微信推送（完成后自动发成绩）
 
-单文件、无后端，所以走推送服务的 GET 接口，家长填一次密钥即可：
+推送走第三方服务的 GET 接口，家长填一次密钥即可：
 
 | 通道 | 取密钥地址 | 填什么 |
 | --- | --- | --- |
@@ -556,8 +576,8 @@ A 换孩子后星星串了＝前缀没套上或没 reload；B 切到第二个孩
 
 ## 扩展方向
 
-- 新增教材版本：在 `js/data.js` 的 `TEXTBOOKS` 里按 `4上` 结构追加即可。
-- 新增题型：拼写类在 `js/game.js` 的 `currentTask()` / `pickNext()` 里扩展；阅读类在 `js/reading.js` 里加 `qtype` 分支。
+- 新增教材版本：在 `frontend/js/data.js` 的 `TEXTBOOKS` 里按 `4上` 结构追加即可。
+- 新增题型：拼写类在 `frontend/js/game.js` 的 `currentTask()` / `pickNext()` 里扩展；阅读类在 `frontend/js/reading.js` 里加 `qtype` 分支。
 - 补齐阅读篇目：按书内页顺序继续 OCR 入库，选择题与判断题可直接沿用现有交互。
 - 家长端统计：可基于 `state.caught` 和 `redeems` 做错词排行。
 - 真安全需求：把家长密码和积分/奖品配置移到服务端。
