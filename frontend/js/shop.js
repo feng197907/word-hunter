@@ -230,14 +230,19 @@ function shopRenderCollect() {
 
 /* 顶部大图：点哪张卡就放大哪一套，相当于「试穿预览」 */
 /* 3D 预览开关：只放内存，刷新回到默认（精致 SVG 大图）；WebGL 不可用时按钮不出现。
-   默认走 SVG 是因为它才是这套美术的主视觉 —— 程序化低模再优化也只是「能转着看」，
-   细节精度比不上手绘插画。想看立体效果时由孩子自己点「3D 立体」。 */
+   默认走 SVG 是因为它才是这套美术的主视觉 —— 手绘插画仍是主视角。
+   想看立体效果时由孩子自己点「3D 立体」。
+   HAS_3D 是已有 GLB 模型的皮肤白名单：没模型的皮肤直接藏起按钮，
+   而不是让用户点了才报「加载失败」（shiba/penguin/tiger 待后续补齐）。 */
 var SHOP_3D = false;
+var HAS_3D = { fox: 1, rabbit: 1, panda: 1, slimeknight: 1, owlmage: 1 };
 
 function shopPaintHeroArt(id, tier) {
   var box = shopEl("skinHeroArt");
   var toggle = document.getElementById("skin3dToggle");
-  var has3d = typeof SKIN3D !== "undefined" && SKIN3D.supported();
+  var has3d = typeof SKIN3D !== "undefined" && SKIN3D.supported() && !!HAS_3D[id];
+  /* 切到没 3D 模型的皮肤时，重置开关，免得下次切回来还停在 3D 态 */
+  if (!has3d && SHOP_3D) SHOP_3D = false;
   if (toggle) toggle.hidden = !has3d;
   function paintSVG() {
     box.innerHTML = typeof BATTLE_ART !== "undefined" ? BATTLE_ART.heroSvg(id) : "";
