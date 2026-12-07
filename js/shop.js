@@ -168,6 +168,8 @@ function shopClose() {
   SHOP_PENDING = "";
   shopEl("skinLayer").hidden = true;
   document.body.classList.remove("skin-open");
+  /* 3D 预览是 rAF 常驻的，关掉页面必须停，否则后台空转耗电 */
+  if (typeof SKIN3D !== "undefined") SKIN3D.unmount();
   if (typeof sfx === "function") sfx("ok");
 }
 
@@ -227,12 +229,33 @@ function shopRenderCollect() {
 }
 
 /* 顶部大图：点哪张卡就放大哪一套，相当于「试穿预览」 */
+/* 3D 预览开关：只放内存，刷新回到默认；WebGL 不可用时整个按钮都不出现。 */
+var SHOP_3D = true;
+
+function shopPaintHeroArt(id, tier) {
+  var box = shopEl("skinHeroArt");
+  var toggle = document.getElementById("skin3dToggle");
+  var has3d = typeof SKIN3D !== "undefined" && SKIN3D.supported();
+  if (toggle) toggle.hidden = !has3d;
+  if (has3d && SHOP_3D) {
+    /* mount 内部会清空容器再放 canvas，不叠加 SVG；同一皮肤重复调用只换色 */
+    if (SKIN3D.mount(box, id)) {
+      if (toggle) { toggle.textContent = "2D"; toggle.setAttribute("aria-pressed", "true"); }
+      box.className = "skin-hero-art is-3d rank-" + tier;
+      return;
+    }
+  }
+  SKIN3D.unmount();
+  box.innerHTML = typeof BATTLE_ART !== "undefined" ? BATTLE_ART.heroSvg(id) : "";
+  box.className = "skin-hero-art rank-" + tier;
+  if (toggle) { toggle.textContent = "3D"; toggle.setAttribute("aria-pressed", "false"); }
+}
+
 function shopSyncHeroPane() {
   var id = shopFind(SHOP_VIEW) ? SHOP_VIEW : shopEquipped();
   var s = shopFind(id);
   var info = s && TIER_INFO[s.tier] ? TIER_INFO[s.tier] : TIER_INFO.free;
-  shopEl("skinHeroArt").innerHTML = typeof BATTLE_ART !== "undefined" ? BATTLE_ART.heroSvg(id) : "";
-  shopEl("skinHeroArt").className = "skin-hero-art rank-" + s.tier;
+  shopPaintHeroArt(id, s.tier);
   shopEl("skinHeroName").textContent = s.name;
   shopEl("skinHeroTag").textContent = s.tag + " · " + s.note +
     (s.shield ? " · 🛡️ 每关免伤 " + s.shield + " 次" : "") +
@@ -420,6 +443,12 @@ function shopBuyItem(id) {
   var layer = shopEl("skinLayer");
   if (!layer) return;
   shopEl("skinBack").addEventListener("click", shopClose);
+  var toggle = document.getElementById("skin3dToggle");
+  if (toggle) toggle.addEventListener("click", function () {
+    SHOP_3D = !SHOP_3D;
+    shopSyncHeroPane();
+    if (typeof sfx === "function") sfx("tap");
+  });
   shopEl("skinGoBattle").addEventListener("click", function () {
     shopClose();
     if (typeof battleOpenFromShop === "function") battleOpenFromShop();

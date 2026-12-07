@@ -11,7 +11,7 @@ var css = fs.readFileSync(path.join(root, "css", "style.css"), "utf8");
 /* memory.js 紧跟 store.js：它是数据层模块（记忆等级/到期日寄生在 caught 记录上），
    不依赖 game.js 的运行时状态，只依赖 store.js 的 WORDS 和 todayKey 约定。
    家长页也要加载它 —— 家长页需要读「有多少词到期、记住了多少」做统计。 */
-var ORDER_GAME = ["polyfills", "data", "store", "memory", "account", "push", "sprites", "game", "battle", "battle-art", "shop", "reading", "motion", "ui", "app"];
+var ORDER_GAME = ["polyfills", "data", "store", "memory", "account", "push", "sprites", "game", "battle", "battle-art", "shop", "skin3d", "reading", "motion", "ui", "app"];
 var ORDER_PARENT = ["polyfills", "data", "store", "memory", "account", "push", "parent"];
 var PAGES = [
   { src: "index.html", out: "word-hunter.html", order: ORDER_GAME },

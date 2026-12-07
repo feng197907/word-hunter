@@ -4089,3 +4089,31 @@
   @media (max-width: 560px) {
     .battle-field .hp-track { width: var(--hp-w-m); }
   }
+
+  /* ================================================================
+     第十四版·精灵皮肤 3D 预览（原生 WebGL，零依赖）
+     只作用于皮肤页的大图区；答题首屏、家长页完全不受影响。
+     WebGL 不可用时 JS 不放 canvas、按钮自动隐藏，这里样式不会生效。
+     ================================================================ */
+  .skin-hero { position: relative; }
+  .skin-hero-art.is-3d {
+    display: flex; align-items: center; justify-content: center;
+    background: radial-gradient(circle at 50% 42%, var(--brand-soft), transparent 72%);
+    border-radius: var(--r-corner);
+  }
+  .skin3d-canvas {
+    display: block; touch-action: none; cursor: grab;
+    border-radius: var(--r-corner);
+  }
+  .skin3d-canvas:active { cursor: grabbing; }
+  /* 放在卡片右上角内侧，不去压 3D 宝石（宝石居中且会旋转） */
+  .skin-3d-toggle {
+    position: absolute; right: var(--sp-3); top: var(--sp-3);
+    min-width: 34px; min-height: 34px; padding: 0 var(--sp-2);
+    border: 1px solid var(--line); border-radius: var(--r-pill);
+    background: var(--surface); color: var(--ink-2);
+    font: 700 var(--fs-13) var(--font-num); cursor: pointer;
+  }
+  .skin-3d-toggle[aria-pressed="true"] {
+    border-color: var(--brand); color: var(--brand-deep); background: var(--brand-soft);
+  }

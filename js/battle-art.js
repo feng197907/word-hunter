@@ -1320,6 +1320,16 @@ BATTLE_ART.heroes = HERO_ART;
 BATTLE_ART.heroSvg = function (id) {
   return HERO_ART[id] || HERO_ART.fox;
 };
+/* 皮肤主色：战斗美术规格 §7.1 已确认的色值，3D 预览从这儿取，
+   免得同一个皮肤在 SVG 和 3D 里是两种颜色。 */
+var HERO_COLOR = {
+  fox: "#F5893D", rabbit: "#7B5CD6", panda: "#C8402F",
+  slimeknight: "#5ECF8B", owlmage: "#3F5A8F", shiba: "#D98A45",
+  penguin: "#3F6E9E", tiger: "#E09B35"
+};
+BATTLE_ART.heroColor = function (id) {
+  return HERO_COLOR[id] || HERO_COLOR.fox;
+};
 BATTLE_ART.enemies = {
   slime: artSlime(), snail: artSnail(), mushroom: artMushroom(), ghost: artGhost(),
   scarecrow: artScarecrow(), jelly: artJelly(), owl: artOwl(), dragon: artDragon(), revenge: artRevenge()
