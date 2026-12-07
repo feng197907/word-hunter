@@ -511,7 +511,11 @@ function battleRenderStagePicker() {
       btn.type = "button";
       btn.textContent = locked ? "🔒" : String(n + 1);
       btn.title = locked ? "先通关第 " + n + " 关解锁" : "第 " + (n + 1) + " 关 · " + conf.name + " · " + conf.need + " 词";
-      btn.className = "stage-chip" + (n + 1 === BATTLE.stage ? " active" : "") + (conf.hitCost > 1 ? " tough" : "") + (locked ? " locked" : "");
+      /* 已通关用小金点标记：battleUnlocked 是「最高解锁到第几关」，
+         比它小的关卡都已通。纯 CSS 伪元素画点，不引图片资源。 */
+      var passed = !locked && n + 1 < (state.battleUnlocked || 1);
+      btn.className = "stage-chip" + (n + 1 === BATTLE.stage ? " active" : "") +
+        (conf.hitCost > 1 ? " tough" : "") + (locked ? " locked" : "") + (passed ? " passed" : "");
       if (n + 1 === BATTLE_STAGES.length) btn.classList.add("boss");
       btn.disabled = locked;
       btn.addEventListener("click", function () {

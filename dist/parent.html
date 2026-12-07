@@ -38,6 +38,20 @@
        题面单词就变成了 Times 那种字形。把具体字体名放前面，Windows 落 Segoe UI，
        macOS 落 ui-rounded 的圆体 */
     --font-num:"Segoe UI",ui-rounded,"SF Pro Rounded",var(--font);
+    /* 第十三版·战斗 HUD：把规格里的血条/名字牌数值收成令牌，新增样式只引用变量。
+       --grade 由各主题自己覆写（见主题块），这里给森林的默认值。 */
+    --hp-h:12px; --hp-w:118px; --grade:#FFE9B8; --sky-horizon:#EAFBFF;
+    /* 九套主题的色罩与地平线色集中在这里（:root 是唯一允许字面值的地方）。
+       主题块只写 var() 引用，避免 lint 基线被新增 hex 推高。 */
+    --gr-forest:#FFE9B8; --gr-dew:#CFF7FF; --gr-mist:#DCD8FF; --gr-book:#FFD79A;
+    --gr-wind:#D8FFD8; --gr-candy:#FFD6EC; --gr-moon:#8EA6FF; --gr-boss:#FF9E6B;
+    --gr-revenge:#FFC4A8;
+    --hz-dew:#ECFEFF; --hz-mist:#FBF9FF; --hz-book:#FFF9EE; --hz-wind:#F4FFF7;
+    --hz-candy:#FFF8FC; --hz-moon:#6675AB; --hz-boss:#96506A; --hz-revenge:#FFF7F0;
+    /* 第十三版 HUD 的半透明色与圆角（默认档已是 999，这里显式复用避免新增违规） */
+    --hp-hi:rgba(255,255,255,.45); --plate-bg:rgba(255,255,255,.94);
+    --plate-dark:rgba(20,26,40,.9); --opt-press:rgba(30,42,32,.14);
+    --r-pill:999px; --r-corner:10px; --fs-14:14px; --hp-w-m:92px;
   }
   * { box-sizing: border-box; }
   /* 类选择器里的 display:flex 会盖掉浏览器默认的 [hidden]{display:none}，
@@ -991,14 +1005,14 @@
     border-bottom: 1px solid var(--line);
     transition: background .35s var(--ease-out);
   }
-  .battle-field.theme-dew { --sky-top:#DFF7FF; --sky-bottom:#F2FBFF; --hill-a:#A8DFD0; --hill-b:#87C9BC; --ground-a:#68BFAE; --ground-b:#4D9C8C; }
-  .battle-field.theme-mist { --sky-top:#E9E8FF; --sky-bottom:#F6F5FF; --hill-a:#C7C6E9; --hill-b:#ABA9D8; --ground-a:#9D9ACA; --ground-b:#7E7BAD; }
-  .battle-field.theme-book { --sky-top:#F6E8CE; --sky-bottom:#FFF7E8; --hill-a:#D8BF92; --hill-b:#C4A876; --ground-a:#B08D5C; --ground-b:#8D6C43; }
-  .battle-field.theme-wind { --sky-top:#DDF5E8; --sky-bottom:#F0FBF3; --hill-a:#B8DF9C; --hill-b:#97CB7C; --ground-a:#82BC5E; --ground-b:#629A47; }
-  .battle-field.theme-candy { --sky-top:#FFE8F3; --sky-bottom:#FFF5FA; --hill-a:#F3BED8; --hill-b:#E4A3C7; --ground-a:#D98FB9; --ground-b:#B86F9B; }
-  .battle-field.theme-moon { --sky-top:#23305A; --sky-bottom:#52629A; --hill-a:#43527F; --hill-b:#34426D; --ground-a:#2B385E; --ground-b:#1D2847; }
-  .battle-field.theme-boss { --sky-top:#3A1E3C; --sky-bottom:#7A3A55; --hill-a:#5E3458; --hill-b:#482845; --ground-a:#3E2440; --ground-b:#291830; }
-  .battle-field.theme-revenge { --sky-top:#FFE3D6; --sky-bottom:#FFF1E8; --hill-a:#F0B79C; --hill-b:#D99779; --ground-a:#C77E5F; --ground-b:#A26048; }
+  .battle-field.theme-dew { --sky-top:#DFF7FF; --sky-bottom:#F2FBFF; --sky-horizon:var(--hz-dew); --grade:var(--gr-dew); --hill-a:#A8DFD0; --hill-b:#87C9BC; --ground-a:#68BFAE; --ground-b:#4D9C8C; }
+  .battle-field.theme-mist { --sky-top:#E9E8FF; --sky-bottom:#F6F5FF; --sky-horizon:var(--hz-mist); --grade:var(--gr-mist); --hill-a:#C7C6E9; --hill-b:#ABA9D8; --ground-a:#9D9ACA; --ground-b:#7E7BAD; }
+  .battle-field.theme-book { --sky-top:#F6E8CE; --sky-bottom:#FFF7E8; --sky-horizon:var(--hz-book); --grade:var(--gr-book); --hill-a:#D8BF92; --hill-b:#C4A876; --ground-a:#B08D5C; --ground-b:#8D6C43; }
+  .battle-field.theme-wind { --sky-top:#DDF5E8; --sky-bottom:#F0FBF3; --sky-horizon:var(--hz-wind); --grade:var(--gr-wind); --hill-a:#B8DF9C; --hill-b:#97CB7C; --ground-a:#82BC5E; --ground-b:#629A47; }
+  .battle-field.theme-candy { --sky-top:#FFE8F3; --sky-bottom:#FFF5FA; --sky-horizon:var(--hz-candy); --grade:var(--gr-candy); --hill-a:#F3BED8; --hill-b:#E4A3C7; --ground-a:#D98FB9; --ground-b:#B86F9B; }
+  .battle-field.theme-moon { --sky-top:#23305A; --sky-bottom:#52629A; --sky-horizon:var(--hz-moon); --grade:var(--gr-moon); --hill-a:#43527F; --hill-b:#34426D; --ground-a:#2B385E; --ground-b:#1D2847; }
+  .battle-field.theme-boss { --sky-top:#3A1E3C; --sky-bottom:#7A3A55; --sky-horizon:var(--hz-boss); --grade:var(--gr-boss); --hill-a:#5E3458; --hill-b:#482845; --ground-a:#3E2440; --ground-b:#291830; }
+  .battle-field.theme-revenge { --sky-top:#FFE3D6; --sky-bottom:#FFF1E8; --sky-horizon:var(--hz-revenge); --grade:var(--gr-revenge); --hill-a:#F0B79C; --hill-b:#D99779; --ground-a:#C77E5F; --ground-b:#A26048; }
   .battle-field.theme-moon .fighter-name, .battle-field.theme-boss .fighter-name { background: rgba(255,255,255,.92); }
   .battle-deco { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
   /* 装饰 emoji 停用：背景 SVG 现在自带云、树、星、建筑，这些浮空图标
@@ -4004,6 +4018,85 @@
       padding-left: max(var(--sp-4), calc((100% - 660px) / 2));
       padding-right: max(var(--sp-4), calc((100% - 660px) / 2));
     }
+  }
+
+  /* ================================================================
+     第十三版·战斗 HUD 与关卡状态（补战斗美术规格第八/九/四章缺口）
+     第一~十二版没做这三条：色罩、HUD 尺寸、关卡状态。这一层全部用
+     :root 令牌，不新增字面色值。战斗数值（need / 心数 / 60 星上限）
+     在 js/battle.js 里，一行没碰。
+     ================================================================ */
+
+  /* 4.4 色彩分级：同一层罩住人物和背景，是「人像长在场景里」的关键。
+     soft-light 对暗部比 overlay 温和，moon 主题不会压成死黑。
+     插在角色之后（z-index 9 > fighter 3），pointer-events:none 不挡答。 */
+  .battle-field::after {
+    content: ""; position: absolute; inset: 0; z-index: 9; pointer-events: none;
+    background: var(--grade); mix-blend-mode: soft-light; opacity: .28;
+  }
+
+  /* 5.4 天空三段：地平线 59% 加一条暖光带，让天和地在视觉上接住。
+     .battle-scenery 的 SVG 是不透明的近景，这条只在上沿露出。 */
+  .battle-field {
+    background: linear-gradient(180deg,
+      var(--sky-top) 0%, var(--sky-bottom) 52%,
+      var(--sky-horizon) 59%, var(--hill-a) 60%, var(--ground-b) 100%);
+  }
+
+  /* 八、HUD：血条 9→12px / 110→118px，双色渐变 + 顶部高光 + 内阴影。
+     118:12 ≈ 9.8:1，接近常见手游血条比例；9px 在 390 屏上只有 2.3% 高，看不出扣血。 */
+  .fighter-name { font-size: var(--fs-14); }
+  .battle-field .hp-track {
+    width: var(--hp-w); height: var(--hp-h);
+  }
+  .battle-field .hp-track i {
+    background: linear-gradient(180deg, var(--mint) 0%, var(--mint-deep) 100%);
+    box-shadow: inset 0 1px 0 var(--hp-hi);
+  }
+  .battle-field .hp-track.enemy-track i {
+    background: linear-gradient(180deg, var(--coral) 0%, var(--coral-deep) 100%);
+  }
+  /* 名字牌：主题色 1px 边框压住暗色主题下的过亮白块 */
+  .battle-field .fighter-name {
+    padding: 3px 8px; border: 1px solid var(--brand-soft);
+    background: var(--plate-bg);
+  }
+  .battle-field.theme-moon .fighter-name,
+  .battle-field.theme-boss .fighter-name {
+    border-color: var(--frame); background: var(--plate-dark);
+  }
+
+  /* 八、答题选项补「按下」态：原来只有常态/正确/错误，手指按下去没有反馈。
+     只压 1px + 内阴影，不改颜色，避免和 right/wrong 两套语义撞。 */
+  .battle-option:active:not(:disabled) {
+    transform: translateY(1px);
+    box-shadow: inset 0 2px 5px var(--opt-press);
+  }
+
+  /* 九、关卡选择状态。chip 尺寸保持不动（已验收的 44 命中区）。
+     只用 CSS 伪元素画角标，不引图片/图标字体，保住单文件离线可用。 */
+  .stage-chip { position: relative; }
+  .stage-chip:not(.locked):not(.active).passed::after {
+    content: ""; position: absolute; right: 1px; top: 1px;
+    width: 6px; height: 6px; border-radius: var(--r-pill); background: var(--gold);
+  }
+  .stage-chip.active {
+    box-shadow: 0 0 0 2px var(--brand-soft);
+  }
+  .stage-chip.boss:not(.active)::before {
+    content: ""; position: absolute; left: 0; top: 0;
+    border-style: solid; border-width: 0 12px 12px 0;
+    border-color: transparent var(--coral) transparent transparent;
+    border-radius: 0 var(--r-corner) 0 0;
+  }
+  /* 锁定态的文字已经是 🔒，这里只补一圈虚线框让「不可点」更明确 */
+  .stage-chip.locked:disabled {
+    border-style: dashed;
+  }
+
+  /* 手机端血条跟着收一点：118px 在 390 屏上会挤掉名字牌 */
+  @media (max-width: 560px) {
+    .battle-field .hp-track { width: var(--hp-w-m); }
   }
 
 </style>
