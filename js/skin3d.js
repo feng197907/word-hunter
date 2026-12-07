@@ -19,7 +19,7 @@ var SKIN3D = (function () {
   var gl = null, canvas = null, box = null;
   var prog = null, uMVP = null, uNorm = null, uColor = null, uLight = null;
   var geom = {};                 /* s / c / y 三种网格各自的 VBO 与顶点数 */
-  var raf = 0, ry = 0.42, rx = -0.12, dragging = false, lastX = 0, lastY = 0;
+  var raf = 0, ry = 0.20, rx = -0.06, dragging = false, lastX = 0, lastY = 0;
   var spin = true, currentId = "", parts = [], alive = false;
 
   var WHITE = [0.97, 0.97, 0.94], BLACK = [0.13, 0.13, 0.16];
@@ -53,7 +53,9 @@ var SKIN3D = (function () {
     return hex2rgb("#9ADBB0");
   }
 
-  /* ---------- 几何体：flat shading，每面独占顶点 ---------- */
+  /* ---------- 几何体 ----------
+     圆润部件（球）用平滑法线：每个顶点取球面法线，表面连续、不再像积木切面。
+     棱角部件（锥/柱：耳朵、武器、喙）保留 flat，保留该有的折面。 */
   function flat(pos, idx) {
     var data = [];
     for (var t = 0; t < idx.length; t += 3) {
@@ -64,6 +66,16 @@ var SKIN3D = (function () {
       data.push(a[0], a[1], a[2], n[0], n[1], n[2],
                 b[0], b[1], b[2], n[0], n[1], n[2],
                 c[0], c[1], c[2], n[0], n[1], n[2]);
+    }
+    return data;
+  }
+  /* 平滑法线：单位球上位置就是法线。索引保留，顶点按 idx 顺序展开。 */
+  function smooth(pos, idx) {
+    var data = [];
+    for (var i = 0; i < idx.length; i += 1) {
+      var p = pos[idx[i]];
+      var n = norm(p);
+      data.push(p[0], p[1], p[2], n[0], n[1], n[2]);
     }
     return data;
   }
@@ -82,7 +94,7 @@ var SKIN3D = (function () {
         idx.push(p, r, q, q, r, s);
       }
     }
-    return flat(pos, idx);
+    return smooth(pos, idx);
   }
   function cone(n) {
     var pos = [], idx = [];
@@ -145,6 +157,9 @@ var SKIN3D = (function () {
       white: WHITE, black: BLACK, gold: GOLD, red: RED, steel: STEEL
     };
     var out = [];
+    /* 接触阴影：角色脚下一片压扁的深色椭球，让角色「站在地上」而不是浮着。
+       放在所有部件之前先画，深度测试会让它被脚遮住一部分。 */
+    add("s", 0, -0.72, 0.02, 0.40, 0.045, 0.22, mix(BLACK, C.main, 0.25));
     function add(g, x, y, z, sx, sy, sz, col, rx, ry, rz) {
       out.push({ g: g, p: [x, y, z], s: [sx, sy, sz], c: col,
                  r: (rx || ry || rz) ? [rx || 0, ry || 0, rz || 0] : null });
@@ -160,6 +175,8 @@ var SKIN3D = (function () {
       add("s", 0.17, 0.36, 0.45, 0.10, 0.11, 0.05, C.white);
       add("s", -0.17, 0.36, 0.49, 0.05, 0.06, 0.03, C.black);
       add("s", 0.17, 0.36, 0.49, 0.05, 0.06, 0.03, C.black);
+      add("s", -0.19, 0.385, 0.515, 0.016, 0.020, 0.010, C.white);
+      add("s", 0.15, 0.385, 0.515, 0.016, 0.020, 0.010, C.white);
       add("s", 0, 0.60, 0, 0.10, 0.16, 0.10, C.gold);
       add("y", 0.64, -0.05, 0.10, 0.34, 0.52, 0.07, C.steel, 0, 0, -0.18);
       add("s", 0.64, 0.22, 0.10, 0.26, 0.30, 0.08, C.steel, 0, 0, -0.18);
@@ -175,6 +192,8 @@ var SKIN3D = (function () {
       add("s", 0.21, 0.60, 0.36, 0.18, 0.19, 0.08, C.white);
       add("s", -0.21, 0.60, 0.43, 0.09, 0.10, 0.04, C.black);
       add("s", 0.21, 0.60, 0.43, 0.09, 0.10, 0.04, C.black);
+      add("s", -0.235, 0.645, 0.466, 0.026, 0.030, 0.012, C.white);
+      add("s", 0.185, 0.645, 0.466, 0.026, 0.030, 0.012, C.white);
       add("c", 0, 0.44, 0.44, 0.12, 0.22, 0.12, C.gold, Math.PI / 2, 0, 0);
       add("c", -0.32, 0.92, -0.02, 0.12, 0.24, 0.12, C.dark, 0, 0, 0.20);
       add("c", 0.32, 0.92, -0.02, 0.12, 0.24, 0.12, C.dark, 0, 0, -0.20);
@@ -204,6 +223,9 @@ var SKIN3D = (function () {
     add("s", 0.18, 0.72, 0.38, 0.11, 0.13, 0.04, C.white);
     add("s", -0.18, 0.72, 0.415, 0.055, 0.075, 0.035, C.black);
     add("s", 0.18, 0.72, 0.415, 0.055, 0.075, 0.035, C.black);
+    /* 眼神光：左上方一点小白点，角色立刻有神；小到不遮住眼睛 */
+    add("s", -0.20, 0.755, 0.447, 0.018, 0.022, 0.012, C.white);
+    add("s", 0.16, 0.755, 0.447, 0.018, 0.022, 0.012, C.white);
     add("s", -0.54, -0.02, 0.06, 0.14, 0.20, 0.14, bodyCol);
     add("s", 0.54, -0.02, 0.06, 0.14, 0.20, 0.14, bodyCol);
     add("s", -0.23, -0.58, 0.10, 0.18, 0.13, 0.23, C.dark);
@@ -306,9 +328,12 @@ var SKIN3D = (function () {
       "precision mediump float; varying vec3 vN;" +
       "uniform vec3 uColor; uniform vec3 uLight;" +
       "void main(){" +
-      "  float d = max(dot(normalize(vN), normalize(uLight)), 0.0);" +
-      "  float spec = pow(d, 20.0) * 0.26;" +
-      "  vec3 c = uColor * (0.78 + 0.22 * d) + vec3(spec);" +
+      "  vec3 n = normalize(vN);" +
+      "  float d = max(dot(n, normalize(uLight)), 0.0);" +
+      "  float spec = pow(d, 26.0) * 0.30;" +
+      /* 边缘光：视线近似 +Z，法线越侧向越亮，勾出一圈轮廓，暗色皮肤不再糊成一团 */
+      "  float rim = pow(1.0 - abs(n.z), 3.0) * 0.30;" +
+      "  vec3 c = uColor * (0.76 + 0.24 * d) + vec3(spec + rim);" +
       "  gl_FragColor = vec4(c, 1.0);" +
       "}");
     if (!vs || !fs) return false;
@@ -326,7 +351,7 @@ var SKIN3D = (function () {
   }
 
   function uploadGeom() {
-    var shapes = { s: sphere(12, 8), c: cone(10), y: cylinder(10) };
+    var shapes = { s: sphere(16, 12), c: cone(12), y: cylinder(12) };
     for (var k in shapes) {
       if (!shapes.hasOwnProperty(k)) continue;
       var arr = shapes[k];
@@ -351,7 +376,7 @@ var SKIN3D = (function () {
 
   function frame() {
     if (!alive) return;
-    if (spin && !dragging) ry += 0.010;
+    if (spin && !dragging) ry += 0.006;
     var w = canvas.width, h = canvas.height;
     gl.viewport(0, 0, w, h);
     gl.clearColor(0, 0, 0, 0);
@@ -450,7 +475,7 @@ var SKIN3D = (function () {
     if (id !== currentId) {
       currentId = id || "fox";
       parts = makeParts(currentId);
-      ry = 0.42; rx = -0.12;
+      ry = 0.20; rx = -0.06;
     }
     if (!alive) { alive = true; raf = requestAnimationFrame(frame); }
     return true;

@@ -229,8 +229,10 @@ function shopRenderCollect() {
 }
 
 /* 顶部大图：点哪张卡就放大哪一套，相当于「试穿预览」 */
-/* 3D 预览开关：只放内存，刷新回到默认；WebGL 不可用时整个按钮都不出现。 */
-var SHOP_3D = true;
+/* 3D 预览开关：只放内存，刷新回到默认（精致 SVG 大图）；WebGL 不可用时按钮不出现。
+   默认走 SVG 是因为它才是这套美术的主视觉 —— 程序化低模再优化也只是「能转着看」，
+   细节精度比不上手绘插画。想看立体效果时由孩子自己点「3D 立体」。 */
+var SHOP_3D = false;
 
 function shopPaintHeroArt(id, tier) {
   var box = shopEl("skinHeroArt");
@@ -240,7 +242,7 @@ function shopPaintHeroArt(id, tier) {
   if (has3d && SHOP_3D) {
     /* mount 内部会清空容器再放 canvas，不叠加 SVG；同一皮肤重复调用只换色 */
     if (SKIN3D.mount(box, id)) {
-      if (toggle) { toggle.textContent = "2D"; toggle.setAttribute("aria-pressed", "true"); }
+      if (toggle) { toggle.textContent = "2D 平面"; toggle.setAttribute("aria-pressed", "true"); }
       box.className = "skin-hero-art is-3d rank-" + tier;
       return;
     }
@@ -248,7 +250,7 @@ function shopPaintHeroArt(id, tier) {
   SKIN3D.unmount();
   box.innerHTML = typeof BATTLE_ART !== "undefined" ? BATTLE_ART.heroSvg(id) : "";
   box.className = "skin-hero-art rank-" + tier;
-  if (toggle) { toggle.textContent = "3D"; toggle.setAttribute("aria-pressed", "false"); }
+  if (toggle) { toggle.textContent = "3D 立体"; toggle.setAttribute("aria-pressed", "false"); }
 }
 
 function shopSyncHeroPane() {
